@@ -158,7 +158,7 @@ export function Screen({ children, tab = false, pinned }: { children: ReactNode;
           gap: 20,
         }}
       >
-        {demo && <Text style={{ color: c.accent, fontWeight: '600' }}>Demonstração local · KYNEX 0.2</Text>}
+        {demo && <Text style={{ color: c.accent, fontWeight: '600' }}>Demonstração local · KYNEX 0.3</Text>}
         {!online && (
           <View style={row}>
             <CloudOff size={20} color={c.accent} />

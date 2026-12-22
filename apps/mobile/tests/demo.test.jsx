@@ -5,6 +5,7 @@ import { openDatabaseSync } from 'expo-sqlite';
 import { initialize } from '../src/features/session';
 import { remote } from '../src/data/remote';
 
+jest.setTimeout(60000);
 jest.mock('../src/data/remote', () => ({ configured: true, remote: jest.fn() }));
 jest.mock('expo-crypto', () => ({ randomUUID: require('node:crypto').randomUUID }));
 jest.mock('expo-sqlite', () => {
@@ -67,4 +68,11 @@ test('cria ficha pela pesquisa, registra uma série, pausa e fecha no histórico
   expect(await screen.findByText('Treinos finalizados')).toBeVisible();
   await press('Supino reto');
   expect(await screen.findByText('Total de repetições por sessão')).toBeVisible();
+  await fireEvent.press(screen.getByLabelText("Agenda"));
+  await press("Ver semana");
+  await press("Repetir por 4 semanas");
+  await press("Planejar treino");
+  expect(await screen.findByText("Treino · Remover")).toBeVisible();
+  await fireEvent.press(screen.getByLabelText("Início"));
+  expect(await screen.findByText(/1 treinos concluídos · 40 XP/)).toBeVisible();
 }, 20000);
