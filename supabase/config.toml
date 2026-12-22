@@ -1,0 +1,18 @@
+project_id = "kynex"
+[api]
+port = 54321
+[db]
+port = 54322
+major_version = 17
+[auth]
+site_url = "kynex://auth"
+additional_redirect_urls = ["kynex://auth"]
+minimum_password_length = 8
+[auth.email]
+enable_confirmations = true
+max_frequency = "2s"
+[local_smtp]
+enabled = true
+port = 54324
+[analytics]
+enabled = false
