@@ -1,2 +1,10 @@
-# Kynex
-Kynex - your way to be healthy
+# KYNEX Developer Kit
+Your way to be healthy. Documentação inicial, sem código. Leia AGENTS.md e docs/PRODUCT_REQUIREMENTS.md. Os 16 documentos incluem este README? Não: o conjunto solicitado é AGENTS.md + 15 arquivos em docs/; este README é um guia adicional.
+## GitHub e Codex Cloud
+1. Extraia o ZIP. Crie repositório privado kynex no GitHub, sem cobrança. Envie AGENTS.md, README.md e pasta docs preservando caminhos; faça commit inicial. No PC pode usar GitHub Desktop ou git; no celular, upload pelo navegador (se não preservar pastas, use PC).
+2. Abra https://chatgpt.com/codex, conecte GitHub e autorize apenas kynex. Selecione repositório e branch main, crie ambiente Linux com Node LTS compatível; não configure chaves reais nem scripts de instalação antes de existir manifesto. Rede restrita; autorize somente registries necessários se a implementação exigir. Interface pode variar.
+3. Copie o primeiro prompt de docs/PROMPTS.md. Use raciocínio alto para planejamento se disponível; médio para tarefas simples. Revise plano antes de aprovar implementação.
+4. Após aprovação, revise diff e testes, abra PR/merge somente após revisão. Para teste Android real, clone no PC, instale Node LTS, Git, Android Studio/SDK e JDK compatíveis com Expo; siga comandos gerados e verificados na fase 0.1. Não confundir Expo Go com development build. Use aparelho próprio para testes.
+5. Supabase Free somente quando necessário; criar projeto gratuito sem ativar cobrança, configurar variáveis conforme .env.example futuro. Não enviar segredos ao Git. EAS Free opcional; build local fallback. Nenhuma API de IA.
+## Pendências não bloqueantes para planejamento
+Marca KYNEX, licença de cada mídia, quotas atuais, SDK/tiles, Health Connect e scores Samsung, GPS em segundo plano, mídia e relógios, regras finais XP, revisão LGPD antes de lançamento. Não implementar integrações não validadas. Documentação oficial Codex: https://developers.openai.com/cookbook/examples/codex/iterating-development-workflows-with-codex

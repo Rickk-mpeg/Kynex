@@ -1,0 +1,14 @@
+# Roadmap revisado — sem IA
+| Versão | Entrega e condição de saída |
+|---|---|
+| 0.1 Foundation | Repo, tema, autenticação, onboarding, SQLite, navegação e placeholders; build Android e testes básicos |
+| 0.2 Strength | Fichas, catálogo licenciado, métodos, cronômetro, histórico; sessão recuperável offline |
+| 0.3 Journey | Agenda, fotos, mapa muscular, XP, fogo, escudos; regras e deduplicação testadas |
+| 0.4 Record | GPS corrida/pedal/caminhada, histórico, parciais, traçado local; teste real |
+| 0.5 Running Coach | Agenda de corrida e etapas manuais, TTS local, sem IA; teste de áudio e pausa |
+| 0.6 Health | Health Connect e indicadores transparentes; consentimento e revogação |
+| 0.7 Connect | Widgets, mídia, Wear OS conforme viabilidade; testes reais |
+| 0.8 Beta | Sincronização robusta, segurança, exportação/exclusão, APK assinado |
+| 1.0 | Android individual, após revisão de licenças, privacidade e publicação |
+| Futuro | IA, voz IA, mascote, iOS, Social, professores e academias; aprovação separada |
+Fases são propostas, não datas. Não exigir serviços pagos. Se integração gratuita inviável, manter fallback e documentar. Antes de cada fase, aprovar plano e critérios. Não iniciar fase seguinte automaticamente.

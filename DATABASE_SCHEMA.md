@@ -1,0 +1,29 @@
+# Modelo lógico (proposta, não SQL executado)
+PK UUID; timestamps UTC, timezone IANA para calendário; owner_id referencia auth.users; índices owner_id/data, FKs e checks. RLS em todas as tabelas privadas. Catálogo oficial somente leitura. SQLite espelha subconjunto com migrações.
+| Tabela | Campos principais / relações |
+|---|---|
+| profiles | id=auth.uid, display_name, avatar_path, locale, timezone |
+| user_preferences | owner_id, theme, units, notifications, voice, privacy |
+| user_goals / user_availability / user_equipment | owner_id, tipo, dados estruturados, vigência |
+| exercises | id, owner_id nullable para oficial, name_pt, equipment, instructions, source |
+| muscle_groups / exercise_muscles | muscle_id, exercise_id, role primary/secondary |
+| exercise_media / exercise_alternatives | exercise_id, asset_path, license, attribution; alternative_id, context |
+| training_methods | id, owner_id, label, schema_version, protocol_json |
+| workout_templates / workout_template_versions | owner_id, name, archived_at; template_id, version, snapshot |
+| workout_exercises / set_prescriptions | version_id, exercise_id, position; sets, reps, load, duration, rest, protocol_json |
+| activities | owner_id, sport, status, started_at, ended_at, local_date, source, external_id, planned_event_id |
+| strength_sessions / strength_exercise_logs / set_logs | activity_id, template_version_id, snapshot; exercise_id, position; reps, load, duration, completed_at, protocol_step |
+| gps_tracks / gps_track_points | activity_id; seq, timestamp, lat, lon, accuracy, altitude nullable |
+| activity_splits / activity_metrics | activity_id, index, distance_m, elapsed_s, metric, value, unit, source |
+| running_plans / running_plan_sessions / running_coach_events | owner_id, approved_plan; plan_id, event_id, steps_json; activity_id, event_type, timestamp |
+| calendar_events / recurrence_rules | owner_id, activity_type, start/end, timezone, template_id; recurrence, exceptions |
+| rest_days / holidays / gym_closures | date, owner_id or region, source, confirmed |
+| activity_photos | activity_id, owner_id, storage_path, caption, is_cover, sort_order |
+| xp_transactions / shield_transactions | owner_id, event_key unique, delta, rule_version, created_at |
+| streak_days / streaks / user_levels | owner_id, local_date unique, status; derived totals |
+| achievements / user_achievements / reward_rules | code, criteria, version; owner_id, achievement_id unique |
+| health_records / health_daily_summaries / sleep_records / energy_scores | owner_id, source, external_id, timestamps, metric, value, unit, provenance |
+| health_permissions / connected_devices | owner_id, scope, consent_at, revoked_at, device_alias |
+| sync_operations / notification_preferences / app_releases / feature_flags / audit_logs | operation_id, entity, revision, status; owner settings; signed release metadata; flags; minimal security events |
+IA tables deferred: ai_conversations, ai_messages, ai_memory, ai_proposals, ai_tool_calls, ai_consents. No migrations for them now.
+Unique import key owner/source/external_id when present; GPS seq unique per track; one cover per activity; positive duration/distance; latitude/longitude bounds. XP ledger append-only with compensating entries. Avoid storing unnecessary raw health data. Private storage paths scoped by owner. No service role key in mobile.
