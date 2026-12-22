@@ -1,6 +1,6 @@
 {
   "name": "kynex-mobile",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
@@ -16,6 +16,7 @@
     "expo": "~58.1.4",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
+    "expo-image": "~58.0.19",
     "expo-linking": "~58.0.17",
     "expo-network": "~58.0.6",
     "expo-router": "~58.1.1",

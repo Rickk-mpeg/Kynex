@@ -8,7 +8,9 @@ export default function Profile() {
   const router = useRouter();
   const { account, busy, online } = useSession();
   const message = [
-    'A cópia local do perfil e o tema serão apagados.',
+    demo
+      ? 'O perfil, as fichas e todo o histórico de demonstração serão apagados.'
+      : 'Seu perfil e tema serão apagados. Os treinos ficam neste aparelho, vinculados à sua conta.',
     account?.pending && 'As alterações ainda não enviadas serão perdidas.',
     !online && 'Sem conexão, a saída vale apenas neste aparelho.',
   ]
@@ -22,7 +24,11 @@ export default function Profile() {
         <Body>Português (Brasil) · {account?.profile?.timezone}</Body>
       </Card>
       <ThemePicker />
-      <Body>{demo ? 'Reinicie a demonstração para apagar o perfil local e escolher outro tema.' : 'Seu perfil é privado. Só você pode acessar seus dados na conta.'}</Body>
+      <Body>
+        {demo
+          ? 'Seus treinos ficam neste aparelho. Reiniciar apaga todos os dados da demonstração.'
+          : 'Seu perfil é privado. Fichas e treinos ficam apenas neste aparelho, sem cópia na nuvem.'}
+      </Body>
       <Button
         label="Voltar"
         onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}

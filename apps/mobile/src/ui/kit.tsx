@@ -137,7 +137,7 @@ export function Wordmark() {
   );
 }
 
-export function Screen({ children, tab = false }: { children: ReactNode; tab?: boolean }) {
+export function Screen({ children, tab = false, pinned }: { children: ReactNode; tab?: boolean; pinned?: ReactNode }) {
   const c = useColors();
   const { online, error, notice, account, busy, recovery } = useSession();
   const pending = account?.pending && !recovery;
@@ -146,6 +146,7 @@ export function Screen({ children, tab = false }: { children: ReactNode; tab?: b
       style={{ flex: 1, backgroundColor: c.bg }}
       edges={tab ? ['top', 'left', 'right'] : undefined}
     >
+      {pinned}
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
@@ -157,7 +158,7 @@ export function Screen({ children, tab = false }: { children: ReactNode; tab?: b
           gap: 20,
         }}
       >
-        {demo && <Text style={{ color: c.accent, fontWeight: '600' }}>Demonstração local · KYNEX 0.1</Text>}
+        {demo && <Text style={{ color: c.accent, fontWeight: '600' }}>Demonstração local · KYNEX 0.2</Text>}
         {!online && (
           <View style={row}>
             <CloudOff size={20} color={c.accent} />

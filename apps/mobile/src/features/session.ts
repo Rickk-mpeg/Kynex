@@ -33,6 +33,10 @@ let state: State = {
   notice: '',
 };
 let store: ReturnType<typeof localStore>;
+export function trainingDatabase() {
+  return store.db;
+}
+
 const listeners = new Set<() => void>();
 function subscribe(listener: () => void) {
   listeners.add(listener);
@@ -263,7 +267,7 @@ export function logout() {
     const id = state.account?.id;
     if (!id) return;
     if (demo) {
-      store.clear(demoId);
+      store.clear(demoId, true);
       patch({ account: store.read(demoId) });
       return;
     }

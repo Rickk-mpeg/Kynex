@@ -34,7 +34,7 @@ export default function Home() {
       </View>
       {(
         [
-          ['/atividades', Dumbbell, 'Atividades', 'Nenhuma atividade registrada.'],
+          ['/atividades', Dumbbell, 'Atividades', 'Fichas, biblioteca e histórico.'],
           ['/agenda', CalendarDays, 'Agenda', 'Nenhum evento agendado.'],
         ] as const
       ).map(([path, Icon, title, message]) => (

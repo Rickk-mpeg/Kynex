@@ -12,10 +12,11 @@ export type Account = {
 export function migrate(db: SQLiteDatabase) {
   db.execSync('PRAGMA foreign_keys = ON');
   const version = db.getFirstSync<{ user_version: number }>('PRAGMA user_version')!.user_version;
-  if (version > 1) throw new Error('Versão de banco incompatível');
-  if (version === 1) return;
+  if (version > 2) throw new Error('Versão de banco incompatível');
+  if (version === 2) return;
   db.withTransactionSync(() => {
-    db.execSync(`
+    if (version === 0)
+      db.execSync(`
       CREATE TABLE profile_cache (
         id TEXT PRIMARY KEY NOT NULL,
         display_name TEXT NOT NULL CHECK(length(trim(display_name)) BETWEEN 1 AND 60),
@@ -29,7 +30,18 @@ export function migrate(db: SQLiteDatabase) {
         owner_id TEXT PRIMARY KEY NOT NULL,
         theme TEXT NOT NULL CHECK(theme IN ('system', 'light', 'dark'))
       );
-      PRAGMA user_version = 1;
+    `);
+    db.execSync(`
+      CREATE TABLE strength_records (
+        owner TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK(kind IN ('exercise','template','active','history')),
+        id TEXT NOT NULL,
+        revision INTEGER NOT NULL,
+        payload TEXT NOT NULL,
+        PRIMARY KEY(owner,kind,id,revision)
+      );
+      CREATE UNIQUE INDEX current_workout ON strength_records(owner) WHERE kind='active';
+      PRAGMA user_version = 2;
     `);
   });
 }
@@ -40,6 +52,7 @@ export function localStore(db: SQLiteDatabase) {
   }
 
   return {
+    db,
     theme,
     read(id: string): Account {
       const prefs = db.getFirstSync<{ theme: Theme }>(
@@ -69,9 +82,10 @@ export function localStore(db: SQLiteDatabase) {
     removeProfile(id: string) {
       db.runSync('DELETE FROM profile_cache WHERE id = ?', id);
     },
-    clear(id: string) {
+    clear(id: string, resetTraining = false) {
       db.withTransactionSync(() => {
         db.runSync('DELETE FROM profile_cache WHERE id = ?', id);
+        if (resetTraining) db.runSync('DELETE FROM strength_records WHERE owner = ?', id);
         db.runSync('DELETE FROM device_preferences WHERE owner_id = ?', id);
       });
     },

@@ -14,7 +14,8 @@
     "lint": "npm run lint -w apps/mobile",
     "typecheck": "npm run typecheck -w apps/mobile",
     "test:auth": "npm run test:auth -w apps/mobile",
-    "demo": "npm start -w apps/mobile -- --go --lan"
+    "demo": "npm start -w apps/mobile -- --go --lan",
+    "demo:tunnel": "npm start -w apps/mobile -- --go --tunnel expo"
   },
   "overrides": {
     "react": "19.3.0",

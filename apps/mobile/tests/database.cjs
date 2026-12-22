@@ -9,6 +9,7 @@ function database() {
       const value = sqlite.prepare(sql).get(...args);
       return value ? { ...value } : null;
     },
+    getAllSync: (sql, ...args) => sqlite.prepare(sql).all(...args),
     runSync: (sql, ...args) => sqlite.prepare(sql).run(...args),
     withTransactionSync(action) {
       sqlite.exec('BEGIN');

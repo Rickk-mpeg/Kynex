@@ -1,0 +1,30 @@
+# KYNEX 0.2 — Strength
+
+O [guia para Codespaces e Expo Go](../README.md) permite começar pelo celular. O usuário aprovou o teste básico de interface da 0.1 em um Samsung Galaxy S24 Ultra. Essa validação antecede as mudanças de Strength.
+
+## Roteiro de teste pelo Android
+
+Use dados fictícios no modo de demonstração.
+
+1. Abra Atividades. A lista de fichas começa vazia. Em Biblioteca, busque “supino”, filtre equipamento e grupo muscular, expanda um resultado e alterne entre imagem e GIF. Teste também o cadastro de exercício personalizado.
+2. Em Fichas, crie uma ficha e dê um nome. Em Adicionar exercício, toque no cartão, escolha Adicionar à ficha e repita com outro exercício. No editor, use Subir e Descer para alterar a ordem. Cada exercício aparece uma vez por ficha, com várias séries possíveis.
+3. Selecione o método de registro. Tradicional, Drop Set, 3/7, Bi-set, Pirâmide e Personalizado são rótulos de registro manual. Descreva as etapas e, no Bi-set, o exercício associado. Configure o descanso em segundos se desejar. A quantidade de séries é opcional. Nenhuma carga, repetição ou intensidade vem preenchida.
+4. Salve e expanda a ficha. Teste duplicação, edição, arquivamento, restauração e cancelamento da exclusão. Uma ficha vazia pode ser salva e editada. Para começar uma sessão, inclua ao menos um exercício. Treino livre usa o editor sem salvar uma ficha.
+5. Inicie o treino. Registre as repetições e, opcionalmente, a carga em kg. Aceita vírgula ou ponto decimal. Confirme a série, confira o cronômetro e teste Desfazer. A pausa congela a duração ativa e o tempo restante. Para testar recuperação, recarregue o projeto e abra Atividades com a mesma conta.
+6. Ao finalizar, confira o resumo. Só séries confirmadas entram no histórico. Faça outro registro do mesmo exercício para ver as séries anteriores e comparar os pontos nos gráficos. A carga mostra o máximo informado por sessão e as repetições mostram a soma. Valores em branco não viram carga zero.
+7. Exclua a ficha após confirmar e verifique se a sessão concluída continua em Histórico. Para testar o uso local, desligue os dados depois de abrir o app e volte a ativá-los antes de recarregar o bundle pelo túnel.
+
+## Dados e privacidade
+
+- A migração SQLite 2 acrescenta strength_records ao banco de perfil. A consulta separa o proprietário, o tipo, o identificador e a revisão. Uma edição cria nova versão da ficha. As sessões guardam uma cópia dos exercícios e métodos, independente da ficha original.
+- Cada conta mantém uma sessão em andamento por instalação. A gravação acontece a cada alteração da sessão. A conclusão remove a sessão aberta e insere o histórico na mesma transação. A ficha em edição precisa ser salva explicitamente. O cronômetro usa o horário de término e compensa as pausas.
+- Os registros de força são locais. No app nativo, sair remove as credenciais e mantém os treinos associados à conta no aparelho. Na demonstração, reiniciar apaga perfil, preferências, fichas, exercícios personalizados e sessões de teste. Limpar o armazenamento do Expo Go ou trocar de instalação pode apagar o histórico. Não há backup remoto de treinos na 0.2.
+- O catálogo inicial inclui 29 exercícios em português. Os 14 ilustrados usam 28 quadros com licença verificada e reprodução opcional. Consulte o [manifesto de mídia](MIDIAS.md). Os demais têm descrição textual. As alternativas são filtradas por grupo muscular, sem prescrição.
+- A nova dependência expo-image 58.0.19 está na matriz do SDK 58. O aplicativo não consulta fontes de exercícios em tempo de execução. O tunnel requer conectividade e conta Expo. A demonstração não usa Supabase.
+
+## Verificações
+
+- Antes da integração do PR 1 passaram o lint, o TypeScript e os 12 testes da Foundation.
+- Na 0.2 passaram npm ci, npm run lint, npm run typecheck e npm test com 16 casos Node e 4 de interface. A suíte usa SQLite do Node e adaptadores para os módulos nativos. Inclui migração, separação de contas, falha transacional, recuperação, cronômetro, pesquisa, sessão, resumo e gráfico.
+- A repetição local da integração da Foundation com Auth, Mailpit, PostgREST e PostgreSQL embarcado passou, incluindo 8 verificações pgTAP de acesso ao perfil. O npm audit indicou zero vulnerabilidades conhecidas. Persistem avisos de descontinuação em ferramentas e de detecção de módulos pelo Node.
+- Expo install --check, Expo Doctor (20/20) e a exportação Android Hermes passaram. A abertura em Codespaces com a conta Expo do usuário e o teste físico da 0.2 ainda estão pendentes. Conferir especialmente reprodução dos GIFs, teclado, bloqueio da tela e restauração no Android.
