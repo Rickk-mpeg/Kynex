@@ -1,0 +1,14 @@
+node_modules/
+.expo/
+dist/
+coverage/
+.env*
+!.env.example
+*.jks
+*.keystore
+*.apk
+*.aab
+apps/mobile/android/
+apps/mobile/ios/
+supabase/.temp/
+supabase/.branches/
