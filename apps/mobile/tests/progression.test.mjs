@@ -16,7 +16,7 @@ const entry = {
   exercise: catalog[0],
   sets: '3',
   minimum: '2',
-  rest: '',
+  rest: '0',
   method: 'Tradicional',
   protocol: '',
 };

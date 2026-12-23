@@ -83,3 +83,90 @@ test('aviso local é agendado uma vez e pausa cancela sem disparo direto', async
   expect(repo.active().restUntil).toBeNull();
   await h.unmount();
 });
+
+test('foreground after suspension plays once and records completion', async () => {
+  jest.useFakeTimers();
+  AppState.currentState = 'background';
+  const vibration = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {});
+  const repo = setup();
+  const h = await renderHook(() => useRestAlerts('a'));
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(10000);
+  });
+  expect(vibration).not.toHaveBeenCalled();
+  expect(repo.active().timer.status).toBe('completed');
+  AppState.currentState = 'active';
+  await act(async () => {
+    require('../src/data/trainingChanges').changed('a');
+    await jest.advanceTimersByTimeAsync(5000);
+  });
+  expect(vibration).toHaveBeenCalledTimes(1);
+  await h.unmount();
+});
+test('denied notification permission falls back to independent haptics', async () => {
+  jest.useFakeTimers();
+  AppState.currentState = 'active';
+  Notifications.getPermissionsAsync.mockResolvedValueOnce({ granted: false });
+  setAudioModeAsync.mockRejectedValueOnce(Error('no audio'));
+  const vibration = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {});
+  setup(true);
+  const h = await renderHook(() => useRestAlerts('a'));
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(5000);
+  });
+  expect(vibration).toHaveBeenCalledTimes(1);
+  expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
+  await h.unmount();
+});
+test('a native rest cancelled on unmount is rescheduled once before its deadline', async () => {
+  jest.useFakeTimers();
+  AppState.currentState = 'active';
+  const vibration = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {});
+  setup(true);
+  const h = await renderHook(() => useRestAlerts('a'));
+  await h.unmount();
+  const restored = await renderHook(() => useRestAlerts('a'));
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(4000);
+  });
+  expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(2);
+  expect(vibration).not.toHaveBeenCalled();
+  await restored.unmount();
+});
+
+test('native ownership survives dismissal and restart after deadline without direct replay', async () => {
+  jest.useFakeTimers();
+  AppState.currentState = 'active';
+  const vibration = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {});
+  const repo = setup(true);
+  let atDispatch;
+  Notifications.scheduleNotificationAsync.mockImplementationOnce(async ({ identifier }) => {
+    atDispatch = repo.active().restAlert.status;
+    return identifier;
+  });
+  const h = await renderHook(() => useRestAlerts('a'));
+  expect(atDispatch).toBe('claimed');
+  await h.unmount();
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(3000);
+  });
+  const restored = await renderHook(() => useRestAlerts('a'));
+  expect(repo.active().timer.status).toBe('completed');
+  expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
+  expect(vibration).not.toHaveBeenCalled();
+  await restored.unmount();
+});
+test('failed native scheduling returns ownership to the foreground before expiry', async () => {
+  jest.useFakeTimers();
+  AppState.currentState = 'active';
+  const vibration = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {});
+  Notifications.scheduleNotificationAsync.mockRejectedValueOnce(Error('unavailable'));
+  const repo = setup(true);
+  const h = await renderHook(() => useRestAlerts('a'));
+  expect(repo.active().restAlert.mode).toBe('direct');
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(3500);
+  });
+  expect(vibration).toHaveBeenCalledTimes(1);
+  await h.unmount();
+});

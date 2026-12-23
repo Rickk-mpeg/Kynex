@@ -1,3 +1,5 @@
+import { WorkoutPhoto } from '../photos/WorkoutPhoto';
+import { formatSets } from './formatSets';
 import { classification } from '../journey/rewards';
 import { sessionDay } from '../journey/dates';
 import { View } from 'react-native';
@@ -5,7 +7,7 @@ import Svg, { Circle, Polyline } from 'react-native-svg';
 import { Body, Card, useColors } from '../ui/kit';
 import { difference, progress, seconds, type Workout } from './model';
 import { Expand } from './parts';
-import { clock, formatLog } from './Session';
+import { clock } from './Session';
 
 function Graph({ values, label }: { values: number[]; label: string }) {
   const c = useColors();
@@ -33,10 +35,15 @@ function Graph({ values, label }: { values: number[]; label: string }) {
   );
 }
 export function Summary({ workout: w }: { workout: Workout }) {
-  const logs = w.entries.flatMap((e) => e.logs);
+  const logs = w.entries.flatMap((e) => e.logs).filter((l) => l.done);
   return (
     <Card>
       <Body strong>{w.name}</Body>
+      {w.planName && (
+        <Body>
+          {w.planName} · versão {w.planRevision}
+        </Body>
+      )}
       <Body>
         {sessionDay(w).split('-').reverse().join('/')} ·{' '}
         {new Date(w.ended ?? w.started).toLocaleTimeString('pt-BR')} ·{' '}
@@ -44,7 +51,7 @@ export function Summary({ workout: w }: { workout: Workout }) {
       </Body>
       <Body>
         {logs.length} séries ·{' '}
-        {logs.every((l) => l.reps)
+        {logs.length > 0 && logs.every((l) => l.reps)
           ? logs.reduce((sum, l) => sum + Number(l.reps), 0) + ' repetições'
           : 'Repetições não registradas em todas as séries'}
       </Body>
@@ -57,7 +64,7 @@ export function Summary({ workout: w }: { workout: Workout }) {
               {e.effort ? ' · ' + e.effort : ''}
             </Body>
             {!!e.protocol && <Body>{e.protocol}</Body>}
-            <Body>{e.logs.map(formatLog).join(' / ')}</Body>
+            <Body>{formatSets(e)}</Body>
             {e.loadRecord && (
               <Body>
                 Carga do exercício: {e.loadRecord.value} kg ·{' '}
@@ -66,6 +73,7 @@ export function Summary({ workout: w }: { workout: Workout }) {
             )}
           </View>
         ))}
+      <WorkoutPhoto target={w.id} />
     </Card>
   );
 }

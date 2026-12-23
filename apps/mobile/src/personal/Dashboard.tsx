@@ -1,0 +1,435 @@
+import { useState, useCallback, useReducer } from 'react';
+import { Alert, BackHandler, View } from 'react-native';
+import { randomUUID } from 'expo-crypto';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { Body, Button, Card, Field, Screen, Title } from '../ui/kit';
+import { Actions, Choice, Expand } from '../strength/parts';
+import { Editor } from '../strength/Editor';
+import { Library } from '../strength/Library';
+import { catalog } from '../strength/catalog';
+import { repository, type Template, type Exercise } from '../strength/model';
+import { trainingDatabase } from '../features/session';
+import { plans } from './repository';
+import { profile, splits, validate, weekdays, type Plan } from './profile';
+import {
+  analyze,
+  blankEntry,
+  generate,
+  minutes,
+  replaceExercise,
+  splitFor,
+  compatible,
+} from './generator';
+import { ProfileEditor } from './ProfileEditor';
+
+export function Dashboard({ owner }: { owner: string }) {
+  const router = useRouter(),
+    db = trainingDatabase(),
+    store = plans(db, owner, randomUUID),
+    settings = profile(db, owner),
+    repo = repository(db, owner);
+  const [, refresh] = useReducer((n) => n + 1, 0);
+  const [editing, edit] = useState(false),
+    [draft, set] = useState<Plan>(),
+    [details, explain] = useState<string[]>([]);
+  const [index, select] = useState<number>(),
+    [replace, pick] = useState<number>();
+  const [message, notify] = useState('');
+  const p = settings.read(),
+    missing = validate(p),
+    all = store.list(),
+    { templates, history, custom } = repo.read();
+  const library = [...catalog, ...custom];
+  const session = index === undefined ? undefined : draft?.sessions[index];
+  const back = useCallback(() => {
+    if (replace !== undefined) pick(undefined);
+    else if (session) select(undefined);
+    else if (draft || editing)
+      Alert.alert('Sair sem salvar?', 'As alterações serão descartadas.', [
+        { text: 'Cancelar' },
+        {
+          text: 'Sair',
+          style: 'destructive',
+          onPress: () => {
+            set(undefined);
+            edit(false);
+            explain([]);
+          },
+        },
+      ]);
+    else return false;
+    return true;
+  }, [draft, editing, replace, session]);
+  useFocusEffect(
+    useCallback(() => {
+      refresh();
+      const sub = BackHandler.addEventListener('hardwareBackPress', back);
+      return () => sub.remove();
+    }, [back]),
+  );
+  function attempt(action: () => void, success = '') {
+    try {
+      action();
+      notify(success);
+      refresh();
+      return true;
+    } catch {
+      Alert.alert(
+        'Não foi possível salvar',
+        'Confira os dados e o armazenamento. Reabra o plano se ele foi alterado.',
+      );
+      return false;
+    }
+  }
+  function create(split?: string) {
+    if (missing) {
+      Alert.alert('Complete seu perfil', missing);
+      return;
+    }
+    const result = generate(p, history, split);
+    if (draft)
+      result.plan.sessions.forEach((s) => {
+        const previous = draft.sessions.find((x) => x.day === s.day);
+        if (previous)
+          s.template = {
+            ...s.template,
+            id: previous.template.id,
+            revision: previous.template.revision,
+          };
+      });
+    set({
+      ...result.plan,
+      ...(draft
+        ? { name: draft.name, id: draft.id, revision: draft.revision, active: draft.active }
+        : {}),
+    });
+    explain([...result.warnings, ...result.reasons]);
+  }
+  function change(t: Template) {
+    if (draft)
+      set({
+        ...draft,
+        sessions: draft.sessions.map((s, i) => (i === index ? { ...s, template: t } : s)),
+      });
+  }
+  function choose(e: Exercise) {
+    if (!session) return;
+    const t = session.template;
+    if (t.entries.some((x) => x.exercise.id === e.id))
+      return Alert.alert('Este exercício já está na ficha');
+    if (
+      p.avoid.includes(e.id) ||
+      (p.blocked.length > 0 && !compatible(e, p)) ||
+      (p.notes.trim() && !compatible(e, p))
+    )
+      return Alert.alert('Revise suas restrições antes de adicionar este exercício.');
+    change(
+      replace === -1
+        ? { ...t, entries: [...t.entries, blankEntry(e)] }
+        : replaceExercise(t, replace!, e),
+    );
+    pick(undefined);
+  }
+  const backButton = <Button label="Voltar" quiet onPress={back} />;
+  if (editing)
+    return (
+      <Screen tab>
+        {backButton}
+        <ProfileEditor
+          initial={p}
+          library={library}
+          save={(next) =>
+            attempt(() => {
+              settings.save(next);
+              edit(false);
+            }, 'Perfil salvo neste aparelho.')
+          }
+        />
+      </Screen>
+    );
+  if (draft && session)
+    return (
+      <Screen tab key={replace === undefined ? 'form' : 'choose'}>
+        {backButton}
+        {replace !== undefined ? (
+          <Library custom={custom} select={choose} save={(e) => attempt(() => repo.add(e))} />
+        ) : (
+          <>
+            <Title>{weekdays[session.day]}</Title>
+            <Editor
+              plan={session.template}
+              free={false}
+              change={change}
+              add={() => pick(-1)}
+              replace={pick}
+              confirm="Concluir edição"
+              save={() => select(undefined)}
+            />
+          </>
+        )}
+      </Screen>
+    );
+  if (draft) {
+    const invalid = draft.sessions.some(
+      (s) =>
+        !s.template.entries.length ||
+        !s.template.name.trim() ||
+        s.template.entries.some(
+          (e) =>
+            p.avoid.includes(e.exercise.id) ||
+            ((p.blocked.length || p.notes.trim()) && !compatible(e.exercise, p)),
+        ),
+    );
+    return (
+      <Screen tab key="preview">
+        {backButton}
+        <Title>Prévia do plano</Title>
+        <Field
+          label="Nome do plano"
+          maxLength={80}
+          value={draft.name}
+          onChangeText={(name) => set({ ...draft, name })}
+        />
+        <Body strong>Divisão · {draft.split}</Body>
+        <Actions>
+          {splits.map((s) => (
+            <Choice
+              key={s}
+              label={s}
+              selected={draft.split === s}
+              onPress={() =>
+                Alert.alert(
+                  'Gerar outra divisão?',
+                  'Os exercícios desta prévia serão substituídos. O plano salvo será preservado até a confirmação.',
+                  [{ text: 'Cancelar' }, { text: 'Gerar', onPress: () => create(s) }],
+                )
+              }
+            />
+          ))}
+        </Actions>
+        {!!details.length && (
+          <Expand name="Como foi montado" detail="Critérios da sugestão inicial">
+            {details.map((r, i) => (
+              <Body key={i}>{r}</Body>
+            ))}
+          </Expand>
+        )}
+        {draft.sessions.map(({ day, template: t }, i) => (
+          <Card key={i}>
+            <Body strong>
+              {weekdays[day]} · {t.name}
+            </Body>
+            <Body>Estimativa · {minutes(t.entries)} min</Body>
+            <Actions>
+              {weekdays.map((w, j) => (
+                <Choice
+                  key={w}
+                  label={w.slice(0, 3)}
+                  selected={day === j}
+                  onPress={() =>
+                    set({
+                      ...draft,
+                      sessions: draft.sessions.map((s, k) =>
+                        k === i ? { ...s, day: j } : s.day === j ? { ...s, day } : s,
+                      ),
+                    })
+                  }
+                />
+              ))}
+            </Actions>
+            {t.entries.map((e) => (
+              <Body key={e.exercise.id}>
+                {e.exercise.name} · {e.sets ? e.sets + ' séries' : 'Séries livres'}
+                {e.plannedReps ? ' · ' + e.plannedReps + ' rep.' : ''}
+              </Body>
+            ))}
+            {!t.entries.length && (
+              <Body>Sem opções compatíveis. Revise a divisão ou adicione um exercício.</Body>
+            )}
+            {analyze(t, p).map((v, k) => (
+              <Body key={k}>{v}</Body>
+            ))}
+            <Button quiet label="Editar ficha" onPress={() => select(i)} />
+          </Card>
+        ))}
+        <Body>
+          Com séries livres, a estimativa considera três séries por exercício. Nenhuma repetição ou
+          carga é preenchida automaticamente.
+        </Body>
+        {invalid && <Body>Revise fichas vazias ou restrições antes de salvar.</Body>}
+        <Choice
+          label="Ativar e planejar quatro semanas"
+          selected={draft.active}
+          onPress={() => set({ ...draft, active: !draft.active })}
+        />
+        <Button
+          disabled={!!invalid || !draft.name.trim()}
+          label="Salvar plano"
+          onPress={() =>
+            attempt(() => {
+              store.save(draft);
+              set(undefined);
+              explain([]);
+            }, 'Plano salvo. Abra Atividades para visualizar as fichas.')
+          }
+        />
+      </Screen>
+    );
+  }
+  return (
+    <Screen tab key="home">
+      <Title>Personal</Title>
+      {!!message && <Body strong>{message}</Body>}
+      <Card>
+        <Body strong>Meu perfil de treino</Body>
+        <Body>
+          {[
+            p.primary,
+            p.level,
+            p.days.length ? p.days.length + ' dia(s) por semana' : '',
+            p.minutes ? p.minutes + ' min' : '',
+          ]
+            .filter(Boolean)
+            .join(' · ') || 'Configure seus objetivos e sua disponibilidade.'}
+        </Body>
+        {!!p.days.length && <Body>{p.days.join(' · ')}</Body>}
+        <Button quiet label="Editar perfil de treino" onPress={() => edit(true)} />
+      </Card>
+      <Card>
+        <Body strong>Divisão sugerida</Body>
+        <Body>
+          {missing ||
+            splitFor(p) +
+              ' · ' +
+              p.days.length +
+              ' dia(s), ' +
+              p.level.toLowerCase() +
+              (p.full ? ', preferência por corpo inteiro.' : '.')}
+        </Body>
+        <Body>
+          As sugestões organizam sua rotina. Revise cada exercício e respeite os dias de descanso.
+        </Body>
+        <Button label="Gerar plano" onPress={() => create()} />
+      </Card>
+      <Title>Meus planos</Title>
+      {!all.length && (
+        <Body>Nenhum plano salvo. Gere uma prévia ou aproveite uma ficha existente.</Body>
+      )}
+      {all.map((plan) => (
+        <Expand
+          key={plan.id}
+          name={plan.name}
+          detail={
+            (plan.active ? 'Ativo' : 'Inativo') + ' · ' + plan.split + ' · versão ' + plan.revision
+          }
+        >
+          {plan.sessions.map((s) => (
+            <View key={s.day} style={{ gap: 6 }}>
+              <Body strong>
+                {weekdays[s.day]} · {s.template.name}
+              </Body>
+              {analyze(s.template, p).map((v, k) => (
+                <Body key={k}>{v}</Body>
+              ))}
+            </View>
+          ))}
+          <Actions>
+            <Choice
+              label="Editar plano"
+              onPress={() => {
+                explain([]);
+                set(plan);
+              }}
+            />
+            <Choice
+              label="Duplicar"
+              onPress={() =>
+                attempt(() => store.duplicate(plan), 'Cópia salva como plano inativo.')
+              }
+            />
+            <Choice
+              label={plan.active ? 'Desativar' : 'Ativar'}
+              onPress={() =>
+                Alert.alert(
+                  plan.active ? 'Desativar plano?' : 'Ativar plano?',
+                  plan.active
+                    ? 'Os próximos eventos deste plano serão retirados da Agenda.'
+                    : 'Serão planejadas quatro semanas na Agenda.',
+                  [
+                    { text: 'Cancelar' },
+                    {
+                      text: 'Confirmar',
+                      onPress: () =>
+                        attempt(() => store.activate(plan.id, !plan.active), 'Agenda atualizada.'),
+                    },
+                  ],
+                )
+              }
+            />
+            <Choice
+              label="Usar somente este"
+              onPress={() =>
+                Alert.alert(
+                  'Trocar plano?',
+                  'Os demais planos serão desativados e seus próximos eventos sairão da Agenda.',
+                  [
+                    { text: 'Cancelar' },
+                    {
+                      text: 'Confirmar',
+                      onPress: () =>
+                        attempt(() => store.activate(plan.id, true, true), 'Plano selecionado.'),
+                    },
+                  ],
+                )
+              }
+            />
+          </Actions>
+        </Expand>
+      ))}
+      <Button quiet label="Abrir Atividades" onPress={() => router.push('/atividades')} />
+      <Title>Analisar treino</Title>
+      {all.length > 0 && <Body>Abra um plano acima para conferir as sugestões de cada ficha.</Body>}
+      {!templates.length && (
+        <Body>Crie uma ficha em Atividades para analisar sua organização.</Body>
+      )}
+      {templates
+        .filter((t) => !t.planId)
+        .map((t) => {
+          const notices = analyze(t, p);
+          return (
+            <Expand
+              key={t.id}
+              name={t.name}
+              detail={
+                minutes(t.entries) + ' min estimados · ' + notices.length + ' ponto(s) para revisar'
+              }
+            >
+              {notices.map((v, k) => (
+                <Body key={k}>{v}</Body>
+              ))}
+              {!notices.length && (
+                <Body>Nenhum conflito identificado pelas regras disponíveis.</Body>
+              )}
+              <Button
+                quiet
+                label="Revisar como novo plano"
+                onPress={() => {
+                  explain([]);
+                  set({
+                    id: '',
+                    name: t.name,
+                    split: 'Personalizado',
+                    revision: 0,
+                    active: false,
+                    sessions: [
+                      { day: Math.max(0, weekdays.indexOf(p.days[0] ?? '')), template: t },
+                    ],
+                  });
+                }}
+              />
+            </Expand>
+          );
+        })}
+    </Screen>
+  );
+}

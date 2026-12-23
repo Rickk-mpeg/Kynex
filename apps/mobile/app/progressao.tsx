@@ -1,3 +1,4 @@
+import { formatSets } from '../src/strength/formatSets';
 import { useReducer, useState } from 'react';
 import { Alert, View, Text } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -76,8 +77,7 @@ export default function Progress() {
             .filter((e) => e.logs.length)
             .map((e) => (
               <Body key={e.exercise.id}>
-                {e.exercise.name} · {e.logs.length} séries
-                {e.loadRecord ? ' · ' + e.loadRecord.value + ' kg' : ''}
+                {e.exercise.name} · {formatSets(e)}
               </Body>
             ))}
           {xp.entries.some((e) => e.id === 'review:' + today) ? (
@@ -114,9 +114,8 @@ export default function Progress() {
       </Expand>
       <Expand name="Ofensiva e escudos" detail={data.streak + ' dias de atividade'}>
         <Body>
-          Dias livres, fins de semana, descanso e escudos protegem a sequência. Somente um treino
-          planejado em dia útil encerrado sem registro ou proteção interrompe a contagem. Adicione
-          escudos pela Agenda.
+          Fins de semana, descanso e escudos protegem a sequência. Dias úteis encerrados sem
+          registro ou proteção interrompem a contagem. Adicione escudos pela Agenda.
         </Body>
         {dates.length === 0 && <Body>Nenhum dia registrado.</Body>}
         {dates.map((d) => (
@@ -143,8 +142,8 @@ export default function Progress() {
         </Body>
         <Body>
           Atividade válida ou descanso registrado · 40 XP por dia, uma vez. Para uma atividade
-          válida, pelo menos um exercício atinge o mínimo informado. Sem mínimo, basta um registro.
-          Carga, esforço e séries adicionais não mudam a pontuação.
+          válida, cada exercício atinge o mínimo informado. Sem mínimo, basta um registro. Carga,
+          esforço e séries adicionais não mudam a pontuação.
         </Body>
         <Body>
           Revisão do treino · 10 XP por dia. Revisão semanal · 20 XP por semana. Semana respeitada ·

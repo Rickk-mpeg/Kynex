@@ -1,7 +1,16 @@
+import { layout } from '../../src/ui/layout';
+import { StreakCard } from '../../src/journey/StreakCard';
+import { useJourney } from '../../src/journey/useJourney';
+import { streakStore } from '../../src/journey/streak';
+import { weekend } from '../../src/journey/dates';
+import { changed } from '../../src/data/trainingChanges';
+import { WorkoutPhoto } from '../../src/photos/WorkoutPhoto';
+import { photos } from '../../src/photos/repository';
+import { formatSets } from '../../src/strength/formatSets';
 import { validActivity } from '../../src/journey/rewards';
 import { useCallback, useMemo, useReducer, useState } from 'react';
-import { Alert, Image, Pressable, Text, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { Alert, Image, Pressable, Text, View, ScrollView, useWindowDimensions } from 'react-native';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 import { Body, Button, Card, Field, Screen, Title, row, useColors } from '../../src/ui/kit';
 import { trainingDatabase, useSession } from '../../src/features/session';
@@ -19,7 +28,11 @@ export default function Agenda() {
   return account ? <Calendar key={account.id} owner={account.id} /> : null;
 }
 function Calendar({ owner }: { owner: string }) {
+  const { width, fontScale } = useWindowDimensions(),
+    sizes = layout(width, fontScale);
+  const router = useRouter();
   const db = trainingDatabase();
+  const daily = useJourney(owner)?.daily;
   const repo = useMemo(() => journeyRepository(db, owner), [owner, db]);
   const [revision, refresh] = useReducer((x: number) => x + 1, 0);
   useFocusEffect(
@@ -68,47 +81,33 @@ function Calendar({ owner }: { owner: string }) {
         : kind === 'protected'
           ? 'Escudo · feriado ou pausa'
           : title.trim() || 'Treino';
-    db.withTransactionSync(() => {
-      for (let i = 0; i < (repeat && kind === 'workout' ? 4 : 1); i++) {
-        const date = dayKey(new Date(year, month, cursor.getDate() + 7 * i, 12));
-
-        repo.saveEvent({
-          id: randomUUID(),
-          date,
-          kind,
-          title: name,
-          templateId: kind === 'workout' ? plan?.id : undefined,
-          recurring: kind === 'workout' && repeat,
-        });
-      }
-    });
-    refresh();
-  };
-  async function photo(id: string) {
     try {
-      const picker = await import('expo-image-picker');
-      const result = await picker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.35,
-        base64: true,
-        exif: false,
+      db.withTransactionSync(() => {
+        for (let i = 0; i < (repeat && kind === 'workout' ? 4 : 1); i++) {
+          const date = dayKey(new Date(year, month, cursor.getDate() + 7 * i, 12));
+
+          repo.saveEvent({
+            id: randomUUID(),
+            date,
+            kind,
+            title: name,
+            templateId: kind === 'workout' ? plan?.id : undefined,
+            templateRevision: kind === 'workout' ? plan?.revision : undefined,
+            recurring: kind === 'workout' && repeat,
+          });
+        }
       });
-      if (result.canceled) return;
-      const encoded = result.assets[0]?.base64;
-      if (!encoded || encoded.length > 1500000)
-        return Alert.alert('Escolha uma imagem menor ou recorte a foto.');
-      repo.setPhoto(id, 'data:image/jpeg;base64,' + encoded);
+      changed(owner);
       refresh();
     } catch {
-      Alert.alert('Não foi possível salvar a foto. Tente outra imagem.');
+      Alert.alert('Não foi possível salvar o evento.');
     }
-  }
+  };
   return (
     <Screen tab>
+      {daily && <StreakCard daily={daily} wide />}
       <Title>Agenda</Title>
-      <View style={[row, { justifyContent: 'space-between' }]}>
+      <View style={[row, { justifyContent: 'space-between', flexWrap: 'wrap' }]}>
         <Button quiet label="‹" onPress={() => shift(-1)} />
         <Body strong>
           {cursor.toLocaleDateString('pt-BR', {
@@ -118,59 +117,66 @@ function Calendar({ owner }: { owner: string }) {
         </Body>
         <Button quiet label="›" onPress={() => shift(1)} />
       </View>
-      <View style={row}>
+      <View style={[row, { flexWrap: 'wrap' }]}>
         <Button quiet label={week ? 'Ver mês' : 'Ver semana'} onPress={() => setWeek(!week)} />
         <Button quiet label="Hoje" onPress={() => setCursor(new Date())} />
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-        {['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((x, i) => (
-          <Text key={i} style={{ width: '14.28%', textAlign: 'center', color: c.muted }}>
-            {x}
-          </Text>
-        ))}
-        {cells.map((d, i) => {
-          if (!d) return <View key={i} style={{ width: '14.28%' }} />;
-          const key = dayKey(d),
-            workouts = data.byDay.get(key) ?? [],
-            events = data.events.filter((e) => e.date === key);
-          const icon = workouts.some(validActivity)
-            ? '✓'
-            : events.some((e) => e.kind === 'protected')
-              ? '🛡'
-              : events.some((e) => e.kind === 'rest')
-                ? '☾'
-                : workouts.length
-                  ? '◐'
-                  : events.length
-                    ? '•'
-                    : '';
-          const uri = workouts.map((w) => repo.photo(w.id)).find(Boolean);
-          return (
-            <Pressable
-              key={key}
-              accessibilityLabel={d.toLocaleDateString('pt-BR') + ' ' + icon}
-              onPress={() => setCursor(d)}
-              style={{
-                width: '14.28%',
-                height: 54,
-                borderRadius: 12,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: key === selected ? c.soft : 'transparent',
-                borderWidth: key === selected ? 2 : 0,
-                borderColor: c.accent,
-              }}
+      <ScrollView horizontal contentContainerStyle={{ flexGrow: 1 }}>
+        <View style={{ width: sizes.calendar, flexDirection: 'row', flexWrap: 'wrap' }}>
+          {['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((x, i) => (
+            <Text
+              key={i}
+              style={{ width: sizes.calendar / 7, textAlign: 'center', color: c.muted }}
             >
-              <Text style={{ color: c.ink, fontWeight: '700' }}>{d.getDate()}</Text>
-              {uri ? (
-                <Image source={{ uri }} style={{ width: 24, height: 24, borderRadius: 6 }} />
-              ) : (
-                <Text style={{ color: c.accent }}>{icon}</Text>
-              )}
-            </Pressable>
-          );
-        })}
-      </View>
+              {x}
+            </Text>
+          ))}
+          {cells.map((d, i) => {
+            if (!d) return <View key={i} style={{ width: sizes.calendar / 7 }} />;
+            const key = dayKey(d),
+              workouts = data.byDay.get(key) ?? [],
+              events = data.events.filter((e) => e.date === key);
+            const icon = workouts.some(validActivity)
+              ? '✓'
+              : events.some((e) => e.kind === 'protected')
+                ? '🛡'
+                : events.some((e) => e.kind === 'rest')
+                  ? '☾'
+                  : workouts.length
+                    ? '◐'
+                    : events.length
+                      ? '•'
+                      : '';
+            const uri = [...workouts, ...events]
+              .map((w) => photos(db, owner).uri(w.id))
+              .find(Boolean);
+            return (
+              <Pressable
+                key={key}
+                accessibilityLabel={d.toLocaleDateString('pt-BR') + ' ' + icon}
+                onPress={() => setCursor(d)}
+                style={{
+                  width: sizes.calendar / 7,
+                  height: Math.max(54, sizes.cell + 8),
+                  borderRadius: 12,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: key === selected ? c.soft : 'transparent',
+                  borderWidth: key === selected ? 2 : 0,
+                  borderColor: c.accent,
+                }}
+              >
+                <Text style={{ color: c.ink, fontWeight: '700' }}>{d.getDate()}</Text>
+                {uri ? (
+                  <Image source={{ uri }} style={{ width: 24, height: 24, borderRadius: 6 }} />
+                ) : (
+                  <Text style={{ color: c.accent }}>{icon}</Text>
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+      </ScrollView>
       <Body>• Planejado ✓ Concluído ◐ Parcial ☾ Descanso 🛡 Protegido</Body>
       <Card>
         <Body strong>
@@ -183,68 +189,27 @@ function Calendar({ owner }: { owner: string }) {
         {data.events
           .filter((e) => e.date === selected)
           .map((e) => (
-            <Button
-              quiet
-              key={e.id}
-              label={e.title + ' · Remover'}
-              onPress={() =>
-                Alert.alert('Remover este evento?', e.title, [
-                  { text: 'Cancelar' },
-                  {
-                    text: 'Remover',
-                    style: 'destructive',
-                    onPress: () => {
-                      repo.deleteEvent(e.id);
-                      refresh();
-                    },
-                  },
-                ])
-              }
-            />
-          ))}
-        {(data.byDay.get(selected) ?? []).map((w) => {
-          const uri = repo.photo(w.id);
-          return (
-            <View key={w.id} style={{ gap: 8 }}>
-              <Body strong>
-                {validActivity(w) ? '✓' : 'Registro parcial ·'} {w.name}
-              </Body>
-              {w.entries.map((e, i) => (
-                <Body key={i}>
-                  {e.exercise.name} ·{' '}
-                  {e.logs
-                    .filter((l) => l.done)
-                    .map(
-                      (l) =>
-                        (l.reps ? l.reps + ' rep' : 'Série concluída') +
-                        (l.load ? ' × ' + l.load + ' kg' : ''),
-                    )
-                    .join(', ') || 'Sem séries'}
-                  {e.loadRecord ? ' · Carga: ' + e.loadRecord.value + ' kg' : ''}
-                </Body>
-              ))}
-              {uri && (
-                <Image
-                  style={{ width: '100%', aspectRatio: 1, borderRadius: 16 }}
-                  source={{ uri }}
-                />
-              )}
-              <Button
-                quiet
-                label={uri ? 'Trocar foto' : 'Adicionar foto local'}
-                onPress={() => photo(w.id)}
-              />
-              {uri && (
+            <View key={e.id}>
+              {e.id.startsWith('freeze:') ? (
+                <Body>{e.title}</Body>
+              ) : (
                 <Button
                   quiet
-                  label="Remover foto"
+                  key={e.id}
+                  label={e.title + ' · Remover'}
                   onPress={() =>
-                    Alert.alert('Remover foto do treino?', undefined, [
+                    Alert.alert('Remover este evento?', e.title, [
                       { text: 'Cancelar' },
                       {
                         text: 'Remover',
+                        style: 'destructive',
                         onPress: () => {
-                          repo.setPhoto(w.id, null);
+                          try {
+                            repo.deleteEvent(e.id);
+                            changed(owner);
+                          } catch {
+                            Alert.alert('Não foi possível remover o evento.');
+                          }
                           refresh();
                         },
                       },
@@ -252,12 +217,65 @@ function Calendar({ owner }: { owner: string }) {
                   }
                 />
               )}
+              {e.templateId && (
+                <Button
+                  label="Visualizar treino"
+                  quiet
+                  onPress={() =>
+                    router.navigate({ pathname: '/atividades', params: { event: e.id } })
+                  }
+                />
+              )}
+              {e.kind === 'workout' && <WorkoutPhoto target={e.id} refresh={refresh} />}
+            </View>
+          ))}
+        {(data.byDay.get(selected) ?? []).map((w) => {
+          return (
+            <View key={w.id} style={{ gap: 8 }}>
+              <Body strong>
+                {validActivity(w) ? '✓' : 'Registro parcial ·'} {w.name}
+              </Body>
+              {w.entries.map((e, i) => (
+                <Body key={i}>
+                  {e.exercise.name} · {formatSets(e)}
+                </Body>
+              ))}
+              <WorkoutPhoto target={w.id} refresh={refresh} />
             </View>
           );
         })}
       </Card>
       <Card>
         <Body strong>Planejar</Body>
+        {daily &&
+          selected < daily.today &&
+          !weekend(selected) &&
+          !data.byDay.get(selected)?.some(validActivity) &&
+          !data.events.some((e) => e.date === selected && e.kind !== 'workout') && (
+            <Button
+              quiet
+              label={'Usar bloqueio de ofensiva · ' + daily.freezes}
+              disabled={!daily.freezes}
+              onPress={() =>
+                Alert.alert('Proteger esta data?', 'Será usado um bloqueio de ofensiva.', [
+                  { text: 'Cancelar' },
+                  {
+                    text: 'Proteger',
+                    onPress: () => {
+                      try {
+                        if (!streakStore(db, owner).protect(selected))
+                          Alert.alert('Bloqueio indisponível.');
+                        refresh();
+                        changed(owner);
+                      } catch {
+                        Alert.alert('Não foi possível proteger a data.');
+                      }
+                    },
+                  },
+                ])
+              }
+            />
+          )}
         {data.templates
           .filter((t) => !t.archived)
           .map((t) => (

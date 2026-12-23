@@ -9,8 +9,12 @@ export function Editor({
   add,
   save,
   free,
+  replace,
+  confirm,
 }: {
   free: boolean;
+  replace?: (index: number) => void;
+  confirm?: string;
   plan: Template;
   change: (t: Template) => void;
   add: () => void;
@@ -89,11 +93,13 @@ export function Editor({
                 label="Descanso em segundos (opcional)"
                 keyboardType="number-pad"
                 maxLength={4}
+                placeholder="60 · use 0 para desativar"
                 value={e.rest}
                 onChangeText={(rest) => update({ rest: rest.replace(/\D/g, '') })}
               />
             </View>
             <Actions>
+              {replace && <Choice label="Substituir" onPress={() => replace(i)} />}
               <Choice disabled={!i} label="↑ Subir" onPress={() => move(i, -1)} />
               <Choice
                 disabled={i === entries.length - 1}
@@ -110,7 +116,7 @@ export function Editor({
       })}
       <Button quiet label="+ Adicionar exercício" onPress={add} />
       <Button
-        label={free ? 'Visualizar treino livre' : 'Salvar ficha'}
+        label={confirm ?? (free ? 'Visualizar treino livre' : 'Salvar ficha')}
         disabled={
           (free && !entries.length) ||
           !plan.name.trim() ||

@@ -60,7 +60,7 @@ test('migração de v3 realista protege XP diário, tema, fotos, fichas, rascunh
   );
   migrate(db);
   migrate(db);
-  assert.equal(db.getFirstSync('PRAGMA user_version').user_version, 4);
+  assert.equal(db.getFirstSync('PRAGMA user_version').user_version, 5);
   assert.equal(total(), 47);
   assert.equal(profile.read('a').theme, 'dark');
   assert.equal(agenda.photo('old'), 'foto');

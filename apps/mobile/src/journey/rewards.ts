@@ -1,10 +1,11 @@
+import { replenish } from './freezes.ts';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import type { Workout, ExerciseLog } from '../strength/model';
 import type { XpEntry, JourneyEvent } from './model';
 import { dayKey, sessionDay, weekKey } from './dates.ts';
 
 export function classification(e: ExerciseLog) {
-  const count = e.logs.filter((l) => l.done).length;
+  const count = e.logs.filter((l) => l?.done === true).length;
   const min = Number(e.minimum) || 1,
     planned = Number(e.sets) || 0;
   if (count < min) return 'Incompleto';
@@ -12,7 +13,14 @@ export function classification(e: ExerciseLog) {
   return count === planned ? 'Concluído' : 'Adicional';
 }
 export const validActivity = (w: Workout) =>
-  w.ended !== null && w.entries.some((e) => classification(e) !== 'Incompleto');
+  Number.isFinite(w.ended) &&
+  !!w.entries?.length &&
+  w.entries.every(
+    (e) =>
+      Array.isArray(e?.logs) &&
+      (!e.minimum || (/^\d{1,2}$/.test(e.minimum) && +e.minimum > 0)) &&
+      classification(e) !== 'Incompleto',
+  );
 export function ledger(db: SQLiteDatabase, owner: string) {
   const give = (
     id: string,
@@ -95,7 +103,12 @@ export function ledger(db: SQLiteDatabase, owner: string) {
         )
       )
         return 0;
-      return give('weekly:' + week, 20, 'Revisão semanal', now, week);
+      let added = 0;
+      db.withTransactionSync(() => {
+        added = give('weekly:' + week, 20, 'Revisão semanal', now, week);
+        if (added) replenish(db, owner, week);
+      });
+      return added;
     },
     // Only days planned on or before their local date count. Past weeks settle once.
     reconcile(now = Date.now()) {

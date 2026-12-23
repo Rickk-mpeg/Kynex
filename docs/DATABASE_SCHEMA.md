@@ -1,5 +1,7 @@
 > O SQLite local chegou à versão 4. [Journey](JOURNEY.md#032) detalha a migração, o extrato e as preferências. A estrutura abaixo é o modelo de referência para etapas futuras.
 
+> Current Android schema is v5. Earlier definitions below remain migration references. No server migration is required.
+
 # Modelo lógico (proposta, não SQL executado)
 PK UUID; timestamps UTC, timezone IANA para calendário; owner_id referencia auth.users; índices owner_id/data, FKs e checks. RLS em todas as tabelas privadas. Catálogo oficial somente leitura. SQLite espelha subconjunto com migrações.
 | Tabela | Campos principais / relações |
@@ -29,3 +31,30 @@ PK UUID; timestamps UTC, timezone IANA para calendário; owner_id referencia aut
 | sync_operations / notification_preferences / app_releases / feature_flags / audit_logs | operation_id, entity, revision, status; owner settings; signed release metadata; flags; minimal security events |
 IA tables deferred: ai_conversations, ai_messages, ai_memory, ai_proposals, ai_tool_calls, ai_consents. No migrations for them now.
 Unique import key owner/source/external_id when present; GPS seq unique per track; one cover per activity; positive duration/distance; latitude/longitude bounds. XP ledger append-only with compensating entries. Avoid storing unnecessary raw health data. Private storage paths scoped by owner. No service role key in mobile.
+
+## Android v5 — local upgrade
+
+The source of truth is `apps/mobile/src/data/local.ts` plus `migrationV5.ts`. SQLite enables foreign keys before migration. A single transaction brings older versions through v4, runs v5 and advances `PRAGMA user_version`. Version 4 skips the older XP conversion. Reopening v5 is a no-op. Newer schemas are rejected. Existing v4 workout history, XP, preferences, catalog, muscle relationships and Journey events stay in place.
+
+| Table | Key beyond owner | Purpose |
+|---|---|---|
+| training_profiles | none | Editable preferences JSON, separate from account onboarding |
+| training_plans | id | Name, activation and current revision |
+| training_plan_versions | id, revision | Split for a specific version |
+| training_plan_sessions | id, revision, weekday | Exact Strength template ID and revision |
+| photo_assets | id | Immutable app-private file path |
+| photo_links | target | Owner-scoped reference to one asset |
+| streak_days | day | First source session, zone when known, celebration flag |
+| streak_goals | target | Selection time and completion date |
+| streak_milestones | target | First achievement date and acknowledgement |
+| freeze_transactions | id | One debit per protected date or one credit per eligible week |
+
+Active workouts gain timestamp state where a legacy deadline exists. A missing original start time stays unknown and the deadline remains authoritative. Existing confirmed activity dates are inserted once, marked celebrated and never rewarded again by import. Historical dates with no recorded zone keep their stored local day. A pre-v4 record with no day uses the device calendar at upgrade because the original zone cannot be reconstructed. No dates or set details are invented for drafts.
+
+The old photo settings are still readable. New imports use private files under `kynex-photos`. A successful replacement commits a new link before removing the old file when no references remain. A copy owns a separate link. An interrupted file operation can leave unreferenced files. Removed events and discarded sessions can retain links until cleanup or demo reset. Avoid bulk deletion of unknown files.
+
+All training rows belong to an owner. Normal sign-out removes account cache and preserves training. Explicit demo reset clears the demo owner and attempts to remove its managed files. The app does not upload training data. The main recovery boundary is local app storage. Do not uninstall or clear storage to troubleshoot an upgrade.
+
+### Upgrade checks
+
+Use a disposable copy including its associated image directory. Compare counts, owner isolation, active deadline, original history snapshots, photos, preferences, planned events and XP before and after upgrade and a second open. Force a failed conversion and verify transaction rollback. A failed upgrade must stop with original rows intact. Do not open v5 using a v4 client. Restore a matched pre-upgrade copy if recovery is needed.

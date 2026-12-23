@@ -1,9 +1,10 @@
 const { DatabaseSync } = require('node:sqlite');
 
 // Mesmas instruções SQL da aplicação em uma conexão SQLite real do Node.
-function database() {
-  const sqlite = new DatabaseSync(':memory:');
+function database(path = ':memory:') {
+  const sqlite = new DatabaseSync(path);
   return {
+    close: () => sqlite.close(),
     execSync: (sql) => sqlite.exec(sql),
     getFirstSync: (sql, ...args) => {
       const value = sqlite.prepare(sql).get(...args);

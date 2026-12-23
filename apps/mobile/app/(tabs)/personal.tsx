@@ -1,11 +1,7 @@
-import { UserRound } from 'lucide-react-native';
-import { Empty, Screen, Title } from '../../src/ui/kit';
-
+import { Dashboard } from '../../src/personal/Dashboard';
+import { useSession } from '../../src/features/session';
 export default function Personal() {
-  return (
-    <Screen tab>
-      <Title>Personal</Title>
-      <Empty icon={UserRound} title="Em breve" message="A área Personal ainda está indisponível." />
-    </Screen>
-  );
+  const { account } = useSession();
+  return account ? <Dashboard key={account.id} owner={account.id} /> : null;
 }
+export { RouteError as ErrorBoundary } from '../../src/ui/RouteError';

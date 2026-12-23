@@ -21,3 +21,11 @@ export function weeklyDates(date: Date) {
   );
 }
 export const weekKey = (date: string) => dayKey(weeklyDates(new Date(date + 'T12:00:00'))[0]!);
+
+export const localZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+export function shiftDay(key: string, delta: number) {
+  const d = new Date(key + 'T12:00:00');
+  d.setDate(d.getDate() + delta);
+  return dayKey(d);
+}
+export const weekend = (key: string) => [0, 6].includes(new Date(key + 'T12:00:00').getDay());

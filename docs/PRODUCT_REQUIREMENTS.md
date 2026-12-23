@@ -1,4 +1,7 @@
 # Requisitos do produto
+
+> The [0.3.2 release specification](RELEASE_0.3.2.md) supersedes earlier placeholder, activity eligibility, photo and timer rules. [Personal](PERSONAL.md) uses explicit local rules. [Streaks](STREAKS.md) respect recovery days. Social remains reserved.
+
 KYNEX — Your way to be healthy. Aplicativo individual Android primeiro, iOS futuro, português brasileiro, tema do sistema com opção manual, identidade minimalista roxa. Conta obrigatória no primeiro acesso; funcionamento offline após autenticação. Monetização indefinida; custo adicional inicial zero.
 ## Escopo
 - Cadastro, perfil, foto opcional, saudação por horário, disponibilidade e preferências; idade quando necessária, peso e altura opcionais e privados.

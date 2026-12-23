@@ -1,10 +1,12 @@
 # KYNEX — Your way to be healthy
 
+> **0.3.2 release candidate** — See the [release report](docs/RELEASE_0.3.2.md), [Android checks](docs/QA_0.3.2.md), [Personal](docs/PERSONAL.md) and [daily streaks](docs/STREAKS.md). Native validation is pending. Use a disposable demo profile for tests.
+
 A [versão 0.3.2](docs/JOURNEY.md#032) integra séries, histórico de cargas, agenda, mapa muscular e extrato de XP. Em Início, abra **Ver progressão e extrato**. Em Meu perfil, escolha o desenho do mapa. A Foundation 0.1 continua disponível com conta, temas e modo de demonstração.
 
 ## Testar no Android usando apenas o celular
 
-1. Abra o [Codespaces da branch 0.3](https://github.com/codespaces/new?repo=1506706989&ref=feature%2Fkynex-0.3-journey) no Chrome com a conta que tem acesso ao repositório privado. Confirme a branch `feature/kynex-0.3-journey`. Se necessário, ative **Site para computador** no Chrome.
+1. Abra o [Codespaces da branch 0.3](https://github.com/codespaces/new?repo=1506706989&ref=feature%2Fkynex-0.3.2-personal) no Chrome com a conta que tem acesso ao repositório privado. Confirme a branch `feature/kynex-0.3.2-personal`. Se necessário, ative **Site para computador** no Chrome.
 2. Use uma máquina de 2 núcleos na cota gratuita da conta pessoal. Confira o saldo de computação e armazenamento em [Billing and licensing](https://github.com/settings/billing). Para manter custo zero, prossiga apenas com saldo gratuito e cobrança adicional bloqueada. O Codespace consome cota enquanto estiver ativo e armazenamento enquanto existir.
 3. No editor web, abra **☰ → Terminal → New Terminal**. Execute na raiz do projeto, uma linha por vez.
 

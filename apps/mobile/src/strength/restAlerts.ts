@@ -1,3 +1,4 @@
+import { subscribeTraining, changed } from '../data/trainingChanges';
 import { useEffect } from 'react';
 import { AppState, Vibration } from 'react-native';
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
@@ -76,6 +77,9 @@ export function useRestAlerts(owner: string | undefined) {
     let disposed = false;
     let previous: string | undefined;
     let running = false;
+    let wake: ReturnType<typeof setTimeout> | undefined;
+    let retry = false;
+    let verified: string | undefined;
 
     // Do not replay the native notification through JS. The channel controls sound and vibration separately.
     Notifications.setNotificationHandler({
@@ -101,10 +105,15 @@ export function useRestAlerts(owner: string | undefined) {
     });
 
     async function tick() {
-      if (disposed || running) return;
+      if (disposed) return;
+      if (running) {
+        retry = true;
+        return;
+      }
+      if (wake) clearTimeout(wake);
       running = true;
       try {
-        let w = repo.active();
+        const w = repo.active();
         const id = w?.restAlert?.id;
         if (previous && previous !== id) cancelRestNotification(previous);
         previous = id;
@@ -118,36 +127,63 @@ export function useRestAlerts(owner: string | undefined) {
           !id
         )
           return;
-        if (w.restAlert.status !== 'pending') return;
         const due = Date.now() >= w.restUntil;
+        if (due && w.timer?.status === 'running') {
+          repo.change(w.id, (current) =>
+            current.restAlert?.id === id && current.timer
+              ? { ...current, timer: { ...current.timer, status: 'completed' } }
+              : current,
+          );
+          changed(owner!);
+        }
+        if (!due)
+          wake = setTimeout(() => void tick(), Math.min(w.restUntil - Date.now(), 2147483647));
+        // Recheck claimed native requests once after a restart or return from settings.
+        if (
+          w.restAlert.status === 'claimed' &&
+          (due || w.restAlert.mode === 'direct' || verified === id)
+        )
+          return;
         if (!due && w.restAlert.mode === 'system') {
           const deadline = w.restUntil;
-          // One persistent claim before scheduling. A restarted JS process never schedules the same rest twice.
-          w = repo.claimRest(w.id, id);
-          if (w?.restAlert?.id !== id || w.restAlert.status !== 'claimed') return;
+          // Native identifiers are stable across process restarts. Reconcile before retry.
           try {
             const permission = await Notifications.getPermissionsAsync();
             if (!permission.granted || disposed || repo.active()?.restAlert?.id !== id)
               throw new Error('Indisponível');
-            await Notifications.scheduleNotificationAsync({
-              identifier: prefix + id,
-              content: {
-                title: 'Descanso concluído',
-                body: 'Continue quando estiver pronto.',
-                sound: 'default',
-              },
-              trigger: {
-                type: Notifications.SchedulableTriggerInputTypes.DATE,
-                date: deadline,
-                channelId: channel,
-              },
-            });
+            const existing = await Notifications.getAllScheduledNotificationsAsync();
+            if (disposed || repo.active()?.restAlert?.id !== id) return;
+            if (Date.now() >= deadline) {
+              retry = true;
+              return;
+            }
+            // Persist ownership before dispatch. On restart a missing request can be repaired
+            // only before its deadline. A dismissed notification must never replay through JS.
+            if (w.restAlert.status === 'pending' && !repo.claimRest(w.id, id)) return;
+            if (!existing.some((n) => n.identifier === prefix + id))
+              await Notifications.scheduleNotificationAsync({
+                identifier: prefix + id,
+                content: {
+                  title: 'Descanso concluído',
+                  body: 'Continue quando estiver pronto.',
+                  sound: 'default',
+                },
+                trigger: {
+                  type: Notifications.SchedulableTriggerInputTypes.DATE,
+                  date: deadline,
+                  channelId: channel,
+                },
+              });
             if (disposed || repo.active()?.restAlert?.id !== id) cancelRestNotification(id);
+            else verified = id;
           } catch {
             // Fall back to foreground only after confirming cancellation, so the two paths cannot replay.
             try {
               await Notifications.cancelScheduledNotificationAsync(prefix + id);
-              if (!disposed && w)
+              if (
+                !disposed &&
+                (Date.now() < deadline || repo.active()?.restAlert?.status === 'pending')
+              )
                 repo.change(w.id, (current) =>
                   current.restAlert?.id === id
                     ? { ...current, restAlert: { id, mode: 'direct', status: 'pending' } }
@@ -158,14 +194,31 @@ export function useRestAlerts(owner: string | undefined) {
             }
           }
         } else if (due && AppState.currentState === 'active') {
+          // An overdue, unclaimed legacy request may already be queued by Android.
+          if (w.restAlert.mode === 'system') {
+            const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+            const delivered = await Notifications.getPresentedNotificationsAsync();
+            if (
+              scheduled.some((n) => n.identifier === prefix + id) ||
+              delivered.some((n) => n.request.identifier === prefix + id)
+            ) {
+              repo.claimRest(w.id, id);
+              return;
+            }
+          }
+          if (disposed || AppState.currentState !== 'active') return;
           const claimed = repo.claimRest(w.id, id);
           if (claimed?.restAlert?.id === id && claimed.restAlert.status === 'claimed')
             await notifyDirect(id, () => !disposed && repo.active()?.restAlert?.id === id);
         }
       } catch {
-        /* A failed database read must not crash navigation. */
+        if (!disposed) wake = setTimeout(() => void tick(), 1000);
       } finally {
         running = false;
+        if (!disposed && retry) {
+          retry = false;
+          void tick();
+        }
       }
     }
 
@@ -181,15 +234,22 @@ export function useRestAlerts(owner: string | undefined) {
       })
       .catch(() => {});
     const sub = AppState.addEventListener('change', (status) => {
-      if (status === 'active') void tick();
+      if (status === 'active') {
+        verified = undefined;
+        void tick();
+      }
     });
-    const interval = setInterval(() => void tick(), 350);
+    const unsubscribe = subscribeTraining((key) => {
+      if (key === owner) void tick();
+    });
+
     void tick();
     return () => {
       disposed = true;
       ownerInUse = undefined;
+      unsubscribe();
       sub.remove();
-      clearInterval(interval);
+      if (wake) clearTimeout(wake);
       // On logout or profile reset, remove this account's pending alert.
       if (previous) cancelRestNotification(previous);
       Notifications.setNotificationHandler(null);

@@ -1,4 +1,7 @@
 # Roadmap revisado — sem IA
+
+> The [0.3.2 candidate](RELEASE_0.3.2.md) extends the progression baseline with schema 5, local Personal, daily streaks and execution fixes. The physical Android gate is open. Work on 0.4 has not started.
+
 | Versão | Entrega e condição de saída |
 |---|---|
 | 0.1 Foundation | Repo, tema, autenticação, onboarding, SQLite, navegação e placeholders; build Android e testes básicos |

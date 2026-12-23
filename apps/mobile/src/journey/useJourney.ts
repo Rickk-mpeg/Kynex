@@ -1,9 +1,11 @@
+import { streakStore } from './streak';
+import { subscribeTraining } from '../data/trainingChanges';
 import { useCallback, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { trainingDatabase } from '../features/session';
 import { ledger } from './rewards';
-import { derivedXp, levelFor, journeyRepository, streak } from './model';
+import { derivedXp, levelFor, journeyRepository } from './model';
 import { repository } from '../strength/model';
 export function useJourney(owner?: string) {
   const [{ now }, refresh] = useState(() => ({ now: Date.now() }));
@@ -25,12 +27,30 @@ export function useJourney(owner?: string) {
         refresh({ now: time });
       }
       update();
-      const interval = setInterval(update, 60000);
+      const unsubscribe = subscribeTraining((key) => {
+        if (key === owner) update();
+      });
+      let timer: ReturnType<typeof setTimeout>;
+      function schedule() {
+        const d = new Date();
+        timer = setTimeout(
+          () => {
+            update();
+            schedule();
+          },
+          Math.min(
+            60000,
+            +new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) - Date.now() + 50,
+          ),
+        );
+      }
+      schedule();
       const sub = AppState.addEventListener('change', (state) => {
         if (state === 'active') update();
       });
       return () => {
-        clearInterval(interval);
+        clearTimeout(timer);
+        unsubscribe();
         sub.remove();
       };
     }, [owner]),
@@ -41,13 +61,15 @@ export function useJourney(owner?: string) {
     journey = journeyRepository(db, owner);
   const events = journey.events(),
     xp = derivedXp(strength.history, journey.xp());
+  const daily = streakStore(db, owner).read(now);
   return {
+    daily,
     now,
     error,
     events,
     xp,
     strength,
     level: levelFor(xp.total),
-    streak: streak(strength.history, events, new Date(now)),
+    streak: daily.count,
   };
 }

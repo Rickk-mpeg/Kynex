@@ -80,7 +80,7 @@ test('protege rotas, conclui perfil offline, sincroniza e sai da conta', async (
   );
   for (const [tab, content] of [
     ['Atividades', 'Nenhuma atividade'],
-    ['Personal', 'Em breve'],
+    ['Personal', 'Gerar plano'],
     ['Agenda', 'Planejar treino'],
     ['Social', 'Em breve'],
   ]) {

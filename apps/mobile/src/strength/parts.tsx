@@ -24,6 +24,8 @@ export function Choice({
       style={({ pressed }) => ({
         backgroundColor: selected ? '#6938CD' : c.soft,
         paddingHorizontal: 14,
+        maxWidth: '100%',
+        minWidth: 48,
         minHeight: 48,
         borderRadius: 16,
         justifyContent: 'center',

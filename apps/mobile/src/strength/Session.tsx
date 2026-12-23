@@ -1,10 +1,11 @@
+import { control, type Control } from './restTimer';
+import { formatSets } from './formatSets';
 import { classification } from '../journey/rewards';
 import { useEffect, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { AppState, Alert, Text, View, ScrollView } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { Body, Button, Card, Field, Title, row, useColors } from '../ui/kit';
 import {
-  clearRest,
   difference,
   setEffort,
   closeExercise,
@@ -30,15 +31,15 @@ import { requestBackgroundAlerts } from './restAlerts';
 
 export const clock = (seconds: number) =>
   [Math.floor(seconds / 60), seconds % 60].map((n) => String(n).padStart(2, '0')).join(':');
-export const formatLog = (l: SetLog) =>
-  [l.load ? l.load + ' kg' : '', l.reps ? l.reps + ' rep.' : 'Série concluída']
-    .filter(Boolean)
-    .join(' · ');
 function useNow() {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(id);
+    const sub = AppState.addEventListener('change', () => setNow(Date.now()));
+    return () => {
+      sub.remove();
+      clearInterval(id);
+    };
   }, []);
   return now;
 }
@@ -70,7 +71,7 @@ export function Preview({
             </Body>
             <Body>
               {e.method}
-              {e.rest ? ' · Descanso ' + e.rest + ' s' : ''}
+              {' · Descanso ' + (e.rest || '60') + ' s'}
             </Body>
             {!!e.protocol && <Body>{e.protocol}</Body>}
             <Body>
@@ -99,39 +100,60 @@ export function Timer({
   const c = useColors();
   const now = useNow();
   const { rest, elapsed } = seconds(workout, Math.max(now, workout.started));
+  const frozen = workout.timer?.status === 'paused';
+  function press(action: Control) {
+    const expected = workout.timer?.completionId;
+    update((w) =>
+      w.timer?.completionId === expected && w.restUntil === workout.restUntil
+        ? control(w, action, Date.now(), randomUUID())
+        : w,
+    );
+  }
   return (
-    <View style={{ padding: 12, alignItems: 'center', backgroundColor: c.paper }}>
+    <View style={{ padding: 8, alignItems: 'center', backgroundColor: c.paper }}>
       <Body>
         {workout.paused !== null ? 'Treino pausado' : 'Treino em andamento'} · {clock(elapsed)}
       </Body>
-      <Text style={{ fontSize: 16, color: c.accent }}>
-        {workout.restUntil && !rest ? 'Descanso concluído' : 'Descanso'}
+      <Text accessibilityLiveRegion="polite" style={{ fontSize: 16, color: c.accent }}>
+        {frozen
+          ? 'Descanso pausado'
+          : workout.restUntil && !rest
+            ? 'Descanso concluído'
+            : 'Descanso'}
       </Text>
       <Text
         accessibilityLabel={'Descanso ' + clock(rest)}
-        style={{ fontSize: 48, color: c.ink, fontWeight: '800', fontVariant: ['tabular-nums'] }}
+        style={{ fontSize: 40, color: c.ink, fontWeight: '800', fontVariant: ['tabular-nums'] }}
       >
         {clock(rest)}
       </Text>
-      <Actions>
+      <ScrollView
+        horizontal
+        style={{ flexGrow: 0, maxWidth: '100%' }}
+        contentContainerStyle={{ gap: 8 }}
+      >
         <Choice
           label={workout.paused !== null ? 'Retomar' : 'Pausar'}
-          onPress={() => {
-            const expected = workout.paused;
-            update((w) => (w.paused === expected ? pause(w, Date.now()) : w));
-          }}
+          onPress={() => update((w) => (w.paused === workout.paused ? pause(w, Date.now()) : w))}
         />
-        {!!rest && (
-          <Choice
-            label="Pular descanso"
-            onPress={() => update((w) => (w.restUntil === workout.restUntil ? clearRest(w) : w))}
-          />
-        )}
-      </Actions>
+        {workout.paused === null &&
+          (rest ? (
+            <>
+              <Choice
+                label={frozen ? 'Retomar descanso' : 'Pausar descanso'}
+                onPress={() => press(frozen ? 'resume' : 'pause')}
+              />
+              <Choice label="−15 s" onPress={() => press('-')} />
+              <Choice label="+15 s" onPress={() => press('+')} />
+              <Choice label="Pular descanso" onPress={() => press('skip')} />
+            </>
+          ) : (
+            <Choice label="Iniciar descanso" onPress={() => press('start')} />
+          ))}
+      </ScrollView>
     </View>
   );
 }
-
 function EndExercise({
   previous,
   exercise,
@@ -302,8 +324,11 @@ export function Session({
             {e.method} ·{' '}
             {e.plannedReps?.trim()
               ? e.plannedReps + ' rep. planejadas'
-              : 'Repetições não definidas'}
+              : done
+                ? formatSets(e)
+                : 'Repetições não definidas'}
           </Body>
+          {!!done && !!e.plannedReps?.trim() && <Body>{formatSets(e)}</Body>}
           {!!e.protocol && <Body>{e.protocol}</Body>}
           {!!e.exercise.instructions && <Body>{e.exercise.instructions}</Body>}
           <Text
@@ -411,7 +436,7 @@ export function Session({
             <Expand
               key={item.exercise.id}
               name={'✓ ' + item.exercise.name}
-              detail={item.logs.filter((l) => l.done).length + ' séries · ' + classification(item)}
+              detail={formatSets(item) + ' · ' + classification(item)}
             >
               <Body>
                 {item.loadRecord ? item.loadRecord.value + ' kg' : 'Sem carga geral registrada'}

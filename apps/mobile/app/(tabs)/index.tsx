@@ -1,7 +1,9 @@
+import { layout } from '../../src/ui/layout';
+import { StreakCard } from '../../src/journey/StreakCard';
 import { useState } from 'react';
-import { Pressable, View, Text } from 'react-native';
+import { Pressable, View, Text, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
-import { CalendarDays, Dumbbell, Flame, UserRound } from 'lucide-react-native';
+import { CalendarDays, Dumbbell, UserRound } from 'lucide-react-native';
 import { Body, Button, Card, Screen, Title, Wordmark, row, useColors } from '../../src/ui/kit';
 import { useSession } from '../../src/features/session';
 import { useJourney } from '../../src/journey/useJourney';
@@ -13,6 +15,8 @@ export default function Home() {
   const { account } = useSession();
   const router = useRouter();
   const c = useColors();
+  const { width, fontScale } = useWindowDimensions(),
+    compact = layout(width, fontScale).stack;
   const [show, toggle] = useState(false);
   const data = useJourney(account?.id);
   const now = new Date(data?.now ?? 0);
@@ -57,16 +61,12 @@ export default function Home() {
           {account.profile?.display_name}!
         </Title>
       </View>
-      <View style={row}>
-        <Card style={{ flex: 1 }}>
-          <Flame color="#F97316" />
-          <Body strong>{data.streak} dias</Body>
-          <Body>Ofensiva</Body>
-        </Card>
+      <View style={compact ? { gap: 12 } : row}>
+        <StreakCard daily={data.daily} wide={compact} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Abrir progressão"
-          style={{ flex: 2 }}
+          style={compact ? undefined : { flex: 2 }}
           onPress={() => router.push('/progressao')}
         >
           <Card>
@@ -102,7 +102,16 @@ export default function Home() {
           {today?.title ?? 'Sem treino planejado'}
         </Text>
         {today ? (
-          <Button label="Abrir Atividades" onPress={() => router.push('/atividades')} />
+          <Button
+            label="Abrir Atividades"
+            onPress={() =>
+              router.navigate(
+                today.templateId
+                  ? { pathname: '/atividades', params: { event: today.id } }
+                  : '/atividades',
+              )
+            }
+          />
         ) : (
           <Button quiet label="Planejar na Agenda" onPress={() => router.push('/agenda')} />
         )}
@@ -119,7 +128,7 @@ export default function Home() {
             e o custo sobe 50 XP por nível.
           </Body>
           <Body>
-            A ofensiva conta dias treinados. Só uma falta planejada em dia útil quebra a sequência
+            A ofensiva conta dias treinados. Uma falta sem proteção em dia útil quebra a sequência
             depois da meia-noite. Descanso, escudos e fins de semana preservam o fogo.
           </Body>
           {data.xp.entries.slice(0, 10).map((e) => (

@@ -1,4 +1,7 @@
-import { dayKey, sessionDay } from '../journey/dates.ts';
+import { streakStore } from '../journey/streak.ts';
+import { photos } from '../photos/repository.ts';
+import { duration, remaining, runRest, reset, type RestState } from './restTimer.ts';
+import { dayKey, sessionDay, localZone } from '../journey/dates.ts';
 import { ledger } from '../journey/rewards.ts';
 import { musclesFor, type Muscles } from '../journey/muscles.ts';
 import type { SQLiteDatabase } from 'expo-sqlite';
@@ -29,6 +32,9 @@ export type Entry = {
   plannedReps?: string;
 };
 export type Template = {
+  planId?: string;
+  planRevision?: number;
+  planName?: string;
   id: string;
   name: string;
   archived: boolean;
@@ -39,22 +45,29 @@ export type SetLog = { load: string; reps: string; done: boolean; completedAt?: 
 export type ExerciseLog = Entry & {
   logs: SetLog[];
   closed?: boolean;
+  closedAt?: number;
   effort?: 'Leve' | 'Moderado' | 'Intenso';
   loadRecord?: { value: string; at: number };
 };
 export type RestAlert = { id: string; mode: 'direct' | 'system'; status: 'pending' | 'claimed' };
 export type WorkoutAction = (current: Workout) => Workout;
 export type Workout = {
+  planId?: string;
+  planRevision?: number;
+  planName?: string;
   id: string;
   name: string;
   templateId?: string;
+  eventId?: string;
   revision?: number;
   started: number;
   localDate?: string;
+  zone?: string;
   paused: number | null;
   pausedMs: number;
   ended: number | null;
   restUntil: number | null;
+  timer?: RestState;
   entries: ExerciseLog[];
   restAlert?: RestAlert;
   backgroundAlerts?: boolean;
@@ -66,6 +79,9 @@ export function start(id: string, plan: Template, now: number): Workout {
     id,
     name: plan.name,
     templateId: plan.id,
+    ...(plan.planId
+      ? { planId: plan.planId, planRevision: plan.planRevision, planName: plan.planName }
+      : {}),
     revision: plan.revision,
     started: now,
     paused: null,
@@ -98,7 +114,7 @@ export const nextSeries = (e: ExerciseLog) => {
   return planCount(e) === null ? e.logs.length : -1;
 };
 export function clearRest(w: Workout): Workout {
-  return { ...w, restUntil: null, restAlert: undefined };
+  return reset(w);
 }
 export function pause(w: Workout, now: number): Workout {
   const clean = clearRest(w);
@@ -109,10 +125,7 @@ export function seconds(w: Workout, now: number) {
   const clock = w.paused ?? w.ended ?? now;
   return {
     elapsed: Math.max(0, Math.floor((clock - w.started - w.pausedMs) / 1000)),
-    rest:
-      w.paused !== null || w.ended !== null
-        ? 0
-        : Math.max(0, Math.ceil(((w.restUntil ?? 0) - clock) / 1000)),
+    rest: w.paused !== null || w.ended !== null ? 0 : Math.ceil(remaining(w, clock) / 1000),
   };
 }
 // The expected exercise and series are captured by the rendered button. Replays are no-ops.
@@ -138,17 +151,16 @@ export function completeNext(
     return w;
   const logs = e.logs.slice();
   logs[series] = { ...(logs[series] ?? blankSet()), done: true, completedAt: now };
-  const rest = Number(e.rest);
-  const hasRest = Number.isFinite(rest) && rest > 0;
-  return {
-    ...w,
-    entries: w.entries.map((item, i) => (i === exercise ? { ...item, logs } : item)),
-    lastCompletion: { exercise, series, at: now, id },
-    restUntil: hasRest ? now + rest * 1000 : null,
-    restAlert: hasRest
-      ? { id, mode: w.backgroundAlerts ? 'system' : 'direct', status: 'pending' }
-      : undefined,
-  };
+  return runRest(
+    {
+      ...w,
+      entries: w.entries.map((item, i) => (i === exercise ? { ...item, logs } : item)),
+      lastCompletion: { exercise, series, at: now, id },
+    },
+    now,
+    duration(e.rest),
+    id,
+  );
 }
 export function undoLast(w: Workout, id: string): Workout {
   const last = w.lastCompletion;
@@ -191,6 +203,7 @@ export function closeExercise(w: Workout, index: number, load: string, now: numb
         ? {
             ...item,
             closed: true,
+            closedAt: now,
             loadRecord: load ? { value: load, at: now } : undefined,
           }
         : item,
@@ -325,6 +338,24 @@ export function repository(db: SQLiteDatabase, owner: string) {
   }
   return {
     active,
+    scheduled(eventId: string) {
+      const eventRow = db.getFirstSync<{ payload: string }>(
+        "SELECT payload FROM journey_records WHERE owner=? AND kind='event' AND id=?",
+        owner,
+        eventId,
+      );
+      if (!eventRow) return;
+      const { templateId, templateRevision } = JSON.parse(eventRow.payload);
+      if (!templateId) return;
+      const row = db.getFirstSync<{ payload: string }>(
+        "SELECT payload FROM strength_records WHERE owner=? AND id=? AND kind='template' AND (? IS NULL OR revision=?) ORDER BY revision DESC LIMIT 1",
+        owner,
+        templateId,
+        templateRevision ?? null,
+        templateRevision ?? null,
+      );
+      if (row) return JSON.parse(row.payload) as Template;
+    },
     read: () => ({
       templates: list<Template>('template'),
       custom: list<Exercise>('exercise'),
@@ -351,7 +382,13 @@ export function repository(db: SQLiteDatabase, owner: string) {
             );
       });
     },
-    begin: (w: Workout) => insert('active', w),
+    begin: (w: Workout) =>
+      db.withTransactionSync(() => {
+        insert('active', w);
+        const images = photos(db, owner);
+        if (w.eventId) images.copy(w.eventId, w.id);
+        if (w.templateId) images.copy(w.templateId, w.id);
+      }),
     update: write,
     change(id: string, action: WorkoutAction) {
       let result: Workout | undefined;
@@ -386,12 +423,19 @@ export function repository(db: SQLiteDatabase, owner: string) {
           ...clearRest(resumed),
           ended: now,
           localDate: dayKey(now),
-          entries: current.entries.map((e) => ({ ...e, logs: e.logs.filter((l) => l.done) })),
+          zone: localZone(),
+          entries: current.entries.map((e) => ({
+            ...e,
+            closed: e.logs.some((l) => l.done),
+            closedAt: e.closedAt ?? (e.logs.some((l) => l.done) ? now : undefined),
+            logs: e.logs.filter((l) => l.done),
+          })),
         };
         if (!result.entries.some((e) => e.logs.length)) throw new Error('Nenhuma série concluída');
         if (!remove('active', w.id)) throw new Error('Treino já encerrado');
         insert('history', result);
         ledger(db, owner).finish(result);
+        streakStore(db, owner).register(result);
       });
       return result!;
     },

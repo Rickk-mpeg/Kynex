@@ -1,5 +1,7 @@
 > A economia implementada na 0.3.2 está em [Journey](JOURNEY.md#032). A observação corresponde à revisão do treino. Conteúdo educativo, conquistas e estoque de escudos continuam como propostas.
 
+> 0.3.2 uses the [shared activity and protection rules](STREAKS.md). Existing XP entries remain unchanged. Plan creation and freeze use grant no XP.
+
 # Gamificação — proposta de balanceamento
 XP não mede saúde ou capacidade física. Recompensas: onboarding 100 uma vez; primeira atividade 50 uma vez; dia planejado cumprido ou descanso registrado 40 (uma vez/dia, mutuamente exclusivos); observação 10/dia; revisão semanal 20/semana; conteúdo educativo 10 por item, máximo 30/semana; semana respeitada 100; conquista 25–150 uma vez. Sem bônus por intensidade, peso, distância, atividade extra ou fim de semana. Descanso e pausas não exigem interação para proteger sequência. Sem rankings corporais.
 Nível n começa em 1; custo próximo nível = 100+50(n−1); acumulado para nível n = 100(n−1)+25(n−1)(n−2). Níveis 1–4 Iniciante, 5–9 Explorador, 10–19 Dedicado, 20–34 Evolução, 35–49 Veterano, 50+ Lendário. Não perder nível por inatividade.

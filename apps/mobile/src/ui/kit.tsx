@@ -1,3 +1,4 @@
+import { layout } from './layout';
 import { demo } from '../features/demo';
 import { type ReactNode } from 'react';
 import {
@@ -8,6 +9,7 @@ import {
   type TextInputProps,
   View,
   useColorScheme,
+  useWindowDimensions,
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -148,6 +150,7 @@ export function Screen({
 }) {
   const c = useColors();
   const { online, error, notice, account, busy, recovery } = useSession();
+  const { width, fontScale } = useWindowDimensions();
   const pending = account?.pending && !recovery;
   return (
     <SafeAreaView
@@ -163,6 +166,7 @@ export function Screen({
           maxWidth: 600,
           alignSelf: 'center',
           padding: 24,
+          paddingHorizontal: layout(width, fontScale).inset,
           gap: 20,
         }}
       >

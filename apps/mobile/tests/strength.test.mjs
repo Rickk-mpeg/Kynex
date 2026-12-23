@@ -29,7 +29,7 @@ const media = JSON.parse(
 const entry = {
   exercise: catalog[0],
   method: 'Drop Set',
-  rest: '',
+  rest: '0',
   protocol: 'Etapas pessoais',
   sets: '2',
 };

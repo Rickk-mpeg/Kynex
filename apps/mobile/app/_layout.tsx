@@ -44,6 +44,7 @@ export default function Layout() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="perfil" />
           <Stack.Screen name="progressao" />
+          <Stack.Screen name="ofensiva" />
         </Stack.Protected>
       </Stack>
     </>

@@ -1,6 +1,13 @@
+import { labels } from '../../src/personal/repository';
+import { Ignition } from '../../src/journey/StreakCard';
+import { streakStore } from '../../src/journey/streak';
+import { validActivity } from '../../src/journey/rewards';
+import { WorkoutPhoto } from '../../src/photos/WorkoutPhoto';
+import { photos } from '../../src/photos/repository';
+import { changed } from '../../src/data/trainingChanges';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, BackHandler } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 import { Body, Button, Card, Screen, Title } from '../../src/ui/kit';
 import { trainingDatabase, useSession } from '../../src/features/session';
@@ -25,6 +32,9 @@ export default function Activities() {
   return account ? <Workspace key={account.id} owner={account.id} /> : null;
 }
 function Workspace({ owner }: { owner: string }) {
+  const router = useRouter();
+  const { event } = useLocalSearchParams<{ event?: string }>();
+  const [eventId, link] = useState<string>();
   const repo = useMemo(() => repository(trainingDatabase(), owner), [owner]);
   const [data, setData] = useState(repo.read);
   const { templates, custom, active, history } = data;
@@ -32,12 +42,14 @@ function Workspace({ owner }: { owner: string }) {
   const [preview, setPreview] = useState<Template>();
   const [draft, setDraft] = useState<Template>();
   const [summary, setSummary] = useState<Workout>();
+  const [lit, light] = useState(false);
   const [free, setFree] = useState(false);
   const [archived, setArchived] = useState(false);
   function save(operation: () => void) {
     try {
       operation();
       setData(repo.read());
+      changed(owner);
       return true;
     } catch {
       Alert.alert(
@@ -60,11 +72,13 @@ function Workspace({ owner }: { owner: string }) {
       if (before?.restAlert?.id !== after?.restAlert?.id)
         cancelRestNotification(before?.restAlert?.id);
       setData(repo.read());
+      changed(owner);
     } catch {
       Alert.alert('Alteração não salva', 'Tente novamente.');
     }
   }
   function openPreview(t: Template) {
+    link(undefined);
     setPreview(t);
     setPage('Prévia');
   }
@@ -81,11 +95,25 @@ function Workspace({ owner }: { owner: string }) {
   }, [page]);
   useFocusEffect(
     useCallback(() => {
+      setData(repo.read());
+      if (event) {
+        const t = repo.scheduled(event);
+        router.setParams({ event: '' });
+        if (!t) Alert.alert('Ficha indisponível.');
+        else if (page === 'Editar' || page === 'Escolher')
+          Alert.alert('Conclua a edição antes de abrir o treino.');
+        else {
+          setPreview(t);
+          link(event);
+          setPage('Prévia');
+        }
+      }
       const sub = BackHandler.addEventListener('hardwareBackPress', back);
       return () => sub.remove();
-    }, [back]),
+    }, [back, repo, event, router, page]),
   );
   const add = (e: Exercise) => save(() => repo.add(e));
+  const planLabels = labels(trainingDatabase(), owner);
   const choosing = page === 'Escolher';
   const training = page === 'Treino' && active;
   return (
@@ -154,7 +182,12 @@ function Workspace({ owner }: { owner: string }) {
               <Expand
                 key={t.id}
                 name={t.name}
-                detail={t.entries.length + ' exercícios · versão ' + t.revision}
+                detail={
+                  (t.planId ? planLabels.get(t.planId) + ' · ' : '') +
+                  t.entries.length +
+                  ' exercícios · versão ' +
+                  t.revision
+                }
               >
                 {t.entries.map((e) => (
                   <Body key={e.exercise.id}>
@@ -162,50 +195,67 @@ function Workspace({ owner }: { owner: string }) {
                   </Body>
                 ))}
                 {!archived && <Button label="Visualizar treino" onPress={() => openPreview(t)} />}
+                <WorkoutPhoto target={t.id} />
                 <Actions>
-                  <Choice label="Editar" onPress={() => edit(t)} />
+                  {t.planId ? (
+                    <Choice label="Editar no Personal" onPress={() => router.push('/personal')} />
+                  ) : (
+                    <Choice label="Editar" onPress={() => edit(t)} />
+                  )}
                   <Choice
                     label="Duplicar"
                     onPress={() => {
                       if (
                         save(() =>
-                          repo.save({
-                            ...t,
-                            id: randomUUID(),
-                            revision: 0,
-                            name: t.name + ' (cópia)',
-                            archived: false,
+                          trainingDatabase().withTransactionSync(() => {
+                            const id = randomUUID();
+                            repo.save({
+                              ...t,
+                              planId: undefined,
+                              planName: undefined,
+                              planRevision: undefined,
+                              id,
+                              revision: 0,
+                              name: t.name + ' (cópia)',
+                              archived: false,
+                            });
+                            photos(trainingDatabase(), owner).copy(t.id, id);
                           }),
                         )
                       )
                         setArchived(false);
                     }}
                   />
-                  <Choice
-                    label={archived ? 'Restaurar' : 'Arquivar'}
-                    onPress={() => {
-                      if (save(() => repo.save({ ...t, archived: !archived }))) setArchived(false);
-                    }}
-                  />
-                  <Choice
-                    label="Excluir"
-                    onPress={() =>
-                      Alert.alert(
-                        'Excluir ficha definitivamente?',
-                        t.name + ' e suas versões serão apagadas. O histórico será mantido.',
-                        [
-                          { text: 'Cancelar' },
-                          {
-                            text: 'Excluir',
-                            style: 'destructive',
-                            onPress: () => {
-                              if (save(() => repo.deleteTemplate(t.id))) setArchived(false);
-                            },
-                          },
-                        ],
-                      )
-                    }
-                  />
+                  {!t.planId && (
+                    <>
+                      <Choice
+                        label={archived ? 'Restaurar' : 'Arquivar'}
+                        onPress={() => {
+                          if (save(() => repo.save({ ...t, archived: !archived })))
+                            setArchived(false);
+                        }}
+                      />
+                      <Choice
+                        label="Excluir"
+                        onPress={() =>
+                          Alert.alert(
+                            'Excluir ficha definitivamente?',
+                            t.name + ' e suas versões serão apagadas. O histórico será mantido.',
+                            [
+                              { text: 'Cancelar' },
+                              {
+                                text: 'Excluir',
+                                style: 'destructive',
+                                onPress: () => {
+                                  if (save(() => repo.deleteTemplate(t.id))) setArchived(false);
+                                },
+                              },
+                            ],
+                          )
+                        }
+                      />
+                    </>
+                  )}
                 </Actions>
               </Expand>
             ))}
@@ -259,7 +309,8 @@ function Workspace({ owner }: { owner: string }) {
           history={history}
           blocked={!!active}
           begin={() => {
-            if (save(() => repo.begin(start(randomUUID(), preview, Date.now())))) setPage('Treino');
+            if (save(() => repo.begin({ ...start(randomUUID(), preview, Date.now()), eventId })))
+              setPage('Treino');
           }}
         />
       )}
@@ -277,6 +328,11 @@ function Workspace({ owner }: { owner: string }) {
           finish={() => {
             if (save(() => setSummary(repo.finish(training, Date.now())))) {
               cancelRestNotification(training.restAlert?.id);
+              try {
+                light(streakStore(trainingDatabase(), owner).celebrate(training.id));
+              } catch {
+                light(false);
+              }
               setPage('Resumo');
             }
           }}
@@ -284,7 +340,8 @@ function Workspace({ owner }: { owner: string }) {
       )}
       {page === 'Resumo' && summary && (
         <>
-          <Title>Treino concluído</Title>
+          <Title>{validActivity(summary) ? 'Treino concluído' : 'Registro parcial'}</Title>
+          {lit && <Ignition owner={owner} />}
           <Summary workout={summary} />
           <Button label="Ver histórico" onPress={() => setPage('Histórico')} />
         </>

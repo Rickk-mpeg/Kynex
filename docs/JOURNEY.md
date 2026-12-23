@@ -1,5 +1,7 @@
 # KYNEX 0.3 — Journey
 
+> For 0.3.2 see [daily streaks](STREAKS.md), [schema 5](DATABASE_SCHEMA.md) and [validation](QA_0.3.2.md). The historical base64 cap and prior test counts below refer to earlier builds.
+
 Versão Android focada em transformar o histórico de musculação em rotina diária.
 
 ## Entrega

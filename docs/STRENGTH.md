@@ -1,5 +1,7 @@
 # KYNEX — Strength (0.2 a 0.3.2)
 
+> The [0.3.2 fixes](RELEASE_0.3.2.md#b-bug-fixes) supersede earlier timer and display rules. Blank rest defaults to 60 seconds. Enter 0 to disable automatic rest. [Personal](PERSONAL.md) uses the same templates, previews and execution engine.
+
 O [guia para Codespaces e Expo Go](../README.md) permite começar pelo celular. O usuário aprovou o teste básico de interface da 0.1 em um Samsung Galaxy S24 Ultra. Essa validação antecede as mudanças de Strength.
 
 ## Roteiro de teste pelo Android

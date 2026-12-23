@@ -267,7 +267,15 @@ export function logout() {
     const id = state.account?.id;
     if (!id) return;
     if (demo) {
+      const files = store.db.getAllSync<{ path: string }>(
+        'SELECT path FROM photo_assets WHERE owner=?',
+        demoId,
+      );
       store.clear(demoId, true);
+      if (files.length) {
+        const { erase } = await import('../photos/storage');
+        await Promise.all(files.map((f) => erase(f.path)));
+      }
       patch({ account: store.read(demoId) });
       return;
     }

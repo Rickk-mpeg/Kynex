@@ -1,3 +1,5 @@
+import { photos } from '../photos/repository.ts';
+import { consecutive } from './streak.ts';
 import { dayKey, sessionDay } from './dates.ts';
 import { ledger, validActivity } from './rewards.ts';
 import type { SQLiteDatabase } from 'expo-sqlite';
@@ -5,6 +7,9 @@ import type { Workout } from '../strength/model';
 export { dayKey, weeklyDates, sessionDay } from './dates.ts';
 
 export type JourneyEvent = {
+  planId?: string;
+  planRevision?: number;
+  templateRevision?: number;
   id: string;
   date: string;
   title: string;
@@ -67,12 +72,8 @@ export function journeyRepository(db: SQLiteDatabase, owner: string) {
       JSON.stringify(value),
     );
   return {
-    photo: (id: string) =>
-      db.getFirstSync<{ payload: string }>(
-        "SELECT payload FROM journey_records WHERE owner=? AND kind='setting' AND id=?",
-        owner,
-        'photo:' + id,
-      )?.payload,
+    photo: photos(db, owner).uri,
+    // Compatibility adapter for legacy data-URI imports. New writes use the file service.
     setPhoto: (id: string, uri: string | null) =>
       uri
         ? db.runSync(
@@ -101,9 +102,11 @@ export function journeyRepository(db: SQLiteDatabase, owner: string) {
       );
       if (duplicate) return;
       put('event', event.id, { ...event, createdDay });
+      if (event.templateId) photos(db, owner).copy(event.templateId, event.id);
       ledger(db, owner).rest(event, now);
     },
     deleteEvent: (id: string) =>
+      !id.startsWith('freeze:') &&
       db.runSync(
         'DELETE FROM journey_records WHERE owner=? AND kind=? AND id=?',
         owner,
@@ -134,22 +137,9 @@ export function streak(history: Workout[], events: JourneyEvent[], now = new Dat
   const today = dayKey(now);
   const done = new Set(
     history.flatMap((w) =>
-      w.ended !== null && w.ended <= +now && (!w.entries || validActivity(w))
-        ? [sessionDay(w)]
-        : [],
+      w.ended !== null && w.ended <= +now && validActivity(w) ? [sessionDay(w)] : [],
     ),
   );
   const safe = new Set(events.filter((e) => e.kind !== 'workout').map((e) => e.date));
-  const missed = events
-    .map((e) => e.date)
-    .filter(
-      (d) =>
-        d < today &&
-        !safe.has(d) &&
-        !done.has(d) &&
-        ![0, 6].includes(new Date(d + 'T12:00:00').getDay()),
-    )
-    .sort()
-    .pop();
-  return [...done].filter((d) => !missed || d > missed).length;
+  return consecutive(done, safe, today);
 }

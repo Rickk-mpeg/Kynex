@@ -25,6 +25,7 @@ export default function Profile() {
         <Body>Português (Brasil) · {account?.profile?.timezone}</Body>
       </Card>
       <ThemePicker />
+      <Button quiet label="Perfil de treino" onPress={() => router.push('/personal')} />
       <BodyPicker />
       <Body>
         {demo
