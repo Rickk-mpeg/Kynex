@@ -1,25 +1,24 @@
 # KYNEX — Your way to be healthy
 
-A versão 0.2 Strength inclui fichas, biblioteca offline, treino e histórico na aba **Atividades**. A Foundation 0.1 continua disponível com conta, temas e modo de demonstração.
+A versão 0.3.1 aprimora a execução de musculação e preserva a agenda, fotos e progresso local da Journey 0.3. A Foundation 0.1 continua disponível com conta, temas e modo de demonstração.
 
 ## Testar no Android usando apenas o celular
 
-1. Abra o [Codespaces da branch 0.2](https://github.com/codespaces/new?repo=1506706989&ref=feature%2Fkynex-0.2-strength) no Chrome com a conta que tem acesso ao repositório privado. Confirme a branch `feature/kynex-0.2-strength`. Se necessário, ative **Site para computador** no Chrome.
+1. Abra o [Codespaces da branch 0.3](https://github.com/codespaces/new?repo=1506706989&ref=feature%2Fkynex-0.3-journey) no Chrome com a conta que tem acesso ao repositório privado. Confirme a branch `feature/kynex-0.3-journey`. Se necessário, ative **Site para computador** no Chrome.
 2. Use uma máquina de 2 núcleos na cota gratuita da conta pessoal. Confira o saldo de computação e armazenamento em [Billing and licensing](https://github.com/settings/billing). Para manter custo zero, prossiga apenas com saldo gratuito e cobrança adicional bloqueada. O Codespace consome cota enquanto estiver ativo e armazenamento enquanto existir.
 3. No editor web, abra **☰ → Terminal → New Terminal**. Execute na raiz do projeto, uma linha por vez.
 
 ```sh
 nvm install 24
 npm ci
-npx expo login
-npm run demo:tunnel
+npm run demo:tunnel:anonymous
 ```
 
-Use a conta gratuita do Expo no terminal. A demonstração da KYNEX não exige login no Supabase. O script usa `expo start --go --tunnel expo`. Se o CLI informar que o túnel está indisponível, confira o login com `npx expo whoami` e tente novamente. A disponibilidade depende do provedor e da conta.
+A demonstração da KYNEX não exige login no Supabase. O script usa `expo start --go --tunnel ngrok`, com endereço temporário. Se o provedor estiver indisponível, tente novamente ou use o script `npm run demo:tunnel` com login Expo. A disponibilidade depende do provedor e da conta.
 
 4. Copie o endereço completo `exp://…` ou `exps://…` exibido pelo Metro. No Expo Go do Android compatível com SDK 58, escolha **Enter URL manually** ou **Inserir URL manualmente**, cole e conecte. Procure a linha **Metro** abaixo do QR Code. Mantenha o Codespace aberto. Não publique a porta do Metro nem compartilhe a URL do túnel. O link permite carregar o código da demonstração.
 5. Use um nome fictício e toque em **Iniciar demonstração**. Siga o [roteiro da Strength](docs/STRENGTH.md). O telefone precisa de rede para carregar o código. Após a abertura, o catálogo, os registros e o histórico usam os dados locais.
-6. Ao terminar, pare o Metro no terminal com Ctrl+C e selecione **Stop codespace** no [painel do GitHub](https://github.com/codespaces). Exclua o ambiente quando não precisar mais dele para encerrar o uso de armazenamento. Para retomar em um Codespace existente e já configurado, use `nvm use 24` e `npm run demo:tunnel` e copie o endereço atualizado.
+6. Ao terminar, pare o Metro no terminal com Ctrl+C e selecione **Stop codespace** no [painel do GitHub](https://github.com/codespaces). Exclua o ambiente quando não precisar mais dele para encerrar o uso de armazenamento. Para retomar em um Codespace existente e já configurado, use `nvm use 24` e `npm run demo:tunnel:anonymous` e copie o endereço atualizado.
 
 ## Alternativa com computador na mesma rede
 

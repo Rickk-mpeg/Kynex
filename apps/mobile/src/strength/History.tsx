@@ -39,7 +39,10 @@ export function Summary({ workout: w }: { workout: Workout }) {
         {new Date(w.started).toLocaleString('pt-BR')} · {clock(seconds(w, w.started).elapsed)}
       </Body>
       <Body>
-        {logs.length} séries · {logs.reduce((sum, l) => sum + Number(l.reps), 0)} repetições
+        {logs.length} séries ·{' '}
+        {logs.every((l) => l.reps)
+          ? logs.reduce((sum, l) => sum + Number(l.reps), 0) + ' repetições'
+          : 'Repetições não registradas em todas as séries'}
       </Body>
       {w.entries
         .filter((e) => e.logs.length)
@@ -50,6 +53,12 @@ export function Summary({ workout: w }: { workout: Workout }) {
             </Body>
             {!!e.protocol && <Body>{e.protocol}</Body>}
             <Body>{e.logs.map(formatLog).join(' / ')}</Body>
+            {e.loadRecord && (
+              <Body>
+                Carga do exercício: {e.loadRecord.value} kg ·{' '}
+                {new Date(e.loadRecord.at).toLocaleString('pt-BR')}
+              </Body>
+            )}
           </View>
         ))}
     </Card>
@@ -74,11 +83,17 @@ export function History({ history }: { history: Workout[] }) {
               label="Maior carga por sessão (kg)"
               values={series.flatMap((s) => (s.load === null ? [] : [s.load]))}
             />
-            <Graph label="Total de repetições por sessão" values={series.map((s) => s.reps)} />
+            <Graph
+              label="Total de repetições por sessão"
+              values={series.flatMap((s) => (s.reps === null ? [] : [s.reps]))}
+            />
             {series.map((s, i) => (
               <Body key={i}>
                 {new Date(s.date).toLocaleDateString('pt-BR')} ·{' '}
-                {s.load === null ? 'Sem carga registrada' : s.load + ' kg'} · {s.reps} rep.
+                {s.load === null ? 'Sem carga registrada' : s.load + ' kg'} ·{' '}
+                {s.reps === null
+                  ? 'Repetições não registradas em todas as séries'
+                  : s.reps + ' rep.'}
               </Body>
             ))}
           </Expand>

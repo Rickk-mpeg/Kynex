@@ -21,6 +21,7 @@ export type Entry = {
   protocol: string;
   rest: string;
   sets: string;
+  plannedReps?: string;
 };
 export type Template = {
   id: string;
@@ -29,7 +30,14 @@ export type Template = {
   revision: number;
   entries: Entry[];
 };
-export type SetLog = { load: string; reps: string; done: boolean };
+export type SetLog = { load: string; reps: string; done: boolean; completedAt?: number };
+export type ExerciseLog = Entry & {
+  logs: SetLog[];
+  closed?: boolean;
+  loadRecord?: { value: string; at: number };
+};
+export type RestAlert = { id: string; mode: 'direct' | 'system'; status: 'pending' | 'claimed' };
+export type WorkoutAction = (current: Workout) => Workout;
 export type Workout = {
   id: string;
   name: string;
@@ -40,7 +48,10 @@ export type Workout = {
   pausedMs: number;
   ended: number | null;
   restUntil: number | null;
-  entries: (Entry & { logs: SetLog[] })[];
+  entries: ExerciseLog[];
+  restAlert?: RestAlert;
+  backgroundAlerts?: boolean;
+  lastCompletion?: { exercise: number; series: number; at: number; id: string };
 };
 export const blankSet = (): SetLog => ({ load: '', reps: '', done: false });
 export function start(id: string, plan: Template, now: number): Workout {
@@ -60,49 +71,181 @@ export function start(id: string, plan: Template, now: number): Workout {
     })),
   };
 }
-export function validSet(log: SetLog) {
-  return (
-    (!log.load || /^\d{1,5}([,.]\d{1,3})?$/.test(log.load)) &&
-    /^\d{1,5}$/.test(log.reps) &&
-    Number(log.reps) > 0
-  );
+export const validLoad = (load: string) => !load || /^\d{1,5}([,.]\d{1,3})?$/.test(load);
+export const validReps = (reps: string) => !reps || (/^\d{1,5}$/.test(reps) && Number(reps) > 0);
+export const validSet = (log: SetLog) => validLoad(log.load) && validReps(log.reps);
+export const planCount = (entry: Entry) => Number(entry.sets) || null;
+export const currentExercise = (w: Workout) => w.entries.findIndex((e) => !e.closed);
+export const nextSeries = (e: ExerciseLog) => {
+  const first = e.logs.findIndex((l) => !l.done);
+  if (first >= 0) return first;
+  return planCount(e) === null ? e.logs.length : -1;
+};
+export function clearRest(w: Workout): Workout {
+  return { ...w, restUntil: null, restAlert: undefined };
 }
 export function pause(w: Workout, now: number): Workout {
-  if (w.paused === null) return { ...w, paused: now };
-  const gap = Math.max(0, now - w.paused);
-  return {
-    ...w,
-    paused: null,
-    pausedMs: w.pausedMs + gap,
-    restUntil: w.restUntil === null ? null : w.restUntil + gap,
-  };
+  const clean = clearRest(w);
+  if (w.paused === null) return { ...clean, paused: now };
+  return { ...clean, paused: null, pausedMs: w.pausedMs + Math.max(0, now - w.paused) };
 }
 export function seconds(w: Workout, now: number) {
   const clock = w.paused ?? w.ended ?? now;
   return {
     elapsed: Math.max(0, Math.floor((clock - w.started - w.pausedMs) / 1000)),
-    rest: Math.max(0, Math.ceil(((w.restUntil ?? 0) - clock) / 1000)),
+    rest:
+      w.paused !== null || w.ended !== null
+        ? 0
+        : Math.max(0, Math.ceil(((w.restUntil ?? 0) - clock) / 1000)),
   };
+}
+// The expected exercise and series are captured by the rendered button. Replays are no-ops.
+export function completeNext(
+  w: Workout,
+  exercise: number,
+  series: number,
+  now: number,
+  id: string,
+): Workout {
+  const e = w.entries[exercise];
+  if (
+    !e ||
+    w.ended !== null ||
+    w.paused !== null ||
+    currentExercise(w) !== exercise ||
+    series < 0 ||
+    nextSeries(e) !== series ||
+    seconds(w, now).rest > 0 ||
+    (w.lastCompletion && now - w.lastCompletion.at < 350)
+  )
+    return w;
+  const logs = e.logs.slice();
+  logs[series] = { ...(logs[series] ?? blankSet()), done: true, completedAt: now };
+  const rest = Number(e.rest);
+  const hasRest = Number.isFinite(rest) && rest > 0;
+  return {
+    ...w,
+    entries: w.entries.map((item, i) => (i === exercise ? { ...item, logs } : item)),
+    lastCompletion: { exercise, series, at: now, id },
+    restUntil: hasRest ? now + rest * 1000 : null,
+    restAlert: hasRest
+      ? { id, mode: w.backgroundAlerts ? 'system' : 'direct', status: 'pending' }
+      : undefined,
+  };
+}
+export function undoLast(w: Workout, id: string): Workout {
+  const last = w.lastCompletion;
+  if (!last || last.id !== id || w.paused !== null || w.ended !== null) return w;
+  const e = w.entries[last.exercise];
+  if (!e || e.closed || !e.logs[last.series]?.done) return w;
+  return {
+    ...clearRest(w),
+    lastCompletion: undefined,
+    entries: w.entries.map((item, i) =>
+      i === last.exercise
+        ? {
+            ...item,
+            logs: item.logs.map((l, j) =>
+              j === last.series ? { ...l, done: false, completedAt: undefined } : l,
+            ),
+          }
+        : item,
+    ),
+  };
+}
+export function closeExercise(w: Workout, index: number, load: string, now: number): Workout {
+  const e = w.entries[index];
+  if (
+    !e ||
+    w.paused !== null ||
+    w.ended !== null ||
+    currentExercise(w) !== index ||
+    !validLoad(load) ||
+    !e.logs.some((l) => l.done) ||
+    (planCount(e) !== null && nextSeries(e) >= 0)
+  )
+    return w;
+  return {
+    ...w,
+    entries: w.entries.map((item, i) =>
+      i === index
+        ? {
+            ...item,
+            closed: true,
+            loadRecord: load ? { value: load, at: now } : undefined,
+          }
+        : item,
+    ),
+  };
+}
+export function editCompletedLog(
+  w: Workout,
+  index: number,
+  series: number,
+  patch: Partial<Pick<SetLog, 'load' | 'reps'>>,
+): Workout {
+  const e = w.entries[index];
+  const log = e?.logs[series];
+  if (!e || !log?.done || w.ended !== null || w.paused !== null || !validSet({ ...log, ...patch }))
+    return w;
+  return {
+    ...w,
+    entries: w.entries.map((item, i) =>
+      i === index
+        ? {
+            ...item,
+            logs: item.logs.map((l, j) => (j === series ? { ...l, ...patch } : l)),
+          }
+        : item,
+    ),
+  };
+}
+export function claimAlert(w: Workout, id: string): Workout {
+  if (
+    w.restAlert?.id !== id ||
+    w.restAlert.status !== 'pending' ||
+    w.paused !== null ||
+    w.ended !== null
+  )
+    return w;
+  return { ...w, restAlert: { ...w.restAlert, status: 'claimed' } };
+}
+const parseLoad = (load: string) => Number(load.replace(',', '.'));
+export function latestLoad(history: Workout[], id: string) {
+  const records = history.flatMap((w) =>
+    w.entries
+      .filter((e) => e.exercise.id === id)
+      .flatMap((e) => {
+        if (e.loadRecord && e.loadRecord.value && validLoad(e.loadRecord.value))
+          return [e.loadRecord];
+        return e.logs
+          .filter((l) => l.done && l.load && validLoad(l.load))
+          .reverse()
+          .map((l) => ({ value: l.load, at: l.completedAt ?? w.ended ?? w.started }));
+      }),
+  );
+  return records.sort((a, b) => b.at - a.at).at(0);
 }
 export function progress(history: Workout[], id: string) {
   return history.flatMap((w) => {
-    const logs = w.entries
-      .filter((e) => e.exercise.id === id)
-      .flatMap((e) => e.logs.filter((l) => l.done));
-    const loads = logs.filter((l) => l.load).map((l) => Number(l.load.replace(',', '.')));
+    const entries = w.entries.filter((e) => e.exercise.id === id);
+    const logs = entries.flatMap((e) => e.logs.filter((l) => l.done));
+    const loads = [...logs.map((l) => l.load), ...entries.map((e) => e.loadRecord?.value ?? '')]
+      .filter((v) => v && validLoad(v))
+      .map(parseLoad);
+    const reps = logs.filter((l) => l.reps && validReps(l.reps));
     return logs.length
       ? [
           {
             date: w.started,
             load: loads.length ? Math.max(...loads) : null,
-            reps: logs.reduce((n, l) => n + Number(l.reps), 0),
+            reps: reps.length === logs.length ? reps.reduce((n, l) => n + Number(l.reps), 0) : null,
             logs,
           },
         ]
       : [];
   });
 }
-
 export function repository(db: SQLiteDatabase, owner: string) {
   function list<T>(kind: string): T[] {
     return db
@@ -136,41 +279,68 @@ export function repository(db: SQLiteDatabase, owner: string) {
       id,
     ).changes;
   }
+  const active = () => list<Workout>('active')[0];
+  function write(w: Workout) {
+    const result = db.runSync(
+      "UPDATE strength_records SET payload=? WHERE owner=? AND kind='active' AND id=?",
+      JSON.stringify(w),
+      owner,
+      w.id,
+    );
+    if (!result.changes) throw new Error('Treino indisponível');
+  }
   return {
+    active,
     read: () => ({
       templates: list<Template>('template'),
       custom: list<Exercise>('exercise'),
-      active: list<Workout>('active')[0],
+      active: active(),
       history: list<Workout>('history'),
     }),
     save: (t: Template) => insert('template', { ...t, revision: t.revision + 1 }, t.revision + 1),
     deleteTemplate: (id: string) => remove('template', id),
     add: (e: Exercise) => insert('exercise', e),
     begin: (w: Workout) => insert('active', w),
-    update(w: Workout) {
-      const result = db.runSync(
-        "UPDATE strength_records SET payload=? WHERE owner=? AND kind='active' AND id=?",
-        JSON.stringify(w),
-        owner,
-        w.id,
-      );
-      if (!result.changes) throw new Error('Treino indisponível');
+    update: write,
+    change(id: string, action: WorkoutAction) {
+      let result: Workout | undefined;
+      db.withTransactionSync(() => {
+        const current = active();
+        if (!current || current.id !== id) return;
+        result = action(current);
+        if (result !== current) write(result);
+      });
+      return result;
+    },
+    claimRest(id: string, alertId: string) {
+      let result: Workout | undefined;
+      db.withTransactionSync(() => {
+        const current = active();
+        if (!current || current.id !== id) return;
+        const next = claimAlert(current, alertId);
+        if (next === current) return;
+        write(next);
+        result = next;
+      });
+      return result;
     },
     discard: (id: string) => remove('active', id),
     finish(w: Workout, now: number) {
-      const resumed = w.paused === null ? w : pause(w, now);
-      const result = {
-        ...resumed,
-        ended: now,
-        restUntil: null,
-        entries: w.entries.map((e) => ({ ...e, logs: e.logs.filter((l) => l.done) })),
-      };
-      if (!result.entries.some((e) => e.logs.length)) throw new Error('Nenhuma série concluída');
+      let result: Workout | undefined;
       db.withTransactionSync(() => {
+        const current = active();
+        if (!current || current.id !== w.id) throw new Error('Treino já encerrado');
+        const resumed = current.paused === null ? current : pause(current, now);
+        result = {
+          ...clearRest(resumed),
+          ended: now,
+          entries: current.entries.map((e) => ({ ...e, logs: e.logs.filter((l) => l.done) })),
+        };
+        if (!result.entries.some((e) => e.logs.length)) throw new Error('Nenhuma série concluída');
         if (!remove('active', w.id)) throw new Error('Treino já encerrado');
         insert('history', result);
       });
-      return result;
+      return result!;
     },
   };
 }

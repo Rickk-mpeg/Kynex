@@ -70,6 +70,12 @@ export function Editor({
                 onChangeText={(sets) => update({ sets: sets.replace(/\D/g, '') })}
               />
               <Field
+                label="Repetições planejadas (opcional)"
+                maxLength={40}
+                value={e.plannedReps ?? ''}
+                onChangeText={(plannedReps) => update({ plannedReps })}
+              />
+              <Field
                 label="Descanso em segundos (opcional)"
                 keyboardType="number-pad"
                 maxLength={4}
@@ -94,7 +100,7 @@ export function Editor({
       })}
       <Button quiet label="+ Adicionar exercício" onPress={add} />
       <Button
-        label={free ? 'Começar treino livre' : 'Salvar ficha'}
+        label={free ? 'Visualizar treino livre' : 'Salvar ficha'}
         disabled={
           (free && !entries.length) ||
           !plan.name.trim() ||
