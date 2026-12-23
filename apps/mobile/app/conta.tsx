@@ -1,3 +1,4 @@
+import { BodyPicker } from '../src/journey/BodyPicker';
 import { demo } from '../src/features/demo';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
@@ -37,6 +38,7 @@ function Onboarding() {
         maxLength={60}
       />
       <ThemePicker />
+      <BodyPicker />
       <Body>
         {demo
           ? 'Use um nome fictício. O perfil e o tema ficam só no Expo Go deste aparelho.'

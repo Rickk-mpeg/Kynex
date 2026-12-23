@@ -1,3 +1,4 @@
+import { anatomy } from '../journey/muscles.ts';
 import type { Exercise } from './model';
 
 const items = [
@@ -207,6 +208,7 @@ const items = [
 ] as const;
 export const catalog: Exercise[] = items.map(([id, name, muscle, equipment, instructions]) => ({
   id,
+  muscles: anatomy[id],
   name,
   muscle,
   equipment,

@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { Body, Button, Field } from '../ui/kit';
-import { methods, type Entry, type Template } from './model';
+import { validTargets, methods, type Entry, type Template } from './model';
 import { Expand, Actions, Choices, Choice } from './parts';
 
 export function Editor({
@@ -63,11 +63,27 @@ export function Editor({
             />
             <View style={{ gap: 12 }}>
               <Field
-                label="Séries (opcional)"
+                label="Séries mínimas (opcional)"
+                keyboardType="number-pad"
+                maxLength={2}
+                value={e.minimum ?? ''}
+                onChangeText={(v) => update({ minimum: v.replace(/\D/g, '') })}
+              />
+              <Field
+                label="Séries planejadas (opcional)"
                 keyboardType="number-pad"
                 maxLength={2}
                 value={e.sets}
                 onChangeText={(sets) => update({ sets: sets.replace(/\D/g, '') })}
+              />
+              {!validTargets(e) && (
+                <Body>Use valores acima de zero. O mínimo não pode superar o planejado.</Body>
+              )}
+              <Field
+                label="Repetições planejadas (opcional)"
+                maxLength={40}
+                value={e.plannedReps ?? ''}
+                onChangeText={(plannedReps) => update({ plannedReps })}
               />
               <Field
                 label="Descanso em segundos (opcional)"
@@ -94,14 +110,12 @@ export function Editor({
       })}
       <Button quiet label="+ Adicionar exercício" onPress={add} />
       <Button
-        label={free ? 'Começar treino livre' : 'Salvar ficha'}
+        label={free ? 'Visualizar treino livre' : 'Salvar ficha'}
         disabled={
           (free && !entries.length) ||
           !plan.name.trim() ||
           entries.some(
-            (e) =>
-              (e.method === 'Personalizado' && !e.protocol.trim()) ||
-              (e.sets !== '' && !Number(e.sets)),
+            (e) => (e.method === 'Personalizado' && !e.protocol.trim()) || !validTargets(e),
           )
         }
         onPress={save}

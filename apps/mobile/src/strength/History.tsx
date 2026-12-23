@@ -1,7 +1,9 @@
+import { classification } from '../journey/rewards';
+import { sessionDay } from '../journey/dates';
 import { View } from 'react-native';
 import Svg, { Circle, Polyline } from 'react-native-svg';
 import { Body, Card, useColors } from '../ui/kit';
-import { progress, seconds, type Workout } from './model';
+import { difference, progress, seconds, type Workout } from './model';
 import { Expand } from './parts';
 import { clock, formatLog } from './Session';
 
@@ -36,20 +38,32 @@ export function Summary({ workout: w }: { workout: Workout }) {
     <Card>
       <Body strong>{w.name}</Body>
       <Body>
-        {new Date(w.started).toLocaleString('pt-BR')} · {clock(seconds(w, w.started).elapsed)}
+        {sessionDay(w).split('-').reverse().join('/')} ·{' '}
+        {new Date(w.ended ?? w.started).toLocaleTimeString('pt-BR')} ·{' '}
+        {clock(seconds(w, w.started).elapsed)}
       </Body>
       <Body>
-        {logs.length} séries · {logs.reduce((sum, l) => sum + Number(l.reps), 0)} repetições
+        {logs.length} séries ·{' '}
+        {logs.every((l) => l.reps)
+          ? logs.reduce((sum, l) => sum + Number(l.reps), 0) + ' repetições'
+          : 'Repetições não registradas em todas as séries'}
       </Body>
       {w.entries
         .filter((e) => e.logs.length)
         .map((e) => (
           <View key={e.exercise.id}>
             <Body strong>
-              {e.exercise.name} · {e.method}
+              {e.exercise.name} · {e.method} · {classification(e)}
+              {e.effort ? ' · ' + e.effort : ''}
             </Body>
             {!!e.protocol && <Body>{e.protocol}</Body>}
             <Body>{e.logs.map(formatLog).join(' / ')}</Body>
+            {e.loadRecord && (
+              <Body>
+                Carga do exercício: {e.loadRecord.value} kg ·{' '}
+                {new Date(e.loadRecord.at).toLocaleString('pt-BR')}
+              </Body>
+            )}
           </View>
         ))}
     </Card>
@@ -66,19 +80,41 @@ export function History({ history }: { history: Workout[] }) {
     <>
       <Body strong>Evolução por exercício</Body>
       {Array.from(exercises, ([id, name]) => {
-        const series = progress(history, id).reverse();
+        const series = progress(history, id).sort((a, b) => a.date - b.date);
+        const refs = series.flatMap((s) => (s.reference ? [s.reference] : []));
+        const last = refs.at(-1),
+          previous = refs.at(-2);
         return (
           <Expand key={id} name={name} detail={series.length + ' sessões'}>
+            {last && <Body strong>Última carga · {last.value} kg</Body>}
+            {last && previous && (
+              <Body>
+                Anterior · {previous.value} kg · {difference(last.value, previous.value)}
+              </Body>
+            )}
             <Body>Da sessão mais antiga à mais recente. Cargas em branco são omitidas.</Body>
             <Graph
               label="Maior carga por sessão (kg)"
               values={series.flatMap((s) => (s.load === null ? [] : [s.load]))}
             />
-            <Graph label="Total de repetições por sessão" values={series.map((s) => s.reps)} />
-            {series.map((s, i) => (
-              <Body key={i}>
-                {new Date(s.date).toLocaleDateString('pt-BR')} ·{' '}
-                {s.load === null ? 'Sem carga registrada' : s.load + ' kg'} · {s.reps} rep.
+            <Graph
+              label="Total de repetições por sessão"
+              values={series.flatMap((s) => (s.reps === null ? [] : [s.reps]))}
+            />
+            {series.map((s) => (
+              <Body key={s.sessionId}>
+                {s.day.split('-').reverse().join('/')}
+                {s.reference
+                  ? ' · ' +
+                    new Date(s.reference.at).toLocaleTimeString('pt-BR') +
+                    ' · Registro ' +
+                    s.reference.value +
+                    ' kg'
+                  : ''}{' '}
+                · {s.load === null ? 'Sem carga registrada' : 'Máxima ' + s.load + ' kg'} ·{' '}
+                {s.reps === null
+                  ? 'Repetições não registradas em todas as séries'
+                  : s.reps + ' rep.'}
               </Body>
             ))}
           </Expand>

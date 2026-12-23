@@ -1,3 +1,5 @@
+> O SQLite local chegou à versão 4. [Journey](JOURNEY.md#032) detalha a migração, o extrato e as preferências. A estrutura abaixo é o modelo de referência para etapas futuras.
+
 # Modelo lógico (proposta, não SQL executado)
 PK UUID; timestamps UTC, timezone IANA para calendário; owner_id referencia auth.users; índices owner_id/data, FKs e checks. RLS em todas as tabelas privadas. Catálogo oficial somente leitura. SQLite espelha subconjunto com migrações.
 | Tabela | Campos principais / relações |

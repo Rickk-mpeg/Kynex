@@ -3,7 +3,8 @@ import { Image } from 'expo-image';
 import { randomUUID } from 'expo-crypto';
 import { Body, Button, Card, Field } from '../ui/kit';
 import { catalog, normalize } from './catalog';
-import { Choices, Expand } from './parts';
+import { regions, type Region } from '../journey/muscles';
+import { Choices, Expand, Actions, Choice } from './parts';
 import type { Exercise } from './model';
 import media from './media.json';
 
@@ -32,13 +33,42 @@ function Illustration({ id }: { id: string }) {
 
 function Register({ save, cancel }: { save: (e: Exercise) => boolean; cancel: () => void }) {
   const [name, setName] = useState('');
-  const [muscle, setMuscle] = useState('');
+  const [muscle, setMuscle] = useState<Region>();
+  const [secondary, changeSecondary] = useState<Region[]>([]);
   const [equipment, setEquipment] = useState('');
   const [instructions, setInstructions] = useState('');
   return (
     <Card>
       <Field label="Exercício" value={name} onChangeText={setName} maxLength={80} />
-      <Field label="Músculo" value={muscle} onChangeText={setMuscle} maxLength={48} />
+      <Body strong>Músculo principal</Body>
+      <Choices
+        values={regions}
+        value={muscle ?? ''}
+        pick={(m) => {
+          setMuscle(m as Region);
+          changeSecondary(secondary.filter((r) => r !== m));
+        }}
+      />
+      {muscle && (
+        <Expand name="Músculos secundários" detail={secondary.join(', ') || 'Opcional'}>
+          <Actions>
+            {regions
+              .filter((r) => r !== muscle)
+              .map((r) => (
+                <Choice
+                  key={r}
+                  selected={secondary.includes(r)}
+                  label={r}
+                  onPress={() =>
+                    changeSecondary((old) =>
+                      old.includes(r) ? old.filter((item) => item !== r) : [...old, r],
+                    )
+                  }
+                />
+              ))}
+          </Actions>
+        </Expand>
+      )}
       <Field label="Equipamento" value={equipment} onChangeText={setEquipment} maxLength={48} />
       <Field
         label="Instruções opcionais"
@@ -48,13 +78,14 @@ function Register({ save, cancel }: { save: (e: Exercise) => boolean; cancel: ()
         maxLength={1000}
       />
       <Button
-        disabled={!name.trim() || !muscle.trim() || !equipment.trim()}
+        disabled={!name.trim() || !muscle || !equipment.trim()}
         label="Salvar exercício"
         onPress={() =>
           save({
             id: randomUUID(),
             name: name.trim(),
-            muscle: muscle.trim(),
+            muscle: muscle!,
+            muscles: { primary: muscle!, secondary },
             equipment: equipment.trim(),
             instructions: instructions.trim(),
           })

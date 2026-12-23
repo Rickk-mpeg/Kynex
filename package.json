@@ -15,7 +15,8 @@
     "typecheck": "npm run typecheck -w apps/mobile",
     "test:auth": "npm run test:auth -w apps/mobile",
     "demo": "npm start -w apps/mobile -- --go --lan",
-    "demo:tunnel": "npm start -w apps/mobile -- --go --tunnel expo"
+    "demo:tunnel": "npm start -w apps/mobile -- --go --tunnel expo",
+    "demo:tunnel:anonymous": "npm start -w apps/mobile -- --go --tunnel ngrok"
   },
   "overrides": {
     "react": "19.3.0",

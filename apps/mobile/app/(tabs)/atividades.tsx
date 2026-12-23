@@ -7,7 +7,8 @@ import { trainingDatabase, useSession } from '../../src/features/session';
 import { Actions, Choice, Choices, Expand } from '../../src/strength/parts';
 import { Library } from '../../src/strength/Library';
 import { Editor } from '../../src/strength/Editor';
-import { Session, Timer } from '../../src/strength/Session';
+import { Preview, Session, Timer } from '../../src/strength/Session';
+import { cancelRestNotification } from '../../src/strength/restAlerts';
 import { History, Summary } from '../../src/strength/History';
 import {
   repository,
@@ -15,6 +16,7 @@ import {
   type Exercise,
   type Template,
   type Workout,
+  type WorkoutAction,
 } from '../../src/strength/model';
 
 const pages = ['Fichas', 'Biblioteca', 'Histórico'];
@@ -27,6 +29,7 @@ function Workspace({ owner }: { owner: string }) {
   const [data, setData] = useState(repo.read);
   const { templates, custom, active, history } = data;
   const [page, setPage] = useState(active ? 'Treino' : 'Fichas');
+  const [preview, setPreview] = useState<Template>();
   const [draft, setDraft] = useState<Template>();
   const [summary, setSummary] = useState<Workout>();
   const [free, setFree] = useState(false);
@@ -49,13 +52,21 @@ function Workspace({ owner }: { owner: string }) {
     setDraft(plan);
     setPage('Editar');
   }
-  function update(w: Workout) {
+  function update(action: WorkoutAction) {
+    if (!active) return;
     try {
-      repo.update(w);
-      setData({ ...data, active: w });
+      const before = repo.active();
+      const after = repo.change(active.id, action);
+      if (before?.restAlert?.id !== after?.restAlert?.id)
+        cancelRestNotification(before?.restAlert?.id);
+      setData(repo.read());
     } catch {
       Alert.alert('Alteração não salva', 'Tente novamente.');
     }
+  }
+  function openPreview(t: Template) {
+    setPreview(t);
+    setPage('Prévia');
   }
   const back = useCallback(() => {
     if (page === 'Escolher') setPage('Editar');
@@ -150,16 +161,7 @@ function Workspace({ owner }: { owner: string }) {
                     {e.exercise.name} · {e.method}
                   </Body>
                 ))}
-                {!archived && (
-                  <Button
-                    label="Iniciar treino"
-                    disabled={!!active || !t.entries.length}
-                    onPress={() => {
-                      if (save(() => repo.begin(start(randomUUID(), t, Date.now()))))
-                        setPage('Treino');
-                    }}
-                  />
-                )}
+                {!archived && <Button label="Visualizar treino" onPress={() => openPreview(t)} />}
                 <Actions>
                   <Choice label="Editar" onPress={() => edit(t)} />
                   <Choice
@@ -217,7 +219,7 @@ function Workspace({ owner }: { owner: string }) {
           add={() => setPage('Escolher')}
           save={() => {
             if (free) {
-              if (save(() => repo.begin(start(randomUUID(), draft, Date.now())))) setPage('Treino');
+              openPreview(draft);
               return;
             }
             if (save(() => repo.save({ ...draft, name: draft.name.trim() }))) {
@@ -251,16 +253,32 @@ function Workspace({ owner }: { owner: string }) {
           }
         />
       )}
+      {page === 'Prévia' && preview && (
+        <Preview
+          plan={preview}
+          history={history}
+          blocked={!!active}
+          begin={() => {
+            if (save(() => repo.begin(start(randomUUID(), preview, Date.now())))) setPage('Treino');
+          }}
+        />
+      )}
       {training && (
         <Session
           workout={training}
           update={update}
           history={history}
           discard={() => {
-            if (save(() => repo.discard(training.id))) setPage('Fichas');
+            if (save(() => repo.discard(training.id))) {
+              cancelRestNotification(training.restAlert?.id);
+              setPage('Fichas');
+            }
           }}
           finish={() => {
-            if (save(() => setSummary(repo.finish(training, Date.now())))) setPage('Resumo');
+            if (save(() => setSummary(repo.finish(training, Date.now())))) {
+              cancelRestNotification(training.restAlert?.id);
+              setPage('Resumo');
+            }
           }}
         />
       )}

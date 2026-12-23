@@ -137,7 +137,15 @@ export function Wordmark() {
   );
 }
 
-export function Screen({ children, tab = false, pinned }: { children: ReactNode; tab?: boolean; pinned?: ReactNode }) {
+export function Screen({
+  children,
+  tab = false,
+  pinned,
+}: {
+  children: ReactNode;
+  tab?: boolean;
+  pinned?: ReactNode;
+}) {
   const c = useColors();
   const { online, error, notice, account, busy, recovery } = useSession();
   const pending = account?.pending && !recovery;
@@ -158,7 +166,11 @@ export function Screen({ children, tab = false, pinned }: { children: ReactNode;
           gap: 20,
         }}
       >
-        {demo && <Text style={{ color: c.accent, fontWeight: '600' }}>Demonstração local · KYNEX 0.2</Text>}
+        {demo && (
+          <Text style={{ color: c.accent, fontWeight: '600' }}>
+            Demonstração local · KYNEX 0.3.2
+          </Text>
+        )}
         {!online && (
           <View style={row}>
             <CloudOff size={20} color={c.accent} />

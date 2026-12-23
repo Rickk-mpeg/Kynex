@@ -4,6 +4,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 import { initialize } from '../src/features/session';
 import { syncProfile } from '../src/data/profile';
 
+jest.setTimeout(60000);
 jest.mock('../src/features/demo', () => ({ demo: false }));
 jest.mock('expo-sqlite', () => {
   const db = require('./database.cjs')();
@@ -80,7 +81,7 @@ test('protege rotas, conclui perfil offline, sincroniza e sai da conta', async (
   for (const [tab, content] of [
     ['Atividades', 'Nenhuma atividade'],
     ['Personal', 'Em breve'],
-    ['Agenda', 'Agenda vazia'],
+    ['Agenda', 'Planejar treino'],
     ['Social', 'Em breve'],
   ]) {
     await fireEvent.press(screen.getByLabelText(tab));

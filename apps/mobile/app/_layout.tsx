@@ -2,11 +2,13 @@ import { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { ActivityIndicator, StatusBar, View } from 'react-native';
 import { useSession, initialize, observe } from '../src/features/session';
+import { useRestAlerts } from '../src/strength/restAlerts';
 import { Button, Body, useColors } from '../src/ui/kit';
 
 export default function Layout() {
   const { account, ready, error, busy, recovery } = useSession();
   const c = useColors();
+  useRestAlerts(ready && account?.profile && !recovery ? account.id : undefined);
   useEffect(() => {
     initialize();
     return observe();
@@ -41,6 +43,7 @@ export default function Layout() {
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="perfil" />
+          <Stack.Screen name="progressao" />
         </Stack.Protected>
       </Stack>
     </>
