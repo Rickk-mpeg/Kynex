@@ -7,31 +7,44 @@ import { photos } from '../photos/repository.ts';
 import { changed } from '../data/trainingChanges.ts';
 import type { Plan } from './profile.ts';
 
-type Head = { id: string; name: string; active: number; revision: number; split: string };
+type PlanRow = {
+  id: string;
+  name: string;
+  active: number;
+  revision: number;
+  split: string;
+  weekday: number | null;
+  payload: string | null;
+};
 export function plans(db: SQLiteDatabase, owner: string, uuid: () => string) {
   const strength = repository(db, owner),
     agenda = journeyRepository(db, owner);
-  function list(): Plan[] {
-    return db
-      .getAllSync<Head>(
-        'SELECT p.*,v.split FROM training_plans p JOIN training_plan_versions v USING(owner,id,revision) WHERE p.owner=? ORDER BY p.rowid DESC',
-        owner,
-      )
-      .map((h) => ({
-        ...h,
-        active: !!h.active,
-        sessions: db
-          .getAllSync<{ weekday: number; payload: string }>(
-            `
- SELECT s.weekday,r.payload FROM training_plan_sessions s JOIN strength_records r
- ON r.owner=s.owner AND r.kind='template' AND r.id=s.template AND r.revision=s.version
- WHERE s.owner=? AND s.id=? AND s.revision=? ORDER BY s.weekday`,
-            owner,
-            h.id,
-            h.revision,
-          )
-          .map((x) => ({ day: x.weekday, template: JSON.parse(x.payload) as Template })),
-      }));
+  function readPlans(id?: string): Plan[] {
+    // Pin every template to the saved revision. Keep a plan visible even if a legacy link is missing.
+    const rows = db.getAllSync<PlanRow>(
+      `SELECT p.id,p.name,p.active,p.revision,v.split,s.weekday,r.payload
+       FROM training_plans p
+       JOIN training_plan_versions v USING(owner,id,revision)
+       LEFT JOIN training_plan_sessions s ON s.owner=p.owner AND s.id=p.id AND s.revision=p.revision
+       LEFT JOIN strength_records r ON r.owner=p.owner AND r.kind='template'
+         AND r.id=s.template AND r.revision=s.version
+       WHERE p.owner=? AND (? IS NULL OR p.id=?)
+       ORDER BY p.rowid DESC,s.weekday`,
+      owner,
+      id ?? null,
+      id ?? null,
+    );
+    const result = new Map<string, Plan>();
+    for (const { weekday, payload, ...head } of rows) {
+      let plan = result.get(head.id);
+      if (!plan) {
+        plan = { ...head, active: !!head.active, sessions: [] };
+        result.set(head.id, plan);
+      }
+      if (weekday !== null && payload !== null)
+        plan.sessions.push({ day: weekday, template: JSON.parse(payload) as Template });
+    }
+    return [...result.values()];
   }
   function schedule(plan: Plan, now: number) {
     const today = dayKey(now);
@@ -98,7 +111,7 @@ export function plans(db: SQLiteDatabase, owner: string, uuid: () => string) {
     }
   }
   function save(draft: Plan, now = Date.now(), duplicate = false) {
-    const original = draft.id && !duplicate ? list().find((p) => p.id === draft.id) : undefined;
+    const original = draft.id && !duplicate ? readPlans(draft.id)[0] : undefined;
     if (draft.id && !duplicate && (!original || original.revision !== draft.revision))
       throw Error('Plano alterado. Reabra antes de salvar.');
     const id = original?.id ?? uuid(),
@@ -178,7 +191,7 @@ export function plans(db: SQLiteDatabase, owner: string, uuid: () => string) {
     return id;
   }
   function activate(id: string, active: boolean, exclusive = false, now = Date.now()) {
-    const all = list();
+    const all = readPlans(exclusive ? undefined : id);
     if (!all.some((p) => p.id === id)) throw Error('Plano indisponível.');
     db.withTransactionSync(() => {
       for (const p of all) {
@@ -196,7 +209,7 @@ export function plans(db: SQLiteDatabase, owner: string, uuid: () => string) {
     changed(owner);
   }
   return {
-    list,
+    list: () => readPlans(),
     save,
     activate,
     duplicate: (p: Plan) => save({ ...p, name: p.name + ' (cópia)' }, Date.now(), true),

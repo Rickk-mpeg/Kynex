@@ -214,9 +214,4 @@ export const catalog: Exercise[] = items.map(([id, name, muscle, equipment, inst
   equipment,
   instructions,
 }));
-export const normalize = (value: string) =>
-  value
-    .trim()
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
+export { normalize } from '../normalize.ts';

@@ -1,3 +1,4 @@
+import type { JourneyEvent } from './model';
 import type { Workout } from '../strength/model';
 export function dayKey(time: number | Date) {
   const d = new Date(time);
@@ -29,3 +30,19 @@ export function shiftDay(key: string, delta: number) {
   return dayKey(d);
 }
 export const weekend = (key: string) => [0, 6].includes(new Date(key + 'T12:00:00').getDay());
+
+// A generic workout event accepts any valid workout completed on its local date.
+export function matchesEvent(w: Workout, event: JourneyEvent) {
+  return sessionDay(w) === event.date && (!event.templateId || event.templateId === w.templateId);
+}
+
+export function groupByDay<T>(items: T[], day: (item: T) => string) {
+  const result = new Map<string, T[]>();
+  for (const item of items) {
+    const key = day(item);
+    const group = result.get(key);
+    if (group) group.push(item);
+    else result.set(key, [item]);
+  }
+  return result;
+}

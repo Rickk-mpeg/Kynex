@@ -289,3 +289,37 @@ test('profile rules explain choices, enforce exclusions and respect minimum time
   );
   assert.equal(minutes([{ sets: '', minimum: '6', rest: '60' }]), 14);
 });
+
+test('listing plans reads only the current versions in one query for any plan count', () => {
+  const { db, r } = setup();
+  const draft = generate(p, []).plan;
+  const ids = Array.from({ length: 12 }, (_, i) => r.save({ ...draft, name: 'Plan ' + i }));
+  const original = r.list()[0];
+  r.save({
+    ...original,
+    name: 'New',
+    sessions: original.sessions.map((s) => ({
+      ...s,
+      template: { ...s.template, name: 'Revised ' + s.day },
+    })),
+  });
+  const getAll = db.getAllSync;
+  let reads = 0;
+  db.getAllSync = (...args) => {
+    reads++;
+    return getAll(...args);
+  };
+  const result = r.list();
+  assert.equal(reads, 1);
+  assert.deepEqual(
+    result.map((x) => x.id),
+    ids.reverse(),
+  );
+  assert.equal(result[0].revision, 2);
+  assert.deepEqual(
+    result[0].sessions.map((s) => s.day),
+    [0, 2, 4],
+  );
+  assert.ok(result[0].sessions.every((s) => s.template.name === 'Revised ' + s.day));
+  assert.ok(result.slice(1).every((x) => x.sessions.length === 3 && x.revision === 1));
+});

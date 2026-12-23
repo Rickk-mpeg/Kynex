@@ -40,6 +40,7 @@ test('offline Personal onboarding, plan preview, calendar and explicit start', a
   await press('Iniciar treino');
   expect(repo.active().planRevision).toBe(1);
   expect(repo.active().eventId).toBeTruthy();
+  const reads = jest.spyOn(trainingDatabase(), 'getAllSync');
   await press('Próxima série');
   await press('Pausar descanso');
   expect(repo.active().timer.status).toBe('paused');
@@ -47,5 +48,11 @@ test('offline Personal onboarding, plan preview, calendar and explicit start', a
   await press('Retomar descanso');
   await press('Pular descanso');
   expect(repo.active().timer.status).toBe('idle');
+  const historyReads = reads.mock.calls.filter(
+    ([sql, ...args]) =>
+      sql.includes('strength_records') && (args.includes('history') || sql.includes("'history'")),
+  );
+  expect(historyReads).toHaveLength(0);
+  reads.mockRestore();
   expect(remote).not.toHaveBeenCalled();
 }, 90000);

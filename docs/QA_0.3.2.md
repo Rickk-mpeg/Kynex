@@ -2,7 +2,28 @@
 
 Run on 2026-12-23 in a Linux workspace with Node 24.24.0. The stabilization baseline was the private Personal branch at `14eb773f7db8821e2fa60d109b816179450ea643`. The baseline run passed 92 Node and 18 Jest tests. Use Node 24 and the root lockfile. All exercised accounts and workout records were test fixtures.
 
-## Executed checks
+## Optimization verification against 5021ff2
+
+The final optimization run passed 101 Node tests and 24 Jest tests across six Jest suites. No tests failed or were skipped. The previous stabilization run is listed separately below. These measurements use synthetic data and Node 24.24.0 on Linux. Android hardware timing remains unmeasured.
+
+| Impact | Risk | Change and evidence |
+|---|---|---|
+| High | Low | Personal computes metadata and preference scores once per eligible exercise. A linear selection keeps the existing tie break and recalculates repetition and diversity penalties. All 840 baseline outputs matched byte for byte. |
+| High | Low | One owner and revision scoped query loads plans and ordered sessions. Listing 12 plans took one read instead of 13. The regression edits one plan and checks that only its current revision appears. Draft editing reuses the dashboard snapshot until a write or focus change. |
+| High | Low | Set changes reuse the transactional result. A navigation test measured zero history list reads through completing a set, pausing rest, adding time, resuming and skipping. The repository keeps raw active writes private. |
+| Medium | Low | The pinned clock owns periodic rendering. A React Profiler test saw no exercise form commits through 1,750 ms of a two-second rest. The next-set control became available at expiry. |
+| Medium | Low | Agenda groups events by day and reuses the journey snapshot. The month-to-week switch triggered zero list reads for strength or streak days. Home and weekly XP share event matching. Progress review invalidates the owner snapshot. |
+| Medium | Low | Muscle aliases and catalog search share normalization. Filter options and normalized names are reused. Closed cards skip alternative scans. Searching for a single exercise still shows same-group alternatives when opened. |
+
+Run `node apps/mobile/tests/benchmarkPersonal.mjs` from the root. For comparison, copy the same script into the tests directory of a clean baseline checkout. It warms up with the full matrix and reports five batch times for five goals, three levels, seven day counts, four durations and two preference sets. The last paired run measured **563.1 ms before and 37.7 ms after** per 840 profiles (medians). Both outputs hashed to `08202829e9cf2f54a7cd8efa5a9dd054b3fe6af8b9d9edcc6c59e828bc6d85c5`. Timing varies with host load and is excluded from pass criteria.
+
+Focused Node and Jest checks ran after the generator, storage, workout, calendar and library edits. The initial lint check flagged an impure clock read. The corrected form uses a React external store subscription for the boolean rest state. Both focused suites passed again (12 tests), followed by the full regression run.
+
+Final checks passed for root `npm ls --all`, `npm run typecheck`, `npm run lint`, `npm test`, `git diff --cached --check` and mobile TypeScript with `--noEmit --noUnusedLocals --noUnusedParameters`. Mobile Expo dependency validation passed on retry after a proxy timeout. Expo Doctor passed 20/20. Android export with two workers produced a 6.1 MB Hermes bundle. Native compilation, device and live authentication checks were not repeated during this pass. The unresolved constraints below still apply.
+
+No package was safe to remove. Expo Router uses constants, linking and screens through peer dependencies. Automatic Android theme handling uses system UI. Keep the router entry point and legacy data readers. No schema, migration, media or reward policy changes were needed. Defer storage redesign and changes to native alert scheduling pending separate approval and device evidence.
+
+## Earlier stabilization checks
 
 | Check | Result | Evidence and limits |
 |---|---|---|

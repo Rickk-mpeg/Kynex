@@ -335,7 +335,14 @@ export function repository(db: SQLiteDatabase, owner: string) {
     });
     return removed;
   }
-  const active = () => list<Workout>('active')[0];
+  // The unique current_workout index permits one active session per owner.
+  function active(): Workout | undefined {
+    const row = db.getFirstSync<{ payload: string }>(
+      "SELECT payload FROM strength_records WHERE owner=? AND kind='active'",
+      owner,
+    );
+    return row ? (JSON.parse(row.payload) as Workout) : undefined;
+  }
   function write(w: Workout) {
     const result = db.runSync(
       "UPDATE strength_records SET payload=? WHERE owner=? AND kind='active' AND id=?",
@@ -345,8 +352,13 @@ export function repository(db: SQLiteDatabase, owner: string) {
     );
     if (!result.changes) throw new Error('Treino indisponível');
   }
+  const journeyData = () => ({
+    history: list<Workout>('history'),
+    templates: list<Template>('template'),
+  });
   return {
     active,
+    journeyData,
     scheduled(eventId: string) {
       const eventRow = db.getFirstSync<{ payload: string }>(
         "SELECT payload FROM journey_records WHERE owner=? AND kind='event' AND id=?",
@@ -366,10 +378,9 @@ export function repository(db: SQLiteDatabase, owner: string) {
       if (row) return JSON.parse(row.payload) as Template;
     },
     read: () => ({
-      templates: list<Template>('template'),
+      ...journeyData(),
       custom: list<Exercise>('exercise'),
       active: active(),
-      history: list<Workout>('history'),
     }),
     save(t: Template) {
       if (!t.entries.every(validTargets)) throw new Error('Metas inválidas');
@@ -398,7 +409,6 @@ export function repository(db: SQLiteDatabase, owner: string) {
         if (w.eventId) images.copy(w.eventId, w.id);
         if (w.templateId) images.copy(w.templateId, w.id);
       }),
-    update: write,
     change(id: string, action: WorkoutAction) {
       let result: Workout | undefined;
       db.withTransactionSync(() => {

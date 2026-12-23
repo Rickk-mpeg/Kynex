@@ -1,3 +1,4 @@
+import { normalize } from '../normalize.ts';
 import type { Exercise } from '../strength/model';
 export const regions = [
   'Peitoral',
@@ -40,12 +41,6 @@ assign(['Dumbbell_Shoulder_Press'], 'Deltoides', 'Tríceps');
 assign(['Wide-Grip_Lat_Pulldown'], 'Dorsais', 'Bíceps');
 assign(['Triceps_Pushdown'], 'Tríceps');
 assign(['Standing_Calf_Raises', 'Calf_Raises_-_With_Bands'], 'Panturrilhas');
-const normalize = (s: string) =>
-  s
-    .trim()
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
 const aliases = new Map<string, Region>(regions.map((r) => [normalize(r), r]));
 aliases.set('costas', 'Dorsais');
 aliases.set('peito', 'Peitoral');

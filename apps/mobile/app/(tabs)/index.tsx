@@ -7,7 +7,7 @@ import { CalendarDays, Dumbbell, UserRound } from 'lucide-react-native';
 import { Body, Button, Card, Screen, Title, Wordmark, row, useColors } from '../../src/ui/kit';
 import { useSession } from '../../src/features/session';
 import { useJourney } from '../../src/journey/useJourney';
-import { dayKey, weeklyDates, sessionDay } from '../../src/journey/dates';
+import { dayKey, weeklyDates, sessionDay, matchesEvent } from '../../src/journey/dates';
 import { validActivity } from '../../src/journey/rewards';
 import { BodyMap } from '../../src/journey/BodyMap';
 
@@ -28,12 +28,7 @@ export default function Home() {
   const completed = valid.filter((w) => week.includes(sessionDay(w)));
   const today = data.events
     .filter(
-      (e) =>
-        e.kind === 'workout' &&
-        e.date >= key &&
-        !completed.some(
-          (w) => sessionDay(w) === e.date && (!e.templateId || w.templateId === e.templateId),
-        ),
+      (e) => e.kind === 'workout' && e.date >= key && !completed.some((w) => matchesEvent(w, e)),
     )
     .sort((a, b) => a.date.localeCompare(b.date))[0];
   return (

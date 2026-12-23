@@ -4,6 +4,15 @@
 
 This candidate builds on Journey commit `b2f99eb`. It is isolated from the original branch. The [test record and Android checklist](QA_0.3.2.md) separate automated evidence from the remaining device checks. Paths below refer to `apps/mobile` unless specified otherwise.
 
+## Optimization follow-up
+
+The [optimization record](QA_0.3.2.md#optimization-verification-against-5021ff2) lists risks, the reproducible benchmark, focused checks and release blockers. This follow-up preserves SQLite v5, existing user data, Portuguese labels and package versions.
+
+- Personal uses stable per-profile scoring, a single plan query and focus-aware refreshes in `src/personal/generator.ts`, `repository.ts` and `Dashboard.tsx`.
+- Strength reuses the saved active session, separates clock repainting from form updates and defers exercise alternatives in `app/(tabs)/atividades.tsx`, `src/strength/model.ts`, `Session.tsx`, `Library.tsx` and `catalog.ts`. The shared search helper lives in `src/normalize.ts`.
+- Home, Agenda and Progress reuse grouped days, event matching and owner updates in `app/(tabs)/index.tsx`, `agenda.tsx`, `app/progressao.tsx` and `src/journey/{dates,muscles,rewards,streak,useJourney}.ts`.
+- The baseline at `5021ff2` passed 123 automated tests. The optimized candidate passed 125. Android hardware, native build and Supabase integration gates remain open.
+
 ## A. Implementation summary
 
 | Area | Changes | Main files |
@@ -64,7 +73,7 @@ The initial choices are 7, 14 and 21. At 7 the progression offers 14, 30 and 60.
 
 ## E. Testing results
 
-The [QA record](QA_0.3.2.md) includes every command, category, failure and unexecuted check. **123 tests passed** across 100 Node checks and 23 Jest tests. The reviewed candidate at `14eb773` had 110 passing tests before this stabilization pass. Strict TypeScript, ESLint, Expo compatibility, Android prebuild and Hermes export passed. Gradle stopped at the unaccepted Android SDK Platform 37.0 license after 28 tasks. No APK was built. Authentication integration was blocked before login. Device checks have no result.
+The [QA record](QA_0.3.2.md) includes every command, category, failure and unexecuted check. **125 tests passed** across 101 Node checks and 24 Jest tests. The reviewed candidate at `14eb773` had 110 passing tests before this stabilization pass. Strict TypeScript, ESLint, Expo compatibility, Android prebuild and Hermes export passed. Gradle stopped at the unaccepted Android SDK Platform 37.0 license after 28 tasks. No APK was built. Authentication integration was blocked before login. Device checks have no result.
 
 ## F. Remaining issues
 

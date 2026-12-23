@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Image } from 'expo-image';
 import { randomUUID } from 'expo-crypto';
 import { Body, Button, Card, Field } from '../ui/kit';
@@ -96,6 +96,16 @@ function Register({ save, cancel }: { save: (e: Exercise) => boolean; cancel: ()
   );
 }
 
+function Alternatives({ exercise, all }: { exercise: Exercise; all: Exercise[] }) {
+  const group = normalize(exercise.muscle);
+  const names = all
+    .filter((other) => other.id !== exercise.id && normalize(other.muscle) === group)
+    .map((other) => other.name);
+  return names.length ? (
+    <Body>Alternativas para o mesmo grupo muscular · {names.join(', ')}</Body>
+  ) : null;
+}
+
 export function Library({
   custom,
   save,
@@ -109,13 +119,26 @@ export function Library({
   const [muscle, setMuscle] = useState('Todos os músculos');
   const [equipment, setEquipment] = useState('Todos os equipamentos');
   const [register, setRegister] = useState(false);
-  const all = [...custom, ...catalog];
-  const filters = (key: 'muscle' | 'equipment') => [...new Set(all.map((e) => e[key]))].sort();
-  const filtered = all.filter(
-    (e) =>
+  const { all, muscles, equipmentOptions, items } = useMemo(() => {
+    const all = [...custom, ...catalog];
+    const options = (key: 'muscle' | 'equipment') => [...new Set(all.map((e) => e[key]))].sort();
+    return {
+      all,
+      muscles: ['Todos os músculos', ...options('muscle')],
+      equipmentOptions: ['Todos os equipamentos', ...options('equipment')],
+      items: all.map((exercise, i) => ({
+        exercise,
+        personal: i < custom.length,
+        name: normalize(exercise.name),
+      })),
+    };
+  }, [custom]);
+  const needle = normalize(query);
+  const filtered = items.filter(
+    ({ exercise: e, name }) =>
       (muscle === 'Todos os músculos' || muscle === e.muscle) &&
       (equipment === 'Todos os equipamentos' || equipment === e.equipment) &&
-      normalize(e.name).includes(normalize(query)),
+      name.includes(needle),
   );
   if (register)
     return (
@@ -139,43 +162,25 @@ export function Library({
         onChangeText={search}
         placeholder="Ex.: remada"
       />
-      <Choices
-        values={['Todos os músculos', ...filters('muscle')]}
-        value={muscle}
-        pick={setMuscle}
-      />
-      <Choices
-        values={['Todos os equipamentos', ...filters('equipment')]}
-        value={equipment}
-        pick={setEquipment}
-      />
+      <Choices values={muscles} value={muscle} pick={setMuscle} />
+      <Choices values={equipmentOptions} value={equipment} pick={setEquipment} />
       <Button quiet label="+ Exercício personalizado" onPress={() => setRegister(true)} />
       {!filtered.length && <Body>Nenhum exercício encontrado.</Body>}
-      {filtered.map((e) => {
-        const alternatives = all.filter(
-          (other) => other.id !== e.id && normalize(other.muscle) === normalize(e.muscle),
-        );
-        return (
-          <Expand key={e.id} name={e.name} detail={e.muscle + ' · ' + e.equipment}>
-            {select && <Button label="Adicionar à ficha" onPress={() => select(e)} />}
-            <Illustration id={e.id} />
-            {!!e.instructions && <Body>{e.instructions}</Body>}
-            {!!alternatives.length && (
-              <Body>
-                Alternativas para o mesmo grupo muscular ·{' '}
-                {alternatives.map((a) => a.name).join(', ')}
-              </Body>
-            )}
-            <Body>
-              {custom.includes(e)
-                ? 'Exercício pessoal'
-                : /^\d+$/.test(e.id)
-                  ? 'Fonte · wger'
-                  : 'Fonte · Free Exercise DB'}
-            </Body>
-          </Expand>
-        );
-      })}
+      {filtered.map(({ exercise: e, personal }) => (
+        <Expand key={e.id} name={e.name} detail={e.muscle + ' · ' + e.equipment}>
+          {select && <Button label="Adicionar à ficha" onPress={() => select(e)} />}
+          <Illustration id={e.id} />
+          {!!e.instructions && <Body>{e.instructions}</Body>}
+          <Alternatives exercise={e} all={all} />
+          <Body>
+            {personal
+              ? 'Exercício pessoal'
+              : /^\d+$/.test(e.id)
+                ? 'Fonte · wger'
+                : 'Fonte · Free Exercise DB'}
+          </Body>
+        </Expand>
+      ))}
     </>
   );
 }

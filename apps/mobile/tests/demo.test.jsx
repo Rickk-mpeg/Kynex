@@ -53,6 +53,9 @@ test('cria ficha pela pesquisa, registra uma série, pausa e fecha no histórico
   await press('+ Adicionar exercício');
   await fireEvent.changeText(screen.getByLabelText('Buscar exercício'), 'supino reto');
   await press('Supino reto');
+  expect(screen.getByText(/Alternativas para o mesmo grupo muscular/)).toHaveTextContent(
+    /Supino com halteres/,
+  );
   await press('Adicionar à ficha');
   await press('Pirâmide');
   await fireEvent.changeText(screen.getByLabelText('Descanso em segundos (opcional)'), '30');

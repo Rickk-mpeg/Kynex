@@ -1,5 +1,7 @@
 import { expect, jest, test, afterEach } from '@jest/globals';
-import { act, renderHook } from '@testing-library/react-native';
+import { Session } from '../src/strength/Session';
+import { Profiler } from 'react';
+import { act, render, renderHook } from '@testing-library/react-native';
 import { AppState, Vibration } from 'react-native';
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import * as Notifications from 'expo-notifications';
@@ -7,7 +9,10 @@ import { migrate } from '../src/data/local';
 import { repository, start, completeNext, pause } from '../src/strength/model';
 import { useRestAlerts, cancelRestNotification } from '../src/strength/restAlerts';
 import { trainingDatabase } from '../src/features/session';
-jest.mock('../src/features/session', () => ({ trainingDatabase: jest.fn() }));
+jest.mock('../src/features/session', () => ({
+  trainingDatabase: jest.fn(),
+  useSession: () => ({}),
+}));
 afterEach(() => {
   jest.useRealTimers();
   jest.restoreAllMocks();
@@ -231,4 +236,33 @@ test('timestamp state overrides a stale legacy deadline for both UI and alert de
   expect(repo.active().timer.status).toBe('completed');
   expect(vibration).toHaveBeenCalledTimes(1);
   await h.unmount();
+});
+
+test('exercise form stays idle until rest expires, then enables the next set', async () => {
+  jest.useFakeTimers();
+  const repo = setup();
+  const commits = jest.fn();
+  const view = await render(
+    <Profiler id="form" onRender={commits}>
+      <Session
+        workout={repo.active()}
+        history={[]}
+        update={jest.fn()}
+        finish={jest.fn()}
+        discard={jest.fn()}
+      />
+    </Profiler>,
+  );
+  const next = () => view.getByRole('button', { name: 'Próxima série' });
+  expect(next()).toBeDisabled();
+  commits.mockClear();
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(1750);
+  });
+  expect(commits).not.toHaveBeenCalled();
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(250);
+  });
+  expect(next()).toBeEnabled();
+  await view.unmount();
 });

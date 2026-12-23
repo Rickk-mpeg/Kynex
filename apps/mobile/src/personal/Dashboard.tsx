@@ -1,4 +1,4 @@
-import { useState, useCallback, useReducer } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { Alert, BackHandler, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -23,22 +23,32 @@ import {
 import { ProfileEditor } from './ProfileEditor';
 
 export function Dashboard({ owner }: { owner: string }) {
-  const router = useRouter(),
-    db = trainingDatabase(),
-    store = plans(db, owner, randomUUID),
-    settings = profile(db, owner),
-    repo = repository(db, owner);
-  const [, refresh] = useReducer((n) => n + 1, 0);
+  const router = useRouter();
+  const db = trainingDatabase();
+  const store = useMemo(() => plans(db, owner, randomUUID), [db, owner]);
+  const settings = useMemo(() => profile(db, owner), [db, owner]);
+  const repo = useMemo(() => repository(db, owner), [db, owner]);
+  const read = useCallback(
+    () => ({
+      p: settings.read(),
+      all: store.list(),
+      ...repo.read(),
+    }),
+    [settings, store, repo],
+  );
+  const [{ p, all, templates, history, custom }, reload] = useState(read);
+  useFocusEffect(
+    useCallback(() => {
+      reload(read());
+    }, [read]),
+  );
   const [editing, edit] = useState(false),
     [draft, set] = useState<Plan>(),
     [details, explain] = useState<string[]>([]);
   const [index, select] = useState<number>(),
     [replace, pick] = useState<number>();
   const [message, notify] = useState('');
-  const p = settings.read(),
-    missing = validate(p),
-    all = store.list(),
-    { templates, history, custom } = repo.read();
+  const missing = validate(p);
   const library = [...catalog, ...custom];
   const session = index === undefined ? undefined : draft?.sessions[index];
   const back = useCallback(() => {
@@ -62,7 +72,6 @@ export function Dashboard({ owner }: { owner: string }) {
   }, [draft, editing, replace, session]);
   useFocusEffect(
     useCallback(() => {
-      refresh();
       const sub = BackHandler.addEventListener('hardwareBackPress', back);
       return () => sub.remove();
     }, [back]),
@@ -71,7 +80,7 @@ export function Dashboard({ owner }: { owner: string }) {
     try {
       action();
       notify(success);
-      refresh();
+      reload(read());
       return true;
     } catch {
       Alert.alert(

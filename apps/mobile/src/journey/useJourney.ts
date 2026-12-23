@@ -1,6 +1,6 @@
 import { streakStore } from './streak';
 import { subscribeTraining } from '../data/trainingChanges';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, useMemo } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { trainingDatabase } from '../features/session';
@@ -8,7 +8,7 @@ import { ledger } from './rewards';
 import { derivedXp, levelFor, journeyRepository } from './model';
 import { repository } from '../strength/model';
 export function useJourney(owner?: string) {
-  const [{ now }, refresh] = useState(() => ({ now: Date.now() }));
+  const [snapshot, refresh] = useState(() => ({ now: Date.now() }));
   const [error, setError] = useState('');
   useFocusEffect(
     useCallback(() => {
@@ -55,21 +55,25 @@ export function useJourney(owner?: string) {
       };
     }, [owner]),
   );
-  if (!owner) return null;
-  const db = trainingDatabase(),
-    strength = repository(db, owner).read(),
-    journey = journeyRepository(db, owner);
-  const events = journey.events(),
-    xp = derivedXp(strength.history, journey.xp());
-  const daily = streakStore(db, owner).read(now);
-  return {
-    daily,
-    now,
-    error,
-    events,
-    xp,
-    strength,
-    level: levelFor(xp.total),
-    streak: daily.count,
-  };
+  // Keep the refresh identity even when two commits share the same millisecond.
+  return useMemo(() => {
+    if (!owner) return null;
+    const { now } = snapshot;
+    const db = trainingDatabase(),
+      strength = repository(db, owner).journeyData(),
+      journey = journeyRepository(db, owner);
+    const events = journey.events(),
+      xp = derivedXp(strength.history, journey.xp());
+    const daily = streakStore(db, owner).read(now, events);
+    return {
+      daily,
+      now,
+      error,
+      events,
+      xp,
+      strength,
+      level: levelFor(xp.total),
+      streak: daily.count,
+    };
+  }, [owner, snapshot, error]);
 }

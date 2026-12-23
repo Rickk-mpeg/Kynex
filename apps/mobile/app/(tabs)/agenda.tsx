@@ -2,10 +2,9 @@ import { layout } from '../../src/ui/layout';
 import { StreakCard } from '../../src/journey/StreakCard';
 import { useJourney } from '../../src/journey/useJourney';
 import { streakStore } from '../../src/journey/streak';
-import { weekend } from '../../src/journey/dates';
+import { groupByDay, weekend } from '../../src/journey/dates';
 import { changed } from '../../src/data/trainingChanges';
 import { WorkoutPhoto } from '../../src/photos/WorkoutPhoto';
-import { photos } from '../../src/photos/repository';
 import { formatSets } from '../../src/strength/formatSets';
 import { validActivity } from '../../src/journey/rewards';
 import { useMemo, useState } from 'react';
@@ -37,19 +36,14 @@ function Calendar({ owner }: { owner: string }) {
   const repo = useMemo(() => journeyRepository(db, owner), [owner, db]);
   const refresh = () => changed(owner);
   // The flame and calendar must render the very same owner and day snapshot.
-  const history = journey?.strength.history ?? [];
-  const byDay = new Map<string, typeof history>();
-  for (const w of history) {
-    const k = sessionDay(w);
-    const list = byDay.get(k) ?? [];
-    list.push(w);
-    byDay.set(k, list);
-  }
-  const data = {
-    byDay,
-    events: journey?.events ?? [],
-    templates: journey?.strength.templates ?? [],
-  };
+  const data = useMemo(
+    () => ({
+      byDay: groupByDay(journey?.strength.history ?? [], sessionDay),
+      events: groupByDay(journey?.events ?? [], (e) => e.date),
+      templates: journey?.strength.templates ?? [],
+    }),
+    [journey],
+  );
   // Follow the local day until the user explicitly browses a different date.
   const [browsing, browse] = useState<string>();
   const today = daily?.today ?? dayKey(new Date());
@@ -66,6 +60,7 @@ function Calendar({ owner }: { owner: string }) {
     year = cursor.getFullYear(),
     month = cursor.getMonth(),
     selected = dayKey(cursor);
+  const selectedEvents = data.events.get(selected) ?? [];
   const cells: (Date | null)[] = week
     ? weeklyDates(cursor)
     : [
@@ -140,7 +135,7 @@ function Calendar({ owner }: { owner: string }) {
             if (!d) return <View key={i} style={{ width: sizes.calendar / 7 }} />;
             const key = dayKey(d),
               workouts = data.byDay.get(key) ?? [],
-              events = data.events.filter((e) => e.date === key);
+              events = data.events.get(key) ?? [];
             const icon = workouts.some(validActivity)
               ? '✓'
               : events.some((e) => e.kind === 'protected')
@@ -152,9 +147,11 @@ function Calendar({ owner }: { owner: string }) {
                     : events.length
                       ? '•'
                       : '';
-            const uri = [...workouts, ...events]
-              .map((w) => photos(db, owner).uri(w.id))
-              .find(Boolean);
+            let uri: string | undefined;
+            for (const item of [...workouts, ...events]) {
+              uri = repo.photo(item.id);
+              if (uri) break;
+            }
             return (
               <Pressable
                 key={key}
@@ -191,54 +188,52 @@ function Calendar({ owner }: { owner: string }) {
             month: 'long',
           })}
         </Body>
-        {data.events
-          .filter((e) => e.date === selected)
-          .map((e) => (
-            <View key={e.id}>
-              {e.id.startsWith('freeze:') ? (
-                <Body>{e.title}</Body>
-              ) : (
-                <Button
-                  quiet
-                  key={e.id}
-                  label={e.title + ' · Remover'}
-                  onPress={() =>
-                    Alert.alert(
-                      'Remover este evento?',
-                      repo.photo(e.id)
-                        ? e.title + ' · A foto deste evento também será removida.'
-                        : e.title,
-                      [
-                        { text: 'Cancelar' },
-                        {
-                          text: 'Remover',
-                          style: 'destructive',
-                          onPress: () => {
-                            try {
-                              repo.deleteEvent(e.id);
-                            } catch {
-                              Alert.alert('Não foi possível remover o evento.');
-                            }
-                            refresh();
-                          },
+        {selectedEvents.map((e) => (
+          <View key={e.id}>
+            {e.id.startsWith('freeze:') ? (
+              <Body>{e.title}</Body>
+            ) : (
+              <Button
+                quiet
+                key={e.id}
+                label={e.title + ' · Remover'}
+                onPress={() =>
+                  Alert.alert(
+                    'Remover este evento?',
+                    repo.photo(e.id)
+                      ? e.title + ' · A foto deste evento também será removida.'
+                      : e.title,
+                    [
+                      { text: 'Cancelar' },
+                      {
+                        text: 'Remover',
+                        style: 'destructive',
+                        onPress: () => {
+                          try {
+                            repo.deleteEvent(e.id);
+                          } catch {
+                            Alert.alert('Não foi possível remover o evento.');
+                          }
+                          refresh();
                         },
-                      ],
-                    )
-                  }
-                />
-              )}
-              {e.templateId && (
-                <Button
-                  label="Visualizar treino"
-                  quiet
-                  onPress={() =>
-                    router.navigate({ pathname: '/atividades', params: { event: e.id } })
-                  }
-                />
-              )}
-              {e.kind === 'workout' && <WorkoutPhoto target={e.id} refresh={refresh} />}
-            </View>
-          ))}
+                      },
+                    ],
+                  )
+                }
+              />
+            )}
+            {e.templateId && (
+              <Button
+                label="Visualizar treino"
+                quiet
+                onPress={() =>
+                  router.navigate({ pathname: '/atividades', params: { event: e.id } })
+                }
+              />
+            )}
+            {e.kind === 'workout' && <WorkoutPhoto target={e.id} refresh={refresh} />}
+          </View>
+        ))}
         {(data.byDay.get(selected) ?? []).map((w) => {
           return (
             <View key={w.id} style={{ gap: 8 }}>
@@ -261,7 +256,7 @@ function Calendar({ owner }: { owner: string }) {
           selected < daily.today &&
           !weekend(selected) &&
           !data.byDay.get(selected)?.some(validActivity) &&
-          !data.events.some((e) => e.date === selected && e.kind !== 'workout') && (
+          !selectedEvents.some((e) => e.kind !== 'workout') && (
             <Button
               quiet
               label={'Usar bloqueio de ofensiva · ' + daily.freezes}

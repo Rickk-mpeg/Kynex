@@ -67,11 +67,15 @@ function Workspace({ owner }: { owner: string }) {
   function update(action: WorkoutAction) {
     if (!active) return;
     try {
-      const before = repo.active();
-      const after = repo.change(active.id, action);
-      if (before?.restAlert?.id !== after?.restAlert?.id)
-        cancelRestNotification(before?.restAlert?.id);
-      setData(repo.read());
+      let priorAlert: string | undefined;
+      const after = repo.change(active.id, (current) => {
+        priorAlert = current.restAlert?.id;
+        return action(current);
+      });
+      if (priorAlert !== after?.restAlert?.id) cancelRestNotification(priorAlert);
+      // Only the active record can change here. A missing session means the view went stale.
+      if (after) setData((previous) => ({ ...previous, active: after }));
+      else setData(repo.read());
       changed(owner);
     } catch {
       Alert.alert('Alteração não salva', 'Tente novamente.');
@@ -113,7 +117,10 @@ function Workspace({ owner }: { owner: string }) {
     }, [back, repo, event, router, page]),
   );
   const add = (e: Exercise) => save(() => repo.add(e));
-  const planLabels = labels(trainingDatabase(), owner);
+  const planLabels =
+    page === 'Fichas' && templates.some((t) => t.planId)
+      ? labels(trainingDatabase(), owner)
+      : undefined;
   const choosing = page === 'Escolher';
   const training = page === 'Treino' && active;
   return (
@@ -183,7 +190,7 @@ function Workspace({ owner }: { owner: string }) {
                 key={t.id}
                 name={t.name}
                 detail={
-                  (t.planId ? planLabels.get(t.planId) + ' · ' : '') +
+                  (t.planId ? planLabels?.get(t.planId) + ' · ' : '') +
                   t.entries.length +
                   ' exercícios · versão ' +
                   t.revision

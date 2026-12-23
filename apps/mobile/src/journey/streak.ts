@@ -10,7 +10,8 @@ export function consecutive(done: Set<string>, safe: Set<string>, today: string)
   let count = 0,
     d = today;
   if (!done.size) return 0;
-  const first = [...done].sort()[0]!;
+  let first = today;
+  for (const date of done) if (date < first) first = date;
   while (d >= first) {
     if (done.has(d)) count++;
     else if (d !== today && !safe.has(d) && !weekend(d)) break;
@@ -28,15 +29,15 @@ export function streakStore(db: SQLiteDatabase, owner: string) {
         owner,
       )
       .map((r) => JSON.parse(r.payload) as JourneyEvent);
-  function read(now = Date.now()) {
+  function read(now = Date.now(), calendar = events()) {
     const today = dayKey(now);
-    const days = db.getAllSync<{ day: string; celebrated: number }>(
-      'SELECT day,celebrated FROM streak_days WHERE owner=? AND day<=? ORDER BY day DESC',
+    const days = db.getAllSync<{ day: string }>(
+      'SELECT day FROM streak_days WHERE owner=? AND day<=? ORDER BY day DESC',
       owner,
       today,
     );
     const done = new Set(days.map((d) => d.day));
-    const protectedDays = events().filter((e) => e.kind !== 'workout');
+    const protectedDays = calendar.filter((e) => e.kind !== 'workout');
     const safe = new Set(protectedDays.map((e) => e.date));
     const count = consecutive(done, safe, today);
     const goals = db.getAllSync<Goal>(

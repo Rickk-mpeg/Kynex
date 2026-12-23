@@ -36,6 +36,13 @@ test('Agenda and Home refresh the same completed day without replaying ignition'
   expect(await screen.findByText(/✓ Treino na agenda/)).toBeVisible();
   expect(screen.getByLabelText(/Ofensiva · 1 dia · ativa hoje/)).toBeVisible();
   expect(screen.getByText(/Supino reto · 1 série/)).toBeVisible();
+  const reads = jest.spyOn(trainingDatabase(), 'getAllSync');
+  await fireEvent.press(screen.getByText('Ver semana'));
+  expect(screen.getByText('Ver mês')).toBeVisible();
+  expect(reads.mock.calls.filter(([sql]) => /strength_records|streak_days/.test(sql))).toHaveLength(
+    0,
+  );
+  reads.mockRestore();
   await fireEvent.press(screen.getByLabelText('Início'));
   expect(await screen.findByLabelText(/Ofensiva · 1 dia · ativa hoje/)).toBeVisible();
   expect(screen.queryByText('Parabéns por mais um dia na ativa!')).toBeNull();

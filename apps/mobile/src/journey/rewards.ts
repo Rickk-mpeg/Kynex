@@ -2,7 +2,7 @@ import { replenish } from './freezes.ts';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import type { Workout, ExerciseLog } from '../strength/model';
 import type { XpEntry, JourneyEvent } from './model';
-import { dayKey, sessionDay, weekKey } from './dates.ts';
+import { dayKey, sessionDay, weekKey, weekend, matchesEvent, groupByDay } from './dates.ts';
 
 export function classification(e: ExerciseLog) {
   const count = e.logs.filter((l) => l?.done === true).length;
@@ -149,7 +149,12 @@ export function ledger(db: SQLiteDatabase, owner: string) {
         plans.get(key)!.push(e);
       }
       if (!plans.size) return;
-      const valid = records().filter((w) => validActivity(w) && w.ended! <= now);
+      const valid = groupByDay(
+        records().filter((w) => validActivity(w) && w.ended! <= now),
+        sessionDay,
+      );
+      const completed = (event: JourneyEvent) =>
+        valid.get(event.date)?.some((w) => matchesEvent(w, event)) ?? false;
       for (const [key, items] of plans) {
         db.runSync(
           "INSERT OR IGNORE INTO journey_records(owner,kind,id,payload) VALUES(?,'setting',?,?)",
@@ -158,25 +163,11 @@ export function ledger(db: SQLiteDatabase, owner: string) {
           JSON.stringify({ at: now }),
         );
         const safe = new Set(items.filter((e) => e.kind !== 'workout').map((e) => e.date));
-        const matches = items.every(
-          (e) =>
-            safe.has(e.date) ||
-            [0, 6].includes(new Date(e.date + 'T12:00:00').getDay()) ||
-            valid.some(
-              (w) => sessionDay(w) === e.date && (!e.templateId || e.templateId === w.templateId),
-            ),
-        );
+        const matches = items.every((e) => safe.has(e.date) || weekend(e.date) || completed(e));
         if (
           matches &&
           items.some(
-            (e) =>
-              e.kind === 'rest' ||
-              (e.kind === 'workout' &&
-                !safe.has(e.date) &&
-                valid.some(
-                  (w) =>
-                    sessionDay(w) === e.date && (!e.templateId || e.templateId === w.templateId),
-                )),
+            (e) => e.kind === 'rest' || (e.kind === 'workout' && !safe.has(e.date) && completed(e)),
           )
         )
           give('routine:' + key, 100, 'Semana respeitada', now, key);

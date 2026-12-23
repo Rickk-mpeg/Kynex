@@ -21,7 +21,9 @@ export function splitFor(p: Preferences) {
   return splits[1]!;
 }
 export function compatible(e: Exercise, p: Preferences) {
-  const m = metadata(e);
+  return matchesProfile(e, p, metadata(e));
+}
+function matchesProfile(e: Exercise, p: Preferences, m: ReturnType<typeof metadata>) {
   return (
     m.verified &&
     m.difficulty <= levels.indexOf(p.level) &&
@@ -62,6 +64,58 @@ function pools(split: string) {
     ];
   return [groups];
 }
+// Only repetition and group diversity change as the plan fills up.
+function candidatesFor(p: Preferences, familiar: Set<string>) {
+  return catalog.flatMap((e) => {
+    const m = metadata(e);
+    if (!matchesProfile(e, p, m)) return [];
+    const matches = (goal: string) => {
+      switch (goal) {
+        case 'Força':
+          return m.category === 'Multiarticular';
+        case 'Hipertrofia':
+          return m.category === 'Isolado';
+        case 'Condicionamento físico':
+          return e.equipment === 'Peso corporal';
+        case 'Resistência muscular':
+          return m.difficulty === 0;
+        case 'Manutenção':
+          return familiar.has(e.id);
+        default:
+          return false;
+      }
+    };
+    const emphasis = matches(p.primary);
+    const secondary = objectives.filter(
+      (g) => g !== p.primary && p.secondary.includes(g) && m.goals.includes(g) && matches(g),
+    );
+    const base =
+      Number(p.priorities.includes(m.group)) * 18 +
+      Number(p.favorites.includes(e.id)) * 12 +
+      Number(p.categories.includes(m.category)) * 6 +
+      Number(emphasis) * 5 +
+      secondary.length * 2 +
+      Number(familiar.has(e.id)) * 3;
+    const reason =
+      e.name +
+      ' · ' +
+      [
+        m.group,
+        m.category,
+        m.gear.join(' + '),
+        emphasis ? 'objetivo principal · ' + p.primary : '',
+        ...secondary.map((g) => 'objetivo secundário · ' + g),
+        p.categories.includes(m.category) ? 'categoria preferida' : '',
+        p.favorites.includes(e.id) ? 'favorito' : '',
+        p.priorities.includes(m.group) ? 'prioridade' : '',
+        familiar.has(e.id) ? 'já registrado' : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+
+    return [{ exercise: e, group: m.group, base, reason }];
+  });
+}
 export function generate(p: Preferences, history: Workout[], split = splitFor(p)) {
   const error = validate(p);
   if (error || !splits.includes(split)) throw Error(error || 'Divisão indisponível.');
@@ -73,7 +127,7 @@ export function generate(p: Preferences, history: Workout[], split = splitFor(p)
       ),
   );
   const used = new Map<string, number>();
-  const available = catalog.filter((e) => compatible(e, p));
+  const available = candidatesFor(p, familiar);
   const days = p.days.map((v) => weekdays.indexOf(v)).sort((a, b) => a - b);
   const reasons: string[] = [
     split + ' · ' + days.length + ' dia(s) por semana · ' + p.level + ' · ' + p.primary + '.',
@@ -98,80 +152,29 @@ export function generate(p: Preferences, history: Workout[], split = splitFor(p)
     const focus = rotation[i % rotation.length]!;
     const entries: Entry[] = [];
     const seen = new Set<string>();
-    const candidates = available.filter((e) => focus.includes(metadata(e).group));
-    const matches = (e: Exercise, goal: string) => {
-      const m = metadata(e);
-      switch (goal) {
-        case 'Força':
-          return m.category === 'Multiarticular';
-        case 'Hipertrofia':
-          return m.category === 'Isolado';
-        case 'Condicionamento físico':
-          return e.equipment === 'Peso corporal';
-        case 'Resistência muscular':
-          return m.difficulty === 0;
-        case 'Manutenção':
-          return familiar.has(e.id);
-        default:
-          return false;
-      }
-    };
-    const otherGoals = (e: Exercise) =>
-      objectives.filter(
-        (g) =>
-          g !== p.primary &&
-          p.secondary.includes(g) &&
-          metadata(e).goals.includes(g) &&
-          matches(e, g),
-      );
-    const score = (e: Exercise) => {
-      const m = metadata(e);
-      const emphasis = matches(e, p.primary);
-      return (
-        Number(p.priorities.includes(m.group)) * 18 +
-        Number(p.favorites.includes(e.id)) * 12 +
-        Number(p.categories.includes(m.category)) * 6 +
-        Number(emphasis) * 5 +
-        otherGoals(e).length * 2 +
-        Number(familiar.has(e.id)) * 3 -
-        (used.get(e.id) ?? 0) * 9 -
-        Number(seen.has(m.group)) * 40
-      );
-    };
+    const candidates = available.filter((e) => focus.includes(e.group));
     while (
       candidates.length &&
       entries.length < Math.min(focus.length + 1, 4 + levels.indexOf(p.level))
     ) {
       const slot = entries.length;
       const bucket = split === splits[0] && slot < 2 ? (slot === 0 ? upper : lower) : focus;
-      const pool = candidates.filter((e) => bucket.includes(metadata(e).group));
-      const pick = (pool.length ? pool : candidates).sort(
-        (a, b) => score(b) - score(a) || (a.id < b.id ? -1 : 1),
-      )[0]!;
-      const entry = blankEntry(pick);
+      const pool = candidates.filter((e) => bucket.includes(e.group));
+      const score = (item: (typeof candidates)[number]) =>
+        item.base - (used.get(item.exercise.id) ?? 0) * 9 - Number(seen.has(item.group)) * 40;
+      const pick = (pool.length ? pool : candidates).reduce((best, current) => {
+        const delta = score(current) - score(best);
+        return delta > 0 || (delta === 0 && current.exercise.id < best.exercise.id)
+          ? current
+          : best;
+      });
+      const entry = blankEntry(pick.exercise);
       if (minutes([...entries, entry]) > p.minutes) break;
       entries.push(entry);
       candidates.splice(candidates.indexOf(pick), 1);
-      const m = metadata(pick);
-      seen.add(m.group);
-      used.set(pick.id, (used.get(pick.id) ?? 0) + 1);
-      reasons.push(
-        pick.name +
-          ' · ' +
-          [
-            m.group,
-            m.category,
-            m.gear.join(' + '),
-            matches(pick, p.primary) ? 'objetivo principal · ' + p.primary : '',
-            ...otherGoals(pick).map((g) => 'objetivo secundário · ' + g),
-            p.categories.includes(m.category) ? 'categoria preferida' : '',
-            p.favorites.includes(pick.id) ? 'favorito' : '',
-            p.priorities.includes(m.group) ? 'prioridade' : '',
-            familiar.has(pick.id) ? 'já registrado' : '',
-          ]
-            .filter(Boolean)
-            .join(' · '),
-      );
+      seen.add(pick.group);
+      used.set(pick.exercise.id, (used.get(pick.exercise.id) ?? 0) + 1);
+      reasons.push(pick.reason);
     }
     if (!entries.length)
       warnings.push(
@@ -210,7 +213,7 @@ export function analyze(t: Template, p: Preferences) {
     covered.add(m.group);
     if (seen.has(e.id)) notices.push('Repetido · ' + e.name + ' · remova uma ocorrência.');
     seen.add(e.id);
-    if (!compatible(e, p)) {
+    if (!matchesProfile(e, p, m)) {
       const other = catalog.find(
         (x) =>
           metadata(x).group === m.group &&

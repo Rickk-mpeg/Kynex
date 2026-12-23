@@ -1,11 +1,12 @@
 import { formatSets } from '../src/strength/formatSets';
-import { useReducer, useState } from 'react';
+import { changed } from '../src/data/trainingChanges';
+import { useState } from 'react';
 import { Alert, View, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { trainingDatabase, useSession } from '../src/features/session';
 import { Body, Button, Card, Screen, Title, useColors, row } from '../src/ui/kit';
 import { Expand } from '../src/strength/parts';
-import { dayKey, weeklyDates, weekKey, sessionDay } from '../src/journey/dates';
+import { dayKey, weeklyDates, weekKey, sessionDay, weekend } from '../src/journey/dates';
 import { ledger, validActivity } from '../src/journey/rewards';
 import { useJourney } from '../src/journey/useJourney';
 export default function Progress() {
@@ -13,7 +14,6 @@ export default function Progress() {
     data = useJourney(account?.id),
     router = useRouter(),
     c = useColors();
-  const [, refresh] = useReducer((n) => n + 1, 0);
   const [limit, more] = useState(20);
   if (!data || !account) return null;
   const { xp, level, strength, events, now } = data;
@@ -21,9 +21,8 @@ export default function Progress() {
     week = weekKey(today);
   const workout = strength.history.find((w) => sessionDay(w) === today && validActivity(w));
   const done = new Set(strength.history.filter(validActivity).map(sessionDay));
-  const dates = Array.from(
-    new Set([...strength.history.map(sessionDay), ...events.map((e) => e.date)]),
-  )
+  const logged = new Set(strength.history.map(sessionDay));
+  const dates = Array.from(new Set([...logged, ...events.map((e) => e.date)]))
     .filter((d) => d <= today)
     .sort()
     .reverse();
@@ -34,7 +33,7 @@ export default function Progress() {
       const store = ledger(trainingDatabase(), account.id);
       if (weekly) store.reviewWeek();
       else if (workout) store.review(workout.id);
-      refresh();
+      changed(account.id);
     } catch {
       Alert.alert('Não foi possível salvar a revisão.');
     }
@@ -125,11 +124,11 @@ export default function Progress() {
               ? 'Atividade'
               : safe.has(d)
                 ? 'Protegido'
-                : strength.history.some((w) => sessionDay(w) === d)
+                : logged.has(d)
                   ? 'Registro parcial'
                   : d === today
                     ? 'Planejado'
-                    : [0, 6].includes(new Date(d + 'T12:00:00').getDay())
+                    : weekend(d)
                       ? 'Fim de semana'
                       : 'Sem registro'}
           </Body>

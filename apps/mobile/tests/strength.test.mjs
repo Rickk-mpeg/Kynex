@@ -80,7 +80,7 @@ test('sessão única recuperável, histórico imutável, finalização atômica'
   assert.throws(() => store.begin({ ...w, id: 'other' }));
   assert.throws(() => store.finish(w, 200));
   w.entries[0].logs[0] = { load: '2,5', reps: '4', done: true };
-  store.update(w);
+  store.change(w.id, () => w);
   store.deleteTemplate('p');
   assert.deepEqual(repository(db, 'a').read().active, w);
   assert.equal(repository(db, 'b').read().active, undefined);

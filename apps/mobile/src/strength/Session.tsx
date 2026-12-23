@@ -1,7 +1,7 @@
 import { control, deadline, type Control } from './restTimer';
 import { confirmed, formatSets } from './formatSets';
 import { classification } from '../journey/rewards';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback, useSyncExternalStore } from 'react';
 import { AppState, Alert, Text, View, ScrollView } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { Body, Button, Card, Field, Title, row, useColors } from '../ui/kit';
@@ -282,6 +282,33 @@ function LogFields({
     </View>
   );
 }
+// Only the pinned clock repaints continuously. The exercise form needs one update
+// when rest expires, plus a fresh check after the OS resumes the application.
+function useResting(workout: Workout) {
+  const end = deadline(workout);
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      if (end === null) return () => {};
+      let timer: ReturnType<typeof setTimeout>;
+      const schedule = () => {
+        clearTimeout(timer);
+        const delay = end - Date.now();
+        if (delay > 0) timer = setTimeout(schedule, Math.min(delay, 2147483647));
+        notify();
+      };
+      schedule();
+      const sub = AppState.addEventListener('change', (state) => {
+        if (state === 'active') schedule();
+      });
+      return () => {
+        clearTimeout(timer);
+        sub.remove();
+      };
+    },
+    [end],
+  );
+  return useSyncExternalStore(subscribe, () => seconds(workout, Date.now()).rest > 0);
+}
 export function Session({
   workout: w,
   history,
@@ -296,7 +323,6 @@ export function Session({
   discard: () => void;
 }) {
   const c = useColors();
-  const now = useNow();
   const [closing, setClosing] = useState<number | null>(null);
   const [requesting, setRequesting] = useState(false);
   const count = w.entries.flatMap(confirmed).length;
@@ -304,7 +330,7 @@ export function Session({
   const e = w.entries[index];
   const series = e ? nextSeries(e) : -1;
   const paused = w.paused !== null;
-  const resting = seconds(w, now).rest > 0;
+  const resting = useResting(w);
   const done = e ? confirmed(e).length : 0;
   const planned = e ? planCount(e) : null;
   const last = e ? latestLoad(history, e.exercise.id) : undefined;
@@ -428,23 +454,21 @@ export function Session({
           <Body>Confira os registros e finalize quando desejar.</Body>
         </Card>
       )}
-      {w.entries
-        .filter((item) => item.closed)
-        .map((item) => {
-          const i = w.entries.indexOf(item);
-          return (
-            <Expand
-              key={item.exercise.id}
-              name={'✓ ' + item.exercise.name}
-              detail={formatSets(item) + ' · ' + classification(item)}
-            >
-              <Body>
-                {item.loadRecord ? item.loadRecord.value + ' kg' : 'Sem carga geral registrada'}
-              </Body>
-              <LogDetails exercise={item} index={i} update={update} paused={paused} />
-            </Expand>
-          );
-        })}
+      {w.entries.map((item, i) => {
+        if (!item.closed) return null;
+        return (
+          <Expand
+            key={item.exercise.id}
+            name={'✓ ' + item.exercise.name}
+            detail={formatSets(item) + ' · ' + classification(item)}
+          >
+            <Body>
+              {item.loadRecord ? item.loadRecord.value + ' kg' : 'Sem carga geral registrada'}
+            </Body>
+            <LogDetails exercise={item} index={i} update={update} paused={paused} />
+          </Expand>
+        );
+      })}
       {w.entries
         .slice(index + 1)
         .filter((item) => !item.closed)
