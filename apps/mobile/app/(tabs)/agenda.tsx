@@ -1,3 +1,4 @@
+import { validActivity } from '../../src/journey/rewards';
 import { useCallback, useMemo, useReducer, useState } from 'react';
 import { Alert, Image, Pressable, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -5,7 +6,13 @@ import { randomUUID } from 'expo-crypto';
 import { Body, Button, Card, Field, Screen, Title, row, useColors } from '../../src/ui/kit';
 import { trainingDatabase, useSession } from '../../src/features/session';
 import { repository, type Template } from '../../src/strength/model';
-import { journeyRepository, dayKey, weeklyDates, type JourneyEvent } from '../../src/journey/model';
+import {
+  journeyRepository,
+  sessionDay,
+  dayKey,
+  weeklyDates,
+  type JourneyEvent,
+} from '../../src/journey/model';
 
 export default function Agenda() {
   const { account } = useSession();
@@ -25,7 +32,7 @@ function Calendar({ owner }: { owner: string }) {
     const events = repo.events();
     const byDay = new Map<string, typeof history>();
     for (const w of history) {
-      const k = dayKey(w.ended ?? w.started);
+      const k = sessionDay(w);
       const list = byDay.get(k) ?? [];
       list.push(w);
       byDay.set(k, list);
@@ -64,15 +71,15 @@ function Calendar({ owner }: { owner: string }) {
     db.withTransactionSync(() => {
       for (let i = 0; i < (repeat && kind === 'workout' ? 4 : 1); i++) {
         const date = dayKey(new Date(year, month, cursor.getDate() + 7 * i, 12));
-        if (!data.events.some((e) => e.date === date && e.kind === kind && e.title === name))
-          repo.saveEvent({
-            id: randomUUID(),
-            date,
-            kind,
-            title: name,
-            templateId: kind === 'workout' ? plan?.id : undefined,
-            recurring: kind === 'workout' && repeat,
-          });
+
+        repo.saveEvent({
+          id: randomUUID(),
+          date,
+          kind,
+          title: name,
+          templateId: kind === 'workout' ? plan?.id : undefined,
+          recurring: kind === 'workout' && repeat,
+        });
       }
     });
     refresh();
@@ -126,15 +133,17 @@ function Calendar({ owner }: { owner: string }) {
           const key = dayKey(d),
             workouts = data.byDay.get(key) ?? [],
             events = data.events.filter((e) => e.date === key);
-          const icon = workouts.length
+          const icon = workouts.some(validActivity)
             ? '✓'
             : events.some((e) => e.kind === 'protected')
               ? '🛡'
               : events.some((e) => e.kind === 'rest')
                 ? '☾'
-                : events.length
-                  ? '•'
-                  : '';
+                : workouts.length
+                  ? '◐'
+                  : events.length
+                    ? '•'
+                    : '';
           const uri = workouts.map((w) => repo.photo(w.id)).find(Boolean);
           return (
             <Pressable
@@ -162,7 +171,7 @@ function Calendar({ owner }: { owner: string }) {
           );
         })}
       </View>
-      <Body>• Planejado ✓ Concluído ☾ Descanso 🛡 Protegido</Body>
+      <Body>• Planejado ✓ Concluído ◐ Parcial ☾ Descanso 🛡 Protegido</Body>
       <Card>
         <Body strong>
           {cursor.toLocaleDateString('pt-BR', {
@@ -197,7 +206,9 @@ function Calendar({ owner }: { owner: string }) {
           const uri = repo.photo(w.id);
           return (
             <View key={w.id} style={{ gap: 8 }}>
-              <Body strong>✓ {w.name}</Body>
+              <Body strong>
+                {validActivity(w) ? '✓' : 'Registro parcial ·'} {w.name}
+              </Body>
               {w.entries.map((e, i) => (
                 <Body key={i}>
                   {e.exercise.name} ·{' '}

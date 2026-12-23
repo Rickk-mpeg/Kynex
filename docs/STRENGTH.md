@@ -1,4 +1,4 @@
-# KYNEX — Strength (0.2 e correção 0.3.1)
+# KYNEX — Strength (0.2 a 0.3.2)
 
 O [guia para Codespaces e Expo Go](../README.md) permite começar pelo celular. O usuário aprovou o teste básico de interface da 0.1 em um Samsung Galaxy S24 Ultra. Essa validação antecede as mudanças de Strength.
 
@@ -28,3 +28,11 @@ Use dados fictícios no modo de demonstração.
 - Na 0.2 passaram npm ci, npm run lint, npm run typecheck e npm test com 16 casos Node e 4 de interface. A suíte usa SQLite do Node e adaptadores para os módulos nativos. Inclui migração, separação de contas, falha transacional, recuperação, cronômetro, pesquisa, sessão, resumo e gráfico.
 - A repetição local da integração da Foundation com Auth, Mailpit, PostgREST e PostgreSQL embarcado passou, incluindo 8 verificações pgTAP de acesso ao perfil. O npm audit indicou zero vulnerabilidades conhecidas. Persistem avisos de descontinuação em ferramentas e de detecção de módulos pelo Node.
 - Expo install --check, Expo Doctor (20/20) e a exportação Android Hermes passaram. A abertura em Codespaces com a conta Expo do usuário e o teste físico da 0.2 ainda estão pendentes. Conferir especialmente reprodução dos GIFs, teclado, bloqueio da tela e restauração no Android.
+
+## Verificação da 0.3.2 com dados fictícios
+
+1. Configure uma ficha de teste com mínimo 2 e planejado 3. O editor deve recusar mínimo maior que o planejado. Confira também uma ficha sem metas.
+2. Registre uma série e encerre o exercício antecipadamente. A sessão parcial permanece no histórico e no mapa. Sem outro exercício válido, deve aparecer como parcial na Agenda e não contar para a ofensiva ou o XP diário.
+3. Em outra sessão, confira os estados Válido, Concluído e Adicional. Depois do planejado, apenas o botão secundário registra uma série adicional. Desfaça e verifique o retorno ao planejado.
+4. Salve uma carga com vírgula, consulte o histórico e abra a prévia da mesma ficha. Compare a última carga com o maior valor da sessão. Repita com valor menor e sem carga. Nenhum dos casos desconta XP.
+5. Saia e reabra durante o treino. Confira o exercício, as séries concluídas, o descanso e o esforço registrado. Finalize e compare Agenda, Início, Histórico e Progressão. Confira fotos antigas, temas, leitor de tela e uso offline em aparelho Android.

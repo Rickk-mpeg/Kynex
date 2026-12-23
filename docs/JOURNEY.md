@@ -41,3 +41,41 @@ Validação em ambiente Linux com Node 24: 19 testes Node, 4 de navegação/inte
 
 Executado em Node.js 24.24.0: ESLint e TypeScript aprovados; 22 testes Node e 6 testes Jest Android aprovados (28/28). As verificações de alertas simulam APIs nativas, mantendo o banco SQLite e o coordenador de sessão reais no teste. Os módulos expo-audio e expo-notifications correspondem às versões listadas na matriz local do SDK 58. Não equivale a validação física ou APK assinado.
 Exportação Android Hermes executada com sucesso; bundle e áudio local incluídos (dist não versionado).
+
+<a id="032"></a>
+## 0.3.2 — Progressão
+
+Estas regras substituem as descrições anteriores para a versão 0.3.2. A versão permanece em validação Android.
+
+### Registro e integração
+
+- Cada item da ficha aceita mínimo e planejado opcionais. Com os dois preenchidos, mínimo ≤ planejado. Sem mínimo, um registro confirmado valida o exercício. Sem planejado, o usuário encerra livremente.
+- Abaixo do mínimo o exercício fica incompleto. A partir do mínimo é válido. Atingir o planejado conclui o objetivo e ultrapassá-lo marca uma série adicional. O histórico conserva as séries realizadas mesmo num registro parcial.
+- Uma sessão encerrada com ao menos um exercício válido conta para o dia e a ofensiva. A data local de encerramento é preservada. Carga e esforço são opcionais. A comparação usa as últimas referências disponíveis do mesmo exercício, separadas do gráfico de máximas por sessão.
+- O extrato fica em Início → Ver progressão e extrato. É possível consultar regras, níveis, dias protegidos, revisões e lançamentos por data.
+
+### XP local
+
+| Evento | XP | Limite por conta |
+|---|---:|---|
+| Cadastro concluído na nova versão | 100 | Uma vez |
+| Primeiro treino válido | 50 | Uma vez, sem histórico anterior de treino pontuado |
+| Atividade válida ou descanso registrado | 40 | Um dos dois por data local |
+| Revisão confirmada de treino válido do dia | 10 | Uma por dia |
+| Revisão da semana com atividade ou descanso pontuado | 20 | Uma por semana |
+| Semana respeitada | 100 | Uma por semana encerrada, de segunda a domingo |
+
+Os bônus reconhecem a rotina. Carga maior ou menor, esforço e volume extra não mudam o saldo. Escudos isolados protegem a sequência e não geram XP. Para a semana respeitada, os eventos devem ter sido criados até o próprio dia. Cada treino planejado em dia útil deve ter uma sessão válida correspondente, descanso ou escudo. Se uma ficha foi especificada, a sessão deve corresponder a ela. É necessário ao menos um descanso registrado ou treino previsto efetivado em dia sem proteção. A reconciliação em Início ou Progressão considera descansos planejados que já chegaram e registra o fechamento da semana mesmo quando não houve bônus. Eventos antigos sem data de criação permanecem na agenda, sem crédito retroativo.
+
+### Mapa muscular
+
+As 16 regiões usam os vínculos dos 29 exercícios oficiais e as regiões informadas em exercícios personalizados. O desenho masculino, feminino ou neutro é uma preferência local no cadastro e perfil. Não altera pontuação nem estimativas. A visualização por nome também permite selecionar regiões.
+
+Vermelho indica registro hoje. Amarelo corresponde a uma janela visual em andamento. Verde indica janela transcorrida. Cinza significa ausência de registro reconhecido. A base da janela é 36 horas para o grupo principal e 24 para secundários. A indicação leve reduz 6 horas e intensa soma 12. Séries após a primeira somam 2 horas cada até 6. Registros sobrepostos nas últimas 72 horas somam 4 horas por ocorrência adicional até 12. A janela mais longa prevalece. São parâmetros de visualização sem validação fisiológica. Não determinam aptidão para treinar.
+
+### Dados, riscos e verificação
+
+- A migração transacional SQLite v4 acrescenta device_preferences.body, exercise_muscles e xp_transactions. O histórico recebe localDate pelo fuso do aparelho na migração. Os lançamentos antigos são preservados pela regra v1, sem conceder novos bônus retroativos. A regra v2 usa chave única por proprietário e evento. O encerramento e a pontuação são atômicos. Os fechamentos semanais ficam em journey_records como setting.
+- Os dados permanecem locais. As restrições evitam duplicação por toque ou reabertura, sem garantir proteção contra alteração externa do relógio ou do SQLite. Não abrir a base atualizada com uma versão antiga. Reiniciar a demonstração apaga os dados locais dessa demonstração.
+- Node 24.24.0, ESLint, TypeScript, 36 testes Node e 6 Jest aprovados. A suíte inclui migração simulada de v3, preservação de histórico, fotos e sessão ativa, reversão em falha, duplicatas, revisão, semana, calendário, mapa, preferências e navegação. Exportação Android Hermes concluída.
+- A validação física no Android, TalkBack, alertas em segundo plano e a instalação de APK continuam pendentes. Ver [roteiro de teste](STRENGTH.md). Manter a revisão em rascunho até validar. A 0.4 segue fora do escopo.

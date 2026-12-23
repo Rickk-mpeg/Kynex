@@ -1,3 +1,4 @@
+import { BodyPicker } from '../src/journey/BodyPicker';
 import { demo } from '../src/features/demo';
 import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -24,6 +25,7 @@ export default function Profile() {
         <Body>Português (Brasil) · {account?.profile?.timezone}</Body>
       </Card>
       <ThemePicker />
+      <BodyPicker />
       <Body>
         {demo
           ? 'Seus treinos ficam neste aparelho. Reiniciar apaga todos os dados da demonstração.'

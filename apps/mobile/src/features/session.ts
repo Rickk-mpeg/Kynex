@@ -5,7 +5,7 @@ import { AppState, Linking } from 'react-native';
 import * as Network from 'expo-network';
 import * as SecureStore from 'expo-secure-store';
 import { openDatabaseSync } from 'expo-sqlite';
-import { localStore, migrate, type Account, type Theme } from '../data/local';
+import { localStore, migrate, type Account, type Theme, type BodyStyle } from '../data/local';
 import { callback, matchesSession, networkAvailable, parseCallback } from '../data/protocol';
 import { configured, ownerKey, recoveryKey, remote, sessionKey } from '../data/remote';
 
@@ -256,7 +256,7 @@ export function finishProfile(name: string) {
     if (!state.account || state.recovery || state.account.profile) return;
     const { id, theme } = state.account;
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-    store.save({ id, display_name: name.trim(), timezone }, !demo, theme);
+    store.save({ id, display_name: name.trim(), timezone }, !demo, theme, true);
     patch({ account: store.read(id) });
     await sync();
   });
@@ -285,4 +285,15 @@ export function logout() {
       await SecureStore.deleteItemAsync(recoveryKey);
     }
   });
+}
+
+export function chooseBody(body: BodyStyle) {
+  const { account } = state;
+  if (!account) return;
+  try {
+    store.body(account.id, body);
+    patch({ account: { ...account, body } });
+  } catch {
+    patch({ error: 'Não foi possível salvar a representação.' });
+  }
 }

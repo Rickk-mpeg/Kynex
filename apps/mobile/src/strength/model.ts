@@ -1,9 +1,13 @@
+import { dayKey, sessionDay } from '../journey/dates.ts';
+import { ledger } from '../journey/rewards.ts';
+import { musclesFor, type Muscles } from '../journey/muscles.ts';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 export type Exercise = {
   id: string;
   name: string;
   muscle: string;
+  muscles?: Muscles;
   equipment: string;
   instructions: string;
 };
@@ -21,6 +25,7 @@ export type Entry = {
   protocol: string;
   rest: string;
   sets: string;
+  minimum?: string;
   plannedReps?: string;
 };
 export type Template = {
@@ -34,6 +39,7 @@ export type SetLog = { load: string; reps: string; done: boolean; completedAt?: 
 export type ExerciseLog = Entry & {
   logs: SetLog[];
   closed?: boolean;
+  effort?: 'Leve' | 'Moderado' | 'Intenso';
   loadRecord?: { value: string; at: number };
 };
 export type RestAlert = { id: string; mode: 'direct' | 'system'; status: 'pending' | 'claimed' };
@@ -44,6 +50,7 @@ export type Workout = {
   templateId?: string;
   revision?: number;
   started: number;
+  localDate?: string;
   paused: number | null;
   pausedMs: number;
   ended: number | null;
@@ -67,6 +74,7 @@ export function start(id: string, plan: Template, now: number): Workout {
     restUntil: null,
     entries: plan.entries.map((e) => ({
       ...e,
+      exercise: { ...e.exercise, muscles: musclesFor(e.exercise) },
       logs: Array.from({ length: Number(e.sets) || 1 }, blankSet),
     })),
   };
@@ -74,6 +82,14 @@ export function start(id: string, plan: Template, now: number): Workout {
 export const validLoad = (load: string) => !load || /^\d{1,5}([,.]\d{1,3})?$/.test(load);
 export const validReps = (reps: string) => !reps || (/^\d{1,5}$/.test(reps) && Number(reps) > 0);
 export const validSet = (log: SetLog) => validLoad(log.load) && validReps(log.reps);
+export function validTargets(e: Entry) {
+  const valid = (x?: string) => !x || (/^\d{1,2}$/.test(x) && Number(x) > 0);
+  return (
+    valid(e.minimum) &&
+    valid(e.sets) &&
+    (!e.minimum || !e.sets || Number(e.minimum) <= Number(e.sets))
+  );
+}
 export const planCount = (entry: Entry) => Number(entry.sets) || null;
 export const currentExercise = (w: Workout) => w.entries.findIndex((e) => !e.closed);
 export const nextSeries = (e: ExerciseLog) => {
@@ -106,6 +122,7 @@ export function completeNext(
   series: number,
   now: number,
   id: string,
+  extra = false,
 ): Workout {
   const e = w.entries[exercise];
   if (
@@ -114,7 +131,7 @@ export function completeNext(
     w.paused !== null ||
     currentExercise(w) !== exercise ||
     series < 0 ||
-    nextSeries(e) !== series ||
+    (extra ? nextSeries(e) !== -1 || series !== e.logs.length : nextSeries(e) !== series) ||
     seconds(w, now).rest > 0 ||
     (w.lastCompletion && now - w.lastCompletion.at < 350)
   )
@@ -145,9 +162,12 @@ export function undoLast(w: Workout, id: string): Workout {
       i === last.exercise
         ? {
             ...item,
-            logs: item.logs.map((l, j) =>
-              j === last.series ? { ...l, done: false, completedAt: undefined } : l,
-            ),
+            logs:
+              planCount(item) !== null && last.series >= Number(item.sets)
+                ? item.logs.slice(0, last.series)
+                : item.logs.map((l, j) =>
+                    j === last.series ? { ...l, done: false, completedAt: undefined } : l,
+                  ),
           }
         : item,
     ),
@@ -161,8 +181,7 @@ export function closeExercise(w: Workout, index: number, load: string, now: numb
     w.ended !== null ||
     currentExercise(w) !== index ||
     !validLoad(load) ||
-    !e.logs.some((l) => l.done) ||
-    (planCount(e) !== null && nextSeries(e) >= 0)
+    !e.logs.some((l) => l.done)
   )
     return w;
   return {
@@ -210,6 +229,18 @@ export function claimAlert(w: Workout, id: string): Workout {
     return w;
   return { ...w, restAlert: { ...w.restAlert, status: 'claimed' } };
 }
+export function setEffort(w: Workout, index: number, effort: ExerciseLog['effort']): Workout {
+  if (w.paused !== null || w.ended !== null || !w.entries[index]?.logs.some((l) => l.done))
+    return w;
+  return { ...w, entries: w.entries.map((e, i) => (i === index ? { ...e, effort } : e)) };
+}
+export function difference(current: string, previous?: string) {
+  if (!current || !previous || !validLoad(current) || !validLoad(previous)) return null;
+  const delta = Math.round((parseLoad(current) - parseLoad(previous)) * 1000) / 1000;
+  return delta === 0
+    ? 'Mesma carga'
+    : (delta > 0 ? '+' : '') + String(delta).replace('.', ',') + ' kg';
+}
 const parseLoad = (load: string) => Number(load.replace(',', '.'));
 export function latestLoad(history: Workout[], id: string) {
   const records = history.flatMap((w) =>
@@ -237,7 +268,10 @@ export function progress(history: Workout[], id: string) {
     return logs.length
       ? [
           {
-            date: w.started,
+            date: w.ended ?? w.started,
+            day: sessionDay(w),
+            sessionId: w.id,
+            reference: latestLoad([w], id),
             load: loads.length ? Math.max(...loads) : null,
             reps: reps.length === logs.length ? reps.reduce((n, l) => n + Number(l.reps), 0) : null,
             logs,
@@ -297,9 +331,26 @@ export function repository(db: SQLiteDatabase, owner: string) {
       active: active(),
       history: list<Workout>('history'),
     }),
-    save: (t: Template) => insert('template', { ...t, revision: t.revision + 1 }, t.revision + 1),
+    save(t: Template) {
+      if (!t.entries.every(validTargets)) throw new Error('Metas inválidas');
+      insert('template', { ...t, revision: t.revision + 1 }, t.revision + 1);
+    },
     deleteTemplate: (id: string) => remove('template', id),
-    add: (e: Exercise) => insert('exercise', e),
+    add(e: Exercise) {
+      db.withTransactionSync(() => {
+        const m = musclesFor(e);
+        insert('exercise', e);
+        if (m)
+          for (const r of [m.primary, ...m.secondary])
+            db.runSync(
+              'INSERT INTO exercise_muscles VALUES(?,?,?,?)',
+              owner,
+              e.id,
+              r,
+              r === m.primary ? 'primary' : 'secondary',
+            );
+      });
+    },
     begin: (w: Workout) => insert('active', w),
     update: write,
     change(id: string, action: WorkoutAction) {
@@ -334,11 +385,13 @@ export function repository(db: SQLiteDatabase, owner: string) {
         result = {
           ...clearRest(resumed),
           ended: now,
+          localDate: dayKey(now),
           entries: current.entries.map((e) => ({ ...e, logs: e.logs.filter((l) => l.done) })),
         };
         if (!result.entries.some((e) => e.logs.length)) throw new Error('Nenhuma série concluída');
         if (!remove('active', w.id)) throw new Error('Treino já encerrado');
         insert('history', result);
+        ledger(db, owner).finish(result);
       });
       return result!;
     },

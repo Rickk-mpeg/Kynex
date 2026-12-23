@@ -168,7 +168,7 @@ export function Screen({
       >
         {demo && (
           <Text style={{ color: c.accent, fontWeight: '600' }}>
-            Demonstração local · KYNEX 0.3.1
+            Demonstração local · KYNEX 0.3.2
           </Text>
         )}
         {!online && (

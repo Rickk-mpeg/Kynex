@@ -43,6 +43,7 @@ export default function Layout() {
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="perfil" />
+          <Stack.Screen name="progressao" />
         </Stack.Protected>
       </Stack>
     </>

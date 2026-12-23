@@ -1,6 +1,6 @@
 # KYNEX — Your way to be healthy
 
-A versão 0.3.1 aprimora a execução de musculação e preserva a agenda, fotos e progresso local da Journey 0.3. A Foundation 0.1 continua disponível com conta, temas e modo de demonstração.
+A [versão 0.3.2](docs/JOURNEY.md#032) integra séries, histórico de cargas, agenda, mapa muscular e extrato de XP. Em Início, abra **Ver progressão e extrato**. Em Meu perfil, escolha o desenho do mapa. A Foundation 0.1 continua disponível com conta, temas e modo de demonstração.
 
 ## Testar no Android usando apenas o celular
 

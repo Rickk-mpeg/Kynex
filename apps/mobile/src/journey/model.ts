@@ -1,19 +1,26 @@
-import type { SQLiteDatabase } from "expo-sqlite";
-import type { Workout } from "../strength/model";
+import { dayKey, sessionDay } from './dates.ts';
+import { ledger, validActivity } from './rewards.ts';
+import type { SQLiteDatabase } from 'expo-sqlite';
+import type { Workout } from '../strength/model';
+export { dayKey, weeklyDates, sessionDay } from './dates.ts';
 
 export type JourneyEvent = {
   id: string;
   date: string;
   title: string;
-  kind: "workout" | "rest" | "protected";
+  kind: 'workout' | 'rest' | 'protected';
   templateId?: string;
   recurring?: boolean;
+  createdDay?: string;
 };
 export type XpEntry = {
   id: string;
   at: number;
   amount: number;
   reason: string;
+  day?: string;
+  source?: string | null;
+  version?: number;
 };
 export const levelFor = (xp: number) => {
   let level = 1,
@@ -30,38 +37,30 @@ export const levelFor = (xp: number) => {
     need,
     title:
       level >= 50
-        ? "Lendário"
+        ? 'Lendário'
         : level >= 35
-          ? "Veterano"
+          ? 'Veterano'
           : level >= 20
-            ? "Evolução"
+            ? 'Evolução'
             : level >= 10
-              ? "Dedicado"
+              ? 'Dedicado'
               : level >= 5
-                ? "Explorador"
-                : "Iniciante",
+                ? 'Explorador'
+                : 'Iniciante',
   };
-};
-export const dayKey = (time: number | Date) => {
-  const d = time instanceof Date ? time : new Date(time);
-  return [
-    d.getFullYear(),
-    String(d.getMonth() + 1).padStart(2, "0"),
-    String(d.getDate()).padStart(2, "0"),
-  ].join("-");
 };
 export function journeyRepository(db: SQLiteDatabase, owner: string) {
   const list = <T>(kind: string) =>
     db
       .getAllSync<{ payload: string }>(
-        "SELECT payload FROM journey_records WHERE owner=? AND kind=? ORDER BY rowid DESC",
+        'SELECT payload FROM journey_records WHERE owner=? AND kind=? ORDER BY rowid DESC',
         owner,
         kind,
       )
       .map((r) => JSON.parse(r.payload) as T);
   const put = (kind: string, id: string, value: unknown) =>
     db.runSync(
-      "INSERT OR REPLACE INTO journey_records(owner,kind,id,payload) VALUES(?,?,?,?)",
+      'INSERT OR REPLACE INTO journey_records(owner,kind,id,payload) VALUES(?,?,?,?)',
       owner,
       kind,
       id,
@@ -72,72 +71,75 @@ export function journeyRepository(db: SQLiteDatabase, owner: string) {
       db.getFirstSync<{ payload: string }>(
         "SELECT payload FROM journey_records WHERE owner=? AND kind='setting' AND id=?",
         owner,
-        "photo:" + id,
+        'photo:' + id,
       )?.payload,
     setPhoto: (id: string, uri: string | null) =>
       uri
         ? db.runSync(
-            "INSERT OR REPLACE INTO journey_records VALUES(?,?,?,?)",
+            'INSERT OR REPLACE INTO journey_records VALUES(?,?,?,?)',
             owner,
-            "setting",
-            "photo:" + id,
+            'setting',
+            'photo:' + id,
             uri,
           )
         : db.runSync(
-            "DELETE FROM journey_records WHERE owner=? AND kind=? AND id=?",
+            'DELETE FROM journey_records WHERE owner=? AND kind=? AND id=?',
             owner,
-            "setting",
-            "photo:" + id,
+            'setting',
+            'photo:' + id,
           ),
-    events: () => list<JourneyEvent>("event"),
-    xp: () => list<XpEntry>("xp"),
-    saveEvent: (event: JourneyEvent) => put("event", event.id, event),
+    events: () => list<JourneyEvent>('event'),
+    xp: ledger(db, owner).entries,
+    saveEvent(event: JourneyEvent, now = Date.now()) {
+      const createdDay = dayKey(now);
+      const duplicate = list<JourneyEvent>('event').some(
+        (e) =>
+          e.date === event.date &&
+          e.kind === event.kind &&
+          e.title === event.title &&
+          e.templateId === event.templateId,
+      );
+      if (duplicate) return;
+      put('event', event.id, { ...event, createdDay });
+      ledger(db, owner).rest(event, now);
+    },
     deleteEvent: (id: string) =>
       db.runSync(
-        "DELETE FROM journey_records WHERE owner=? AND kind=? AND id=?",
+        'DELETE FROM journey_records WHERE owner=? AND kind=? AND id=?',
         owner,
-        "event",
+        'event',
         id,
       ),
-    addXp(entry: XpEntry) {
-      put("xp", entry.id, entry);
-    },
   };
 }
 export function derivedXp(history: Workout[], stored: XpEntry[]) {
-  const entries = new Map(
-    stored.filter((e) => !e.id.startsWith("workout:")).map((e) => [e.id, e]),
-  );
+  const entries = new Map(stored.filter((e) => !e.id.startsWith('workout:')).map((e) => [e.id, e]));
   const seen = new Set<string>();
   for (const w of history) {
-    if (w.ended === null || seen.has(w.id)) continue;
+    if (w.ended === null || w.localDate || seen.has(w.id)) continue;
     seen.add(w.id);
-    const id = "workout:" + dayKey(w.ended);
+    const id = 'workout:' + dayKey(w.ended);
     if (!entries.has(id))
       entries.set(id, {
         id,
         at: w.ended,
         amount: 40,
-        reason: "Dia com treino",
+        reason: 'Dia com treino',
       });
   }
   const sorted = [...entries.values()].sort((a, b) => b.at - a.at);
   return { total: sorted.reduce((n, e) => n + e.amount, 0), entries: sorted };
 }
-export function streak(
-  history: Workout[],
-  events: JourneyEvent[],
-  now = new Date(),
-) {
+export function streak(history: Workout[], events: JourneyEvent[], now = new Date()) {
   const today = dayKey(now);
   const done = new Set(
     history.flatMap((w) =>
-      w.ended !== null && w.ended <= +now ? [dayKey(w.ended)] : [],
+      w.ended !== null && w.ended <= +now && (!w.entries || validActivity(w))
+        ? [sessionDay(w)]
+        : [],
     ),
   );
-  const safe = new Set(
-    events.filter((e) => e.kind !== "workout").map((e) => e.date),
-  );
+  const safe = new Set(events.filter((e) => e.kind !== 'workout').map((e) => e.date));
   const missed = events
     .map((e) => e.date)
     .filter(
@@ -145,21 +147,9 @@ export function streak(
         d < today &&
         !safe.has(d) &&
         !done.has(d) &&
-        ![0, 6].includes(new Date(d + "T12:00:00").getDay()),
+        ![0, 6].includes(new Date(d + 'T12:00:00').getDay()),
     )
     .sort()
     .pop();
   return [...done].filter((d) => !missed || d > missed).length;
-}
-export function weeklyDates(date: Date) {
-  return Array.from(
-    { length: 7 },
-    (_, i) =>
-      new Date(
-        date.getFullYear(),
-        date.getMonth(),
-        date.getDate() - ((date.getDay() + 6) % 7) + i,
-        12,
-      ),
-  );
 }

@@ -19,6 +19,7 @@ test('demonstração isolada persiste perfil e tema até reiniciar', async () =>
   expect(await screen.findByLabelText('Nome de exibição')).toHaveDisplayValue('Alex');
   expect(openDatabaseSync).toHaveBeenCalledWith('kynex-demo.db');
   await fireEvent.changeText(screen.getByLabelText('Nome de exibição'), 'Sol');
+  await fireEvent.press(screen.getByText('Feminina'));
   await fireEvent.press(screen.getByText('Escuro'));
   await fireEvent.press(screen.getByText('Iniciar demonstração'));
   expect(await screen.findByText(/Sol!/)).toBeVisible();
@@ -29,6 +30,9 @@ test('demonstração isolada persiste perfil e tema até reiniciar', async () =>
   await fireEvent.press(screen.getByLabelText('Meu perfil'));
   expect(await screen.findByText('Sol')).toBeVisible();
   expect(screen.getByRole('radio', { name: 'Escuro' })).toBeChecked();
+  expect(screen.getByRole('button', { name: 'Feminina', selected: true })).toBeVisible();
+  await fireEvent.press(screen.getByText('Masculina'));
+  expect(screen.getByRole('button', { name: 'Masculina', selected: true })).toBeVisible();
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await fireEvent.press(screen.getByText('Reiniciar demonstração'));
   await act(async () => {
@@ -52,8 +56,9 @@ test('cria ficha pela pesquisa, registra uma série, pausa e fecha no histórico
   await press('Adicionar à ficha');
   await press('Pirâmide');
   await fireEvent.changeText(screen.getByLabelText('Descanso em segundos (opcional)'), '30');
-  await fireEvent.changeText(screen.getByLabelText('Séries (opcional)'), '2');
+  await fireEvent.changeText(screen.getByLabelText('Séries planejadas (opcional)'), '2');
   await fireEvent.changeText(screen.getByLabelText('Repetições planejadas (opcional)'), '10–12');
+  await fireEvent.changeText(screen.getByLabelText('Séries mínimas (opcional)'), '1');
   await press('Salvar ficha');
   await press('Minha ficha');
   await press('Visualizar treino');
@@ -72,6 +77,7 @@ test('cria ficha pela pesquisa, registra uma série, pausa e fecha no histórico
   await press('Próxima série');
   clock.mockRestore();
   await fireEvent.changeText(screen.getByLabelText('Carga utilizada (kg, opcional)'), '12,5');
+  await press('Moderado');
   await press('Salvar carga e continuar');
   expect(repo.active().entries[0].loadRecord.value).toBe('12,5');
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
@@ -90,5 +96,12 @@ test('cria ficha pela pesquisa, registra uma série, pausa e fecha no histórico
   await press('Planejar treino');
   expect(await screen.findByText('Treino · Remover')).toBeVisible();
   await fireEvent.press(screen.getByLabelText('Início'));
-  expect(await screen.findByText(/1 treinos concluídos · 40 XP/)).toBeVisible();
+  expect(await screen.findByText(/1 treino concluído · 190 XP/)).toBeVisible();
+  await fireEvent.press(screen.getByLabelText('Abrir progressão'));
+  await press('Revisão do treino');
+  await press('Concluir revisão do treino');
+  expect(await screen.findByText('200 XP')).toBeVisible();
+  await press('Revisão semanal');
+  await press('Concluir revisão semanal');
+  expect(await screen.findByText('220 XP')).toBeVisible();
 }, 60000);
