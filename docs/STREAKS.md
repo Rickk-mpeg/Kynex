@@ -30,3 +30,7 @@ Progress is rounded to the nearest integer and clamped to 0–100. With no goal 
 ## Freezes
 
 The local balance starts at two, with a cap of three. A newly rewarded weekly review restores one if below the cap. There is no purchase or remote service. In Agenda, confirm a single eligible past weekday without activity or protection. A unique debit and an immutable Protegido event are committed together. The transaction prevents replay and rejects future dates, weekends, invalid dates, rest, existing protection and empty balances. Existing manual holiday or pause shields remain separate. Protection gives neither XP nor an active day.
+
+## Calendar refresh and completion
+
+Agenda renders its events, confirmed history and daily flame from one Journey snapshot. The selected day follows local midnight until a different date is selected. Browsed dates remain civil dates when the timezone changes. A newly recorded past protection can reconnect a goal. Reconcile that goal and its milestones in the same save operation without inserting activity or spending a freeze. A rounded percentage stays at most 99 while a day remains.

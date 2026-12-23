@@ -170,3 +170,65 @@ test('failed native scheduling returns ownership to the foreground before expiry
   expect(vibration).toHaveBeenCalledTimes(1);
   await h.unmount();
 });
+
+test('stalled permission query cannot suppress the foreground deadline or replay it', async () => {
+  jest.useFakeTimers();
+  AppState.currentState = 'active';
+  const vibration = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {});
+  let resolve;
+  Notifications.getPermissionsAsync.mockImplementationOnce(
+    () =>
+      new Promise((r) => {
+        resolve = r;
+      }),
+  );
+  const repo = setup(true);
+  const h = await renderHook(() => useRestAlerts('a'));
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(2200);
+  });
+  expect(repo.active().timer.status).toBe('completed');
+  expect(vibration).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    resolve({ granted: true });
+    require('../src/data/trainingChanges').changed('a');
+    await jest.advanceTimersByTimeAsync(3000);
+  });
+  expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
+  expect(vibration).toHaveBeenCalledTimes(1);
+  await h.unmount();
+});
+
+test('pausing the workout during permission lookup cancels both alert paths', async () => {
+  jest.useFakeTimers();
+  AppState.currentState = 'active';
+  const vibration = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {});
+  Notifications.getPermissionsAsync.mockImplementationOnce(() => new Promise(() => {}));
+  const repo = setup(true);
+  const h = await renderHook(() => useRestAlerts('a'));
+  repo.change('w', (w) => pause(w, Date.now()));
+  await act(async () => {
+    require('../src/data/trainingChanges').changed('a');
+    await jest.advanceTimersByTimeAsync(3000);
+  });
+  expect(repo.active().timer.status).toBe('idle');
+  expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
+  expect(vibration).not.toHaveBeenCalled();
+  await h.unmount();
+});
+
+test('timestamp state overrides a stale legacy deadline for both UI and alert delivery', async () => {
+  jest.useFakeTimers();
+  AppState.currentState = 'active';
+  const vibration = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {});
+  const repo = setup();
+  repo.change('w', (w) => ({ ...w, restUntil: null }));
+  const h = await renderHook(() => useRestAlerts('a'));
+  expect(require('../src/strength/model').seconds(repo.active(), Date.now()).rest).toBe(2);
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(2400);
+  });
+  expect(repo.active().timer.status).toBe('completed');
+  expect(vibration).toHaveBeenCalledTimes(1);
+  await h.unmount();
+});

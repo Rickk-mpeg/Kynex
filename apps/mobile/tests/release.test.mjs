@@ -1,10 +1,11 @@
+import { collectPhotos } from '../src/photos/cleanup.ts';
 import { layout } from '../src/ui/layout.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import database from './database.cjs';
 import { localStore, migrate } from '../src/data/local.ts';
 import { ownerTables } from '../src/data/migrationV5.ts';
-import { formatSets } from '../src/strength/formatSets.ts';
+import { formatSets, totalReps } from '../src/strength/formatSets.ts';
 import {
   repository,
   start,
@@ -300,4 +301,98 @@ test('duplicate freezes and future protections never spend the same inventory tw
   j.deleteEvent('freeze:' + dayKey(time(7)));
   assert.equal(s.protect(dayKey(time(7)), now), false);
   assert.equal(s.read(now).freezes, 1);
+});
+
+test('history totals reject malformed reps and ignore unchecked sets', () => {
+  assert.equal(totalReps([{ logs: [log('12'), log('9', '', false), null, log('3')] }]), 15);
+  assert.equal(totalReps([{ logs: [log('Infinity'), log('12')] }]), null);
+  assert.equal(totalReps([{ logs: [] }]), null);
+  assert.equal(totalReps([{ logs: [log('12'), log('')] }]), null);
+  assert.equal(goalProgress(999, 1000).percent, 99);
+  assert.equal(goalProgress(1000, 1000).percent, 100);
+});
+
+test('manual protection closes a goal without duplicate XP or another activity', () => {
+  const { s, j } = setup();
+  s.register(workout(1));
+  s.select(7, time(1));
+  for (const i of [2, 3, 4, 6, 8, 9]) s.register(workout(i));
+  assert.equal(s.read(time(9)).count, 2);
+  j.saveEvent({ id: 'holiday', date: dayKey(time(7)), title: 'Pausa', kind: 'protected' }, time(9));
+  const day = s.read(time(9));
+  assert.equal(day.total, 7);
+  assert.equal(day.count, 7);
+  assert.deepEqual(day.options, [14, 30, 60]);
+  assert.equal(day.freezes, 2);
+  assert.deepEqual(j.xp(), []);
+});
+
+test('removing event, template and draft releases only the last private photo link', async () => {
+  const { db, j, repo } = setup();
+  const a = photos(db, 'a');
+  const id = '11223344-abcd-4abc-8abc-112233445566';
+  const path = 'file:///private/kynex-photos/a/' + id + '.jpg';
+  repo.save({ ...template, revision: 0 });
+  a.replace('p', { id, path });
+  j.saveEvent({ id: 'event', templateId: 'p', kind: 'workout', title: 'A', date: '2026-12-01' });
+  repo.begin({ ...start('session', template, time(1)), eventId: 'event' });
+  const erased = [];
+  const collect = () => collectPhotos(db, 'a', 'file:///private/', async (uri) => erased.push(uri));
+  j.deleteEvent('event');
+  assert.equal(a.uri('event'), undefined);
+  repo.deleteTemplate('p');
+  await collect();
+  assert.deepEqual(erased, []);
+  assert.equal(a.uri('session'), path);
+  repo.discard('session');
+  assert.equal(a.uri('session'), undefined);
+  await collectPhotos(db, 'b', 'file:///private/', async () => assert.fail());
+  await collect();
+  await collect();
+  assert.deepEqual(erased, [path]);
+});
+
+test('photo cleanup respects rollback, owner paths, legacy photos and shared assets', async () => {
+  const { db, j } = setup();
+  j.saveEvent({ id: 'e', kind: 'workout', date: '2026-12-02', title: 'B' });
+  j.setPhoto('e', 'data:image/jpeg;base64,old');
+  db.execSync(
+    "CREATE TRIGGER fail_photo BEFORE DELETE ON journey_records WHEN OLD.kind='setting' BEGIN SELECT RAISE(ABORT,'busy'); END",
+  );
+  assert.throws(() => j.deleteEvent('e'));
+  assert.equal(j.events().length, 1);
+  assert.ok(j.photo('e'));
+  db.execSync('DROP TRIGGER fail_photo');
+  j.deleteEvent('e');
+  assert.equal(j.photo('e'), undefined);
+  const id = 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa';
+  const path = 'file:///private/kynex-photos/b/' + id + '.jpg';
+  db.runSync('INSERT INTO photo_assets VALUES(?,?,?)', 'a', id, path);
+  const erased = [];
+  await collectPhotos(db, 'a', 'file:///private/', async (uri) => erased.push(uri));
+  assert.deepEqual(erased, []);
+  assert.equal(db.getFirstSync('SELECT path FROM photo_assets').path, path);
+});
+
+test('interrupted photo reservation is recoverable while live writes are protected', async () => {
+  const { db } = setup();
+  const repo = photos(db, 'a');
+  const id = 'abcdef00-aaaa-4aaa-aaaa-aaaaaaaaaaaa';
+  const path = 'file:///private/kynex-photos/a/' + id + '.jpg';
+  const removed = [];
+  const erase = async (uri) => removed.push(uri);
+  repo.reserve({ id, path });
+  await collectPhotos(db, 'a', 'file:///private/', erase, new Set([path]));
+  assert.deepEqual(removed, []);
+  repo.replace('event', { id, path }, true);
+  await collectPhotos(db, 'a', 'file:///private/', erase);
+  assert.equal(repo.uri('event'), path);
+  repo.replace('event');
+  await collectPhotos(db, 'a', 'file:///private/', erase);
+  assert.deepEqual(removed, [path]);
+  assert.throws(() => repo.replace('event', { id, path }, true));
+  repo.reserve({ id, path });
+  migrate(db);
+  await collectPhotos(db, 'a', 'file:///private/', erase);
+  assert.deepEqual(removed, [path, path]);
 });

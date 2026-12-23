@@ -1,3 +1,4 @@
+import { deadline as restDeadline } from './restTimer';
 import { subscribeTraining, changed } from '../data/trainingChanges';
 import { useEffect } from 'react';
 import { AppState, Vibration } from 'react-native';
@@ -60,6 +61,24 @@ async function playSound(stillCurrent: () => boolean) {
   await player.seekTo(0);
   if (stillCurrent()) player.play();
 }
+// A stalled permission or queue read must not occupy the observer past the deadline.
+// Dispatch itself is never raced against a fallback. Android could still deliver it.
+async function inspectBefore<T>(deadline: number, read: Promise<T>): Promise<T> {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      read,
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(
+          () => reject(Error('Alert check timed out')),
+          Math.max(0, Math.min(3000, deadline - Date.now())),
+        );
+      }),
+    ]);
+  } finally {
+    if (timeout) clearTimeout(timeout);
+  }
+}
 async function notifyDirect(id: string, stillCurrent: () => boolean) {
   activeDirectId = id;
   await signalRest(
@@ -115,6 +134,7 @@ export function useRestAlerts(owner: string | undefined) {
       try {
         const w = repo.active();
         const id = w?.restAlert?.id;
+        const deadline = w && restDeadline(w);
         if (previous && previous !== id) cancelRestNotification(previous);
         previous = id;
         if (
@@ -122,12 +142,12 @@ export function useRestAlerts(owner: string | undefined) {
           !w ||
           w.paused !== null ||
           w.ended !== null ||
-          !w.restUntil ||
+          !deadline ||
           !w.restAlert ||
           !id
         )
           return;
-        const due = Date.now() >= w.restUntil;
+        const due = Date.now() >= deadline;
         if (due && w.timer?.status === 'running') {
           repo.change(w.id, (current) =>
             current.restAlert?.id === id && current.timer
@@ -136,8 +156,7 @@ export function useRestAlerts(owner: string | undefined) {
           );
           changed(owner!);
         }
-        if (!due)
-          wake = setTimeout(() => void tick(), Math.min(w.restUntil - Date.now(), 2147483647));
+        if (!due) wake = setTimeout(() => void tick(), Math.min(deadline - Date.now(), 2147483647));
         // Recheck claimed native requests once after a restart or return from settings.
         if (
           w.restAlert.status === 'claimed' &&
@@ -145,13 +164,16 @@ export function useRestAlerts(owner: string | undefined) {
         )
           return;
         if (!due && w.restAlert.mode === 'system') {
-          const deadline = w.restUntil;
+          let dispatched = w.restAlert.status === 'claimed';
           // Native identifiers are stable across process restarts. Reconcile before retry.
           try {
-            const permission = await Notifications.getPermissionsAsync();
+            const permission = await inspectBefore(deadline, Notifications.getPermissionsAsync());
             if (!permission.granted || disposed || repo.active()?.restAlert?.id !== id)
               throw new Error('Indisponível');
-            const existing = await Notifications.getAllScheduledNotificationsAsync();
+            const existing = await inspectBefore(
+              deadline,
+              Notifications.getAllScheduledNotificationsAsync(),
+            );
             if (disposed || repo.active()?.restAlert?.id !== id) return;
             if (Date.now() >= deadline) {
               retry = true;
@@ -160,7 +182,8 @@ export function useRestAlerts(owner: string | undefined) {
             // Persist ownership before dispatch. On restart a missing request can be repaired
             // only before its deadline. A dismissed notification must never replay through JS.
             if (w.restAlert.status === 'pending' && !repo.claimRest(w.id, id)) return;
-            if (!existing.some((n) => n.identifier === prefix + id))
+            if (!existing.some((n) => n.identifier === prefix + id)) {
+              dispatched = true;
               await Notifications.scheduleNotificationAsync({
                 identifier: prefix + id,
                 content: {
@@ -174,27 +197,30 @@ export function useRestAlerts(owner: string | undefined) {
                   channelId: channel,
                 },
               });
+            }
             if (disposed || repo.active()?.restAlert?.id !== id) cancelRestNotification(id);
             else verified = id;
           } catch {
-            // Fall back to foreground only after confirming cancellation, so the two paths cannot replay.
+            // A pending ID has never been dispatched. A claimed ID may be owned by Android.
             try {
-              await Notifications.cancelScheduledNotificationAsync(prefix + id);
+              if (dispatched) await Notifications.cancelScheduledNotificationAsync(prefix + id);
               if (
                 !disposed &&
                 (Date.now() < deadline || repo.active()?.restAlert?.status === 'pending')
-              )
+              ) {
                 repo.change(w.id, (current) =>
                   current.restAlert?.id === id
                     ? { ...current, restAlert: { id, mode: 'direct', status: 'pending' } }
                     : current,
                 );
+                retry = true;
+              }
             } catch {
               /* Uncertain native state: prefer no duplicate. */
             }
           }
         } else if (due && AppState.currentState === 'active') {
-          // An overdue, unclaimed legacy request may already be queued by Android.
+          // An overdue, unclaimed request from an earlier app may already be queued.
           if (w.restAlert.mode === 'system') {
             const scheduled = await Notifications.getAllScheduledNotificationsAsync();
             const delivered = await Notifications.getPresentedNotificationsAsync();

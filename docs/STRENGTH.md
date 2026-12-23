@@ -38,3 +38,9 @@ Use dados fictícios no modo de demonstração.
 3. Em outra sessão, confira os estados Válido, Concluído e Adicional. Depois do planejado, apenas o botão secundário registra uma série adicional. Desfaça e verifique o retorno ao planejado.
 4. Salve uma carga com vírgula, consulte o histórico e abra a prévia da mesma ficha. Compare a última carga com o maior valor da sessão. Repita com valor menor e sem carga. Nenhum dos casos desconta XP.
 5. Saia e reabra durante o treino. Confira o exercício, as séries concluídas, o descanso e o esforço registrado. Finalize e compare Agenda, Início, Histórico e Progressão. Confira fotos antigas, temas, leitor de tela e uso offline em aparelho Android.
+
+## Alert recovery and summaries
+
+The visible timer and notification observer use the same deadline derived from the persisted running state, with the older absolute timestamp as a fallback. Permission and queue inspections are bounded by three seconds or the remaining time, whichever is shorter. A request that was never dispatched can fall back to direct foreground feedback. An uncertain native dispatch must not trigger a duplicate. The device may suppress delivery.
+
+The same completed-log filter determines counts, compact summaries and repetition totals. A malformed or missing repetition value leaves the total unknown. Plans and unchecked sets are never used to infer repetitions.

@@ -8,13 +8,13 @@ import { WorkoutPhoto } from '../../src/photos/WorkoutPhoto';
 import { photos } from '../../src/photos/repository';
 import { formatSets } from '../../src/strength/formatSets';
 import { validActivity } from '../../src/journey/rewards';
-import { useCallback, useMemo, useReducer, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, Image, Pressable, Text, View, ScrollView, useWindowDimensions } from 'react-native';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 import { Body, Button, Card, Field, Screen, Title, row, useColors } from '../../src/ui/kit';
 import { trainingDatabase, useSession } from '../../src/features/session';
-import { repository, type Template } from '../../src/strength/model';
+import { type Template } from '../../src/strength/model';
 import {
   journeyRepository,
   sessionDay,
@@ -32,28 +32,33 @@ function Calendar({ owner }: { owner: string }) {
     sizes = layout(width, fontScale);
   const router = useRouter();
   const db = trainingDatabase();
-  const daily = useJourney(owner)?.daily;
+  const journey = useJourney(owner);
+  const daily = journey?.daily;
   const repo = useMemo(() => journeyRepository(db, owner), [owner, db]);
-  const [revision, refresh] = useReducer((x: number) => x + 1, 0);
-  useFocusEffect(
-    useCallback(() => {
-      refresh();
-    }, []),
-  );
-  const data = useMemo(() => {
-    const { history, templates } = repository(db, owner).read();
-    const events = repo.events();
-    const byDay = new Map<string, typeof history>();
-    for (const w of history) {
-      const k = sessionDay(w);
-      const list = byDay.get(k) ?? [];
-      list.push(w);
-      byDay.set(k, list);
-    }
-    return { byDay, templates, events, revision };
-  }, [db, owner, repo, revision]);
-  const [cursor, setCursor] = useState(new Date()),
-    [week, setWeek] = useState(false);
+  const refresh = () => changed(owner);
+  // The flame and calendar must render the very same owner and day snapshot.
+  const history = journey?.strength.history ?? [];
+  const byDay = new Map<string, typeof history>();
+  for (const w of history) {
+    const k = sessionDay(w);
+    const list = byDay.get(k) ?? [];
+    list.push(w);
+    byDay.set(k, list);
+  }
+  const data = {
+    byDay,
+    events: journey?.events ?? [],
+    templates: journey?.strength.templates ?? [],
+  };
+  // Follow the local day until the user explicitly browses a different date.
+  const [browsing, browse] = useState<string>();
+  const today = daily?.today ?? dayKey(new Date());
+  const cursor = new Date((browsing ?? today) + 'T12:00:00');
+  function setCursor(date: Date) {
+    const key = dayKey(date);
+    browse(key === today ? undefined : key);
+  }
+  const [week, setWeek] = useState(false);
   const [title, setTitle] = useState('Treino'),
     [plan, setPlan] = useState<Template>(),
     [repeat, setRepeat] = useState(false);
@@ -97,7 +102,6 @@ function Calendar({ owner }: { owner: string }) {
           });
         }
       });
-      changed(owner);
       refresh();
     } catch {
       Alert.alert('Não foi possível salvar o evento.');
@@ -106,6 +110,7 @@ function Calendar({ owner }: { owner: string }) {
   return (
     <Screen tab>
       {daily && <StreakCard daily={daily} wide />}
+      {!!journey?.error && <Body>{journey.error}</Body>}
       <Title>Agenda</Title>
       <View style={[row, { justifyContent: 'space-between', flexWrap: 'wrap' }]}>
         <Button quiet label="‹" onPress={() => shift(-1)} />
@@ -198,22 +203,27 @@ function Calendar({ owner }: { owner: string }) {
                   key={e.id}
                   label={e.title + ' · Remover'}
                   onPress={() =>
-                    Alert.alert('Remover este evento?', e.title, [
-                      { text: 'Cancelar' },
-                      {
-                        text: 'Remover',
-                        style: 'destructive',
-                        onPress: () => {
-                          try {
-                            repo.deleteEvent(e.id);
-                            changed(owner);
-                          } catch {
-                            Alert.alert('Não foi possível remover o evento.');
-                          }
-                          refresh();
+                    Alert.alert(
+                      'Remover este evento?',
+                      repo.photo(e.id)
+                        ? e.title + ' · A foto deste evento também será removida.'
+                        : e.title,
+                      [
+                        { text: 'Cancelar' },
+                        {
+                          text: 'Remover',
+                          style: 'destructive',
+                          onPress: () => {
+                            try {
+                              repo.deleteEvent(e.id);
+                            } catch {
+                              Alert.alert('Não foi possível remover o evento.');
+                            }
+                            refresh();
+                          },
                         },
-                      },
-                    ])
+                      ],
+                    )
                   }
                 />
               )}
@@ -266,7 +276,6 @@ function Calendar({ owner }: { owner: string }) {
                         if (!streakStore(db, owner).protect(selected))
                           Alert.alert('Bloqueio indisponível.');
                         refresh();
-                        changed(owner);
                       } catch {
                         Alert.alert('Não foi possível proteger a data.');
                       }

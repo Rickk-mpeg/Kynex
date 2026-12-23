@@ -15,7 +15,10 @@ export function targets(current: number, previous = 0, milestone = 0) {
 }
 export function goalProgress(current: number, target: number) {
   return {
-    percent: target > 0 ? Math.min(100, Math.max(0, Math.round((current * 100) / target))) : 0,
+    percent:
+      target > 0
+        ? Math.min(current >= target ? 100 : 99, Math.max(0, Math.round((current * 100) / target)))
+        : 0,
     left: Math.max(0, target - current),
   };
 }

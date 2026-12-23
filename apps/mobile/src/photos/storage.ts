@@ -1,7 +1,10 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+import { collectPhotos } from './cleanup';
 import * as fs from 'expo-file-system/legacy';
 import { randomUUID } from 'expo-crypto';
 import * as picker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+const writing = new Set<string>();
 const messages = {
   permission: 'Permita o acesso à imagem e selecione a foto novamente.',
   storage: 'Libere espaço no aparelho e tente novamente.',
@@ -18,6 +21,7 @@ export async function pickPhoto(
   owner: string,
   commit: (next: { id: string; path: string }) => string | undefined,
   crop = false,
+  reserve?: (next: { id: string; path: string }) => void,
 ) {
   let stage: keyof typeof messages = 'read',
     pending: string | undefined,
@@ -48,13 +52,16 @@ export async function pickPhoto(
     if (!(await fs.getInfoAsync(dir)).exists)
       await fs.makeDirectoryAsync(dir, { intermediates: true });
     const id = randomUUID();
-    pending = dir + id + '.jpg';
+    const path = dir + id + '.jpg';
+    reserve?.({ id, path });
+    pending = path;
+    writing.add(path);
     await fs.copyAsync({ from: temp, to: pending });
     const info = await fs.getInfoAsync(pending);
     if (!info.exists || !info.size) throw Error('empty');
-    const old = commit({ id, path: pending });
+    commit({ id, path });
+    writing.delete(path);
     pending = undefined;
-    await erase(old);
   } catch (error) {
     const detail = String((error as { code?: string })?.code) + ' ' + String(error);
     if (/permission|denied|EACCES/i.test(detail)) stage = 'permission';
@@ -63,6 +70,18 @@ export async function pickPhoto(
     await erase(pending);
     return messages[stage];
   } finally {
+    if (pending) writing.delete(pending);
     if (temp) await fs.deleteAsync(temp, { idempotent: true }).catch(() => {});
   }
+}
+
+export async function collectUnused(db: SQLiteDatabase, owner: string) {
+  if (fs.documentDirectory)
+    await collectPhotos(
+      db,
+      owner,
+      fs.documentDirectory,
+      (path) => fs.deleteAsync(path, { idempotent: true }),
+      writing,
+    );
 }

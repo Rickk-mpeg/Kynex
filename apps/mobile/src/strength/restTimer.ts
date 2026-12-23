@@ -14,12 +14,12 @@ export const idle = (): RestState => ({
   completionId: null,
 });
 export function duration(value?: string) {
-  const n = Number(value?.trim() || 60);
+  const n = Number(String(value ?? '').trim() || 60);
   return Number.isFinite(n) && n >= 0 ? n * 1000 : 60000;
 }
 export function restoreTimer(w: Workout): Workout {
-  if (w.timer || !w.restUntil) return w;
   if (w.paused !== null || w.ended !== null) return reset(w);
+  if (w.timer || !w.restUntil) return w;
   const at = w.lastCompletion?.at;
   // A deadline alone is sufficient to recover a legacy rest without inventing a set time.
   return {
@@ -39,18 +39,21 @@ export function restoreTimer(w: Workout): Workout {
 export function reset(w: Workout): Workout {
   return { ...w, timer: idle(), restUntil: null, restAlert: undefined };
 }
+export function deadline(w: Workout) {
+  const t = w.timer;
+  if (t && (t.status === 'idle' || t.status === 'paused')) return null;
+  return t?.startedAt != null ? t.startedAt + t.durationMs : w.restUntil;
+}
 export function remaining(w: Workout, now: number) {
   if (w.paused !== null || w.ended !== null) return 0;
   const t = w.timer;
   if (t?.status === 'paused') return t.pausedRemainingMs ?? 0;
   if (t?.status === 'completed') return 0;
-  const end =
-    t?.status === 'running' && t.startedAt !== null ? t.startedAt + t.durationMs : w.restUntil;
-  return Math.max(0, (end ?? 0) - now);
+  return Math.max(0, (deadline(w) ?? 0) - now);
 }
 export function runRest(w: Workout, now: number, ms: number, id: string): Workout {
   if (w.ended !== null || w.paused !== null) return w;
-  if (ms <= 0) return reset(w);
+  if (!Number.isFinite(ms) || ms <= 0) return reset(w);
   return {
     ...w,
     restUntil: now + ms,

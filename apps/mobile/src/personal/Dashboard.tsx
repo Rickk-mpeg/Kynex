@@ -18,7 +18,7 @@ import {
   minutes,
   replaceExercise,
   splitFor,
-  compatible,
+  needsReview,
 } from './generator';
 import { ProfileEditor } from './ProfileEditor';
 
@@ -117,18 +117,23 @@ export function Dashboard({ owner }: { owner: string }) {
     const t = session.template;
     if (t.entries.some((x) => x.exercise.id === e.id))
       return Alert.alert('Este exercício já está na ficha');
-    if (
-      p.avoid.includes(e.id) ||
-      (p.blocked.length > 0 && !compatible(e, p)) ||
-      (p.notes.trim() && !compatible(e, p))
-    )
+    if (needsReview(e, p))
       return Alert.alert('Revise suas restrições antes de adicionar este exercício.');
-    change(
-      replace === -1
-        ? { ...t, entries: [...t.entries, blankEntry(e)] }
-        : replaceExercise(t, replace!, e),
-    );
-    pick(undefined);
+    const apply = () => {
+      change(
+        replace === -1
+          ? { ...t, entries: [...t.entries, blankEntry(e)] }
+          : replaceExercise(t, replace!, e),
+      );
+      pick(undefined);
+    };
+    if (replace !== -1) {
+      Alert.alert(
+        'Substituir exercício?',
+        'O método, as séries e o descanso da prévia serão redefinidos para o novo exercício.',
+        [{ text: 'Cancelar' }, { text: 'Substituir', onPress: apply }],
+      );
+    } else apply();
   }
   const backButton = <Button label="Voltar" quiet onPress={back} />;
   if (editing)
@@ -174,12 +179,15 @@ export function Dashboard({ owner }: { owner: string }) {
       (s) =>
         !s.template.entries.length ||
         !s.template.name.trim() ||
-        s.template.entries.some(
-          (e) =>
-            p.avoid.includes(e.exercise.id) ||
-            ((p.blocked.length || p.notes.trim()) && !compatible(e.exercise, p)),
-        ),
+        s.template.entries.some((e) => needsReview(e.exercise, p)),
     );
+    const persist = () =>
+      attempt(() => {
+        store.save(draft);
+        set(undefined);
+        explain([]);
+      }, 'Plano salvo. Abra Atividades para visualizar as fichas.');
+    const original = all.find((plan) => plan.id === draft.id);
     return (
       <Screen tab key="preview">
         {backButton}
@@ -265,13 +273,17 @@ export function Dashboard({ owner }: { owner: string }) {
         <Button
           disabled={!!invalid || !draft.name.trim()}
           label="Salvar plano"
-          onPress={() =>
-            attempt(() => {
-              store.save(draft);
-              set(undefined);
-              explain([]);
-            }, 'Plano salvo. Abra Atividades para visualizar as fichas.')
-          }
+          onPress={() => {
+            if (original?.active)
+              Alert.alert(
+                'Atualizar a Agenda?',
+                draft.active
+                  ? 'Os próximos treinos serão atualizados. O histórico será preservado.'
+                  : 'Os próximos eventos deste plano serão retirados da Agenda.',
+                [{ text: 'Cancelar' }, { text: 'Salvar', onPress: persist }],
+              );
+            else persist();
+          }}
         />
       </Screen>
     );

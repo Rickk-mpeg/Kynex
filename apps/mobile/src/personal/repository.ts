@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { dayKey, shiftDay } from '../journey/dates.ts';
 import { journeyRepository } from '../journey/model.ts';
+import { detachPhoto } from '../photos/cleanup.ts';
 import { repository, validTargets, type Template } from '../strength/model.ts';
 import { photos } from '../photos/repository.ts';
 import { changed } from '../data/trainingChanges.ts';
@@ -35,6 +36,15 @@ export function plans(db: SQLiteDatabase, owner: string, uuid: () => string) {
   function schedule(plan: Plan, now: number) {
     const today = dayKey(now);
     const existing = agenda.events().filter((e) => e.planId === plan.id && e.date >= today);
+    const pinned = new Set(
+      db
+        .getAllSync<{ payload: string }>(
+          "SELECT payload FROM strength_records WHERE owner=? AND kind IN ('active','history')",
+          owner,
+        )
+        .map(({ payload }) => (JSON.parse(payload) as { eventId?: string }).eventId)
+        .filter(Boolean),
+    );
     const keep = new Set<string>();
     if (plan.active)
       for (const { day, template: t } of plan.sessions) {
@@ -42,6 +52,15 @@ export function plans(db: SQLiteDatabase, owner: string, uuid: () => string) {
         for (let i = 0; i < 4; i++) {
           const date = shiftDay(today, offset + i * 7),
             id = 'plan:' + plan.id + ':' + t.id + ':' + date;
+          if (
+            pinned.has(id) ||
+            db.getFirstSync(
+              "SELECT 1 FROM journey_records WHERE owner=? AND kind='setting' AND id=?",
+              owner,
+              'omitted:' + id,
+            )
+          )
+            continue;
           keep.add(id);
           const old = existing.find((e) => e.id === id);
           const event = {
@@ -65,7 +84,18 @@ export function plans(db: SQLiteDatabase, owner: string, uuid: () => string) {
           if (!old) photos(db, owner).copy(t.id, id);
         }
       }
-    for (const event of existing) if (!keep.has(event.id)) agenda.deleteEvent(event.id);
+    // An automatic schedule change is not consent to delete a user-selected image.
+    // Preserve custom links by stable occurrence ID for reactivation.
+    for (const event of existing) {
+      if (keep.has(event.id) || pinned.has(event.id)) continue;
+      db.runSync(
+        "DELETE FROM journey_records WHERE owner=? AND kind='event' AND id=?",
+        owner,
+        event.id,
+      );
+      if (event.templateId && agenda.photo(event.id) === agenda.photo(event.templateId))
+        detachPhoto(db, owner, event.id);
+    }
   }
   function save(draft: Plan, now = Date.now(), duplicate = false) {
     const original = draft.id && !duplicate ? list().find((p) => p.id === draft.id) : undefined;
@@ -79,6 +109,7 @@ export function plans(db: SQLiteDatabase, owner: string, uuid: () => string) {
       new Set(draft.sessions.map((s) => s.day)).size !== draft.sessions.length ||
       draft.sessions.some(
         (s) =>
+          !Number.isInteger(s.day) ||
           s.day < 0 ||
           s.day > 6 ||
           !s.template.name.trim() ||

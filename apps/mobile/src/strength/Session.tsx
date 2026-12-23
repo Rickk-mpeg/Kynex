@@ -1,5 +1,5 @@
-import { control, type Control } from './restTimer';
-import { formatSets } from './formatSets';
+import { control, deadline, type Control } from './restTimer';
+import { confirmed, formatSets } from './formatSets';
 import { classification } from '../journey/rewards';
 import { useEffect, useState } from 'react';
 import { AppState, Alert, Text, View, ScrollView } from 'react-native';
@@ -117,7 +117,7 @@ export function Timer({
       <Text accessibilityLiveRegion="polite" style={{ fontSize: 16, color: c.accent }}>
         {frozen
           ? 'Descanso pausado'
-          : workout.restUntil && !rest
+          : deadline(workout) && !rest
             ? 'Descanso concluído'
             : 'Descanso'}
       </Text>
@@ -299,13 +299,13 @@ export function Session({
   const now = useNow();
   const [closing, setClosing] = useState<number | null>(null);
   const [requesting, setRequesting] = useState(false);
-  const count = w.entries.flatMap((e) => e.logs).filter((l) => l.done).length;
+  const count = w.entries.flatMap(confirmed).length;
   const index = currentExercise(w);
   const e = w.entries[index];
   const series = e ? nextSeries(e) : -1;
   const paused = w.paused !== null;
   const resting = seconds(w, now).rest > 0;
-  const done = e?.logs.filter((l) => l.done).length ?? 0;
+  const done = e ? confirmed(e).length : 0;
   const planned = e ? planCount(e) : null;
   const last = e ? latestLoad(history, e.exercise.id) : undefined;
   const close = !!e && (series < 0 || closing === index);
@@ -453,7 +453,7 @@ export function Session({
         ))}
       <Button
         quiet
-        disabled={requesting || resting}
+        disabled={requesting || resting || paused}
         label={
           w.backgroundAlerts
             ? 'Desativar avisos na tela bloqueada'
@@ -466,7 +466,12 @@ export function Session({
           }
           setRequesting(true);
           const enabled = await requestBackgroundAlerts();
-          if (enabled) update((current) => ({ ...current, backgroundAlerts: true }));
+          if (enabled)
+            update((current) =>
+              current.paused === null && !seconds(current, Date.now()).rest
+                ? { ...current, backgroundAlerts: true }
+                : current,
+            );
           else
             Alert.alert(
               'Avisos locais indisponíveis',

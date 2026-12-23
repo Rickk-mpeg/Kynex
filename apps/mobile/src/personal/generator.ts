@@ -4,6 +4,7 @@ import { duration } from '../strength/restTimer.ts';
 import { metadata } from './metadata.ts';
 import {
   groups,
+  objectives,
   levels,
   splits,
   validate,
@@ -30,10 +31,22 @@ export function compatible(e: Exercise, p: Preferences) {
     (p.gear.includes('Academia completa') || m.gear.every((x) => p.gear.includes(x)))
   );
 }
+// Manual editing stays available without a complete profile. With restrictions,
+// the editor and generator must agree on verified movement and equipment.
+export function needsReview(e: Exercise, p: Preferences) {
+  return (
+    p.avoid.includes(e.id) || ((p.blocked.length > 0 || !!p.notes.trim()) && !compatible(e, p))
+  );
+}
 export function minutes(entries: Entry[]) {
   return Math.ceil(
-    entries.reduce((n, e) => n + 90 + (Number(e.sets) || 3) * (60 + duration(e.rest) / 1000), 0) /
-      60,
+    entries.reduce(
+      (n, e) =>
+        n +
+        90 +
+        Math.max(Number(e.sets) || 3, Number(e.minimum) || 1) * (60 + duration(e.rest) / 1000),
+      0,
+    ) / 60,
   );
 }
 export function blankEntry(exercise: Exercise): Entry {
@@ -65,38 +78,61 @@ export function generate(p: Preferences, history: Workout[], split = splitFor(p)
   const reasons: string[] = [
     split + ' · ' + days.length + ' dia(s) por semana · ' + p.level + ' · ' + p.primary + '.',
   ];
+  reasons.push(
+    split !== splitFor(p)
+      ? 'Divisão escolhida por você.'
+      : p.full
+        ? 'Você priorizou o corpo inteiro.'
+        : split === splits[0]
+          ? 'Corpo inteiro reúne superiores e inferiores nos dias disponíveis.'
+          : split === splits[1]
+            ? 'A divisão alterna superiores e inferiores nos dias escolhidos.'
+            : 'A divisão distribui os movimentos de empurrar, puxar e treinar pernas em dias diferentes.',
+    'Limite por sessão · ' + p.minutes + ' min, incluindo os descansos.',
+  );
   const warnings: string[] = [];
   const rotation = pools(split);
+  if (days.length < rotation.length)
+    warnings.push('A divisão tem mais etapas que dias disponíveis. Confira a cobertura da semana.');
   const sessions = days.map((day, i) => {
     const focus = rotation[i % rotation.length]!;
     const entries: Entry[] = [];
     const seen = new Set<string>();
     const candidates = available.filter((e) => focus.includes(metadata(e).group));
+    const matches = (e: Exercise, goal: string) => {
+      const m = metadata(e);
+      switch (goal) {
+        case 'Força':
+          return m.category === 'Multiarticular';
+        case 'Hipertrofia':
+          return m.category === 'Isolado';
+        case 'Condicionamento físico':
+          return e.equipment === 'Peso corporal';
+        case 'Resistência muscular':
+          return m.difficulty === 0;
+        case 'Manutenção':
+          return familiar.has(e.id);
+        default:
+          return false;
+      }
+    };
+    const otherGoals = (e: Exercise) =>
+      objectives.filter(
+        (g) =>
+          g !== p.primary &&
+          p.secondary.includes(g) &&
+          metadata(e).goals.includes(g) &&
+          matches(e, g),
+      );
     const score = (e: Exercise) => {
       const m = metadata(e);
-      const matches = (goal: string) => {
-        switch (goal) {
-          case 'Força':
-            return m.category === 'Multiarticular';
-          case 'Hipertrofia':
-            return m.category === 'Isolado';
-          case 'Condicionamento físico':
-            return e.equipment === 'Peso corporal';
-          case 'Resistência muscular':
-            return m.difficulty === 0;
-          case 'Manutenção':
-            return familiar.has(e.id);
-          default:
-            return false;
-        }
-      };
-      const emphasis = matches(p.primary);
+      const emphasis = matches(e, p.primary);
       return (
         Number(p.priorities.includes(m.group)) * 18 +
         Number(p.favorites.includes(e.id)) * 12 +
         Number(p.categories.includes(m.category)) * 6 +
         Number(emphasis) * 5 +
-        p.secondary.filter((g) => m.goals.includes(g) && matches(g)).length * 2 +
+        otherGoals(e).length * 2 +
         Number(familiar.has(e.id)) * 3 -
         (used.get(e.id) ?? 0) * 9 -
         Number(seen.has(m.group)) * 40
@@ -126,6 +162,9 @@ export function generate(p: Preferences, history: Workout[], split = splitFor(p)
             m.group,
             m.category,
             m.gear.join(' + '),
+            matches(pick, p.primary) ? 'objetivo principal · ' + p.primary : '',
+            ...otherGoals(pick).map((g) => 'objetivo secundário · ' + g),
+            p.categories.includes(m.category) ? 'categoria preferida' : '',
             p.favorites.includes(pick.id) ? 'favorito' : '',
             p.priorities.includes(m.group) ? 'prioridade' : '',
             familiar.has(pick.id) ? 'já registrado' : '',

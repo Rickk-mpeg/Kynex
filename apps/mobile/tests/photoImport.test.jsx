@@ -79,3 +79,15 @@ test('optional crop and storage transaction failure preserve previous references
     idempotent: true,
   });
 });
+
+test('an interrupted reservation leaves the current photo intact and no pending copy', async () => {
+  const reserve = jest.fn(() => {
+    throw Error('SQLITE_FULL');
+  });
+  const message = await pickPhoto('a', commit, false, reserve);
+  expect(message).toMatch(/espaço/);
+  expect(reserve).toHaveBeenCalledTimes(1);
+  expect(fs.copyAsync).not.toHaveBeenCalled();
+  expect(commit).not.toHaveBeenCalled();
+  expect(fs.deleteAsync).toHaveBeenCalledWith('file:///cache/processed.jpg', { idempotent: true });
+});

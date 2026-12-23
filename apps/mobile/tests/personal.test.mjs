@@ -241,3 +241,51 @@ test('offline file-backed database close and reopen preserves photos, preference
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('editing a plan preserves an opened occurrence and a manual omission', () => {
+  const { r, s, j, db } = setup();
+  const now = +new Date(2026, 11, 21, 10);
+  const id = r.save({ ...generate(p, []).plan, active: true }, now);
+  const [first, second] = j.events().sort((a, b) => a.date.localeCompare(b.date));
+  j.deleteEvent(second.id);
+  s.begin({ ...start('session', s.scheduled(first.id), now), eventId: first.id });
+  const previous = r.list()[0];
+  r.save({ ...previous, name: 'Revised' }, now);
+  assert.equal(s.scheduled(first.id).planRevision, 1);
+  assert.equal(s.active().planRevision, 1);
+  assert.equal(s.scheduled(second.id), undefined);
+  assert.equal(j.events().length, 11);
+  assert.equal(j.events().filter((e) => e.planRevision === 2).length, 10);
+  r.activate(id, false, false, now);
+  assert.deepEqual(j.events(), [first]);
+  assert.equal(plans(db, 'b', () => 'x').list().length, 0);
+});
+
+test('deactivation preserves a custom photo for the exact scheduled occurrence', () => {
+  const { db, r, j } = setup();
+  const now = +new Date(2026, 11, 21, 10);
+  const id = r.save({ ...generate(p, []).plan, active: true }, now);
+  const event = j.events()[0];
+  photos(db, 'a').replace(event.id, { id: 'photo', path: 'private:custom' });
+  r.activate(id, false, false, now);
+  assert.equal(j.events().length, 0);
+  r.activate(id, true, false, now);
+  assert.equal(j.photo(event.id), 'private:custom');
+  assert.equal(j.photo(event.templateId), undefined);
+});
+
+test('profile rules explain choices, enforce exclusions and respect minimum time', () => {
+  assert.throws(() => generate({ ...p, gear: ['?'] }, []));
+  const prof = { ...p, secondary: ['Força', 'Manutenção'], favorites: ['Pushups'] };
+  const result = generate(prof, []);
+  assert.deepEqual(result, generate({ ...prof, secondary: ['Manutenção', 'Força', 'Força'] }, []));
+  assert.ok(result.reasons.some((r) => r.includes('objetivo secundário · Força')));
+  assert.ok(result.reasons.some((r) => r.includes('45 min')));
+  const limited = generate({ ...prof, blocked: ['Empurrar na horizontal'] }, []);
+  assert.ok(
+    limited.plan.sessions.every((s) =>
+      s.template.entries.every((e) => e.exercise.id !== 'Pushups'),
+    ),
+  );
+  assert.equal(minutes([{ sets: '', minimum: '6', rest: '60' }]), 14);
+});

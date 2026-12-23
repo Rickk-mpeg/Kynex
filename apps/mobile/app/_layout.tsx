@@ -1,14 +1,39 @@
 import { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { ActivityIndicator, StatusBar, View } from 'react-native';
-import { useSession, initialize, observe } from '../src/features/session';
+import { useSession, initialize, observe, trainingDatabase } from '../src/features/session';
+import { subscribeTraining } from '../src/data/trainingChanges';
 import { useRestAlerts } from '../src/strength/restAlerts';
 import { Button, Body, useColors } from '../src/ui/kit';
 
 export default function Layout() {
   const { account, ready, error, busy, recovery } = useSession();
   const c = useColors();
-  useRestAlerts(ready && account?.profile && !recovery ? account.id : undefined);
+  const owner = ready && account?.profile && !recovery ? account.id : undefined;
+  useRestAlerts(owner);
+  useEffect(() => {
+    if (!owner) return;
+    let disposed = false;
+    let pending: ReturnType<typeof setTimeout>;
+    const schedule = (key: string) => {
+      if (key !== owner) return;
+      clearTimeout(pending);
+      pending = setTimeout(() => {
+        void import('../src/photos/storage')
+          .then(({ collectUnused }) =>
+            !disposed ? collectUnused(trainingDatabase(), owner) : undefined,
+          )
+          .catch(() => console.warn('Photo cleanup unavailable'));
+      }, 1500);
+    };
+    schedule(owner);
+    const unsubscribe = subscribeTraining(schedule);
+    return () => {
+      disposed = true;
+      clearTimeout(pending);
+      unsubscribe();
+    };
+  }, [owner]);
   useEffect(() => {
     initialize();
     return observe();

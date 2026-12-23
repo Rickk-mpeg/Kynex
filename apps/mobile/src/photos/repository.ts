@@ -32,12 +32,25 @@ export function photos(db: SQLiteDatabase, owner: string) {
           );
       }
     },
-    replace(target: string, next?: { id: string; path: string }) {
+    reserve(next: { id: string; path: string }) {
+      db.runSync('INSERT INTO photo_assets VALUES(?,?,?)', owner, next.id, next.path);
+    },
+    replace(target: string, next?: { id: string; path: string }, reserved = false) {
       let obsolete: string | undefined;
       db.withTransactionSync(() => {
         const old = asset(target);
         if (next) {
-          db.runSync('INSERT INTO photo_assets VALUES(?,?,?)', owner, next.id, next.path);
+          if (reserved) {
+            if (
+              !db.getFirstSync(
+                'SELECT 1 FROM photo_assets WHERE owner=? AND id=? AND path=?',
+                owner,
+                next.id,
+                next.path,
+              )
+            )
+              throw Error('Expired photo import');
+          } else db.runSync('INSERT INTO photo_assets VALUES(?,?,?)', owner, next.id, next.path);
           db.runSync('INSERT OR REPLACE INTO photo_links VALUES(?,?,?)', owner, target, next.id);
         } else db.runSync('DELETE FROM photo_links WHERE owner=? AND target=?', owner, target);
         db.runSync(
@@ -47,13 +60,7 @@ export function photos(db: SQLiteDatabase, owner: string) {
         );
         if (
           old &&
-          db.runSync(
-            'DELETE FROM photo_assets WHERE owner=? AND id=? AND NOT EXISTS(SELECT 1 FROM photo_links WHERE owner=? AND asset=?)',
-            owner,
-            old.id,
-            owner,
-            old.id,
-          ).changes
+          !db.getFirstSync('SELECT 1 FROM photo_links WHERE owner=? AND asset=?', owner, old.id)
         )
           obsolete = old.path;
       });

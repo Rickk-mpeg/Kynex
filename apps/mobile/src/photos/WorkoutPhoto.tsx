@@ -32,20 +32,27 @@ export function WorkoutPhoto({ target, refresh }: { target: string; refresh?: ()
     set(true);
     fail('');
     try {
-      const { pickPhoto, erase } = await import('./storage');
+      const { pickPhoto, collectUnused } = await import('./storage');
       if (!alive.current) return;
-      if (remove) await erase(repo.replace(target));
+      if (remove) repo.replace(target);
       else {
         const message = await pickPhoto(
           owner,
           (next) => {
             if (!alive.current || repo.uri(target) !== uri) throw Error('stale');
-            return repo.replace(target, next);
+            return repo.replace(target, next, true);
           },
           crop,
+          (next) => {
+            if (!alive.current || repo.uri(target) !== uri) throw Error('stale');
+            repo.reserve(next);
+          },
         );
         if (message) fail(message);
       }
+      void collectUnused(trainingDatabase(), owner).catch(() =>
+        console.warn('Photo cleanup deferred'),
+      );
       if (alive.current) {
         refresh?.();
         reload((x) => x + 1);

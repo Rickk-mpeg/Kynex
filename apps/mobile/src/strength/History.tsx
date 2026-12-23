@@ -1,5 +1,5 @@
 import { WorkoutPhoto } from '../photos/WorkoutPhoto';
-import { formatSets } from './formatSets';
+import { confirmed, formatSets, totalReps } from './formatSets';
 import { classification } from '../journey/rewards';
 import { sessionDay } from '../journey/dates';
 import { View } from 'react-native';
@@ -35,7 +35,8 @@ function Graph({ values, label }: { values: number[]; label: string }) {
   );
 }
 export function Summary({ workout: w }: { workout: Workout }) {
-  const logs = w.entries.flatMap((e) => e.logs).filter((l) => l.done);
+  const logs = w.entries.flatMap(confirmed);
+  const reps = totalReps(w.entries);
   return (
     <Card>
       <Body strong>{w.name}</Body>
@@ -51,9 +52,7 @@ export function Summary({ workout: w }: { workout: Workout }) {
       </Body>
       <Body>
         {logs.length} séries ·{' '}
-        {logs.length > 0 && logs.every((l) => l.reps)
-          ? logs.reduce((sum, l) => sum + Number(l.reps), 0) + ' repetições'
-          : 'Repetições não registradas em todas as séries'}
+        {reps !== null ? reps + ' repetições' : 'Repetições não registradas em todas as séries'}
       </Body>
       {w.entries
         .filter((e) => e.logs.length)

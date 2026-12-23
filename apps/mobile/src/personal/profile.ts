@@ -83,7 +83,7 @@ export function validate(p: Preferences) {
     return 'Escolha os dias de treino.';
   if (!Number.isInteger(p.minutes) || p.minutes < 10 || p.minutes > 300)
     return 'Informe de 10 a 300 minutos por sessão.';
-  if (!p.gear.length) return 'Escolha os equipamentos disponíveis.';
+  if (!p.gear.some((g) => equipment.includes(g))) return 'Escolha os equipamentos disponíveis.';
   if (p.notes.trim() && !p.reviewed)
     return 'Revise as restrições com um profissional e marque os movimentos e exercícios a evitar antes de gerar.';
   return '';

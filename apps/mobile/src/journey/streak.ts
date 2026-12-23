@@ -88,6 +88,7 @@ export function streakStore(db: SQLiteDatabase, owner: string) {
   }
   return {
     read,
+    reconcileProtection: settle,
     register(w: Workout) {
       if (!validActivity(w) || w.ended === null) return false;
       const added = db.runSync(

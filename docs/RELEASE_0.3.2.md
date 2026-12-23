@@ -18,6 +18,17 @@ This candidate builds on Journey commit `b2f99eb`. It is isolated from the origi
 
 The five bottom tabs remain. New UI text is Brazilian Portuguese. No new server, remote training API, AI, billing, GPS, social sharing or state library was added. The existing Foundation authentication integration is unchanged in scope. Training and image data stay on the device.
 
+### Stabilization changes after the candidate review
+
+| Failure mode | Change and evidence |
+|---|---|
+| A stalled permission read could occupy the observer beyond the deadline. A stale legacy deadline could disagree with the UI. | Use one deadline helper, bound preflight checks and guard asynchronous ownership. Jest covers timeout, late completion, pause during lookup and missing legacy timestamps. |
+| Unlinking a deleted event or draft could leave a private photo behind. A crash during copying could leave an untracked file. | Reserve the asset before copying, fence active writes, detach links atomically and retry cleanup. SQLite tests cover copies, rollback, owner isolation and interrupted staging. |
+| Unchecked sets or invalid repetition strings could corrupt totals. | Reuse confirmed logs and strict repetition parsing in Session, History and progress. Unit tests cover malformed and incomplete totals. |
+| Agenda cached calendar data separately from its flame. A reconnected streak could leave an achieved goal open. | Use one Journey snapshot and reconcile restored continuity. Router and SQLite tests verify cross-tab refresh, protection and goal selection. |
+| Saving a plan could rewrite the scheduled version in use or recreate a removed occurrence. | Pin linked sessions, retain explicit exceptions, confirm changes and keep independent custom photo links. Tests exercise active plans, edits, omission and reactivation. |
+| Estimation overlooked higher set minima and explanations omitted scoring criteria. | Respect minima, validate equipment and explain the split, time budget and objective matches. Tests cover deterministic scoring and exclusions. |
+
 ## B. Bug fixes
 
 ### Rest remained at zero and alerts could disappear
@@ -53,7 +64,7 @@ The initial choices are 7, 14 and 21. At 7 the progression offers 14, 30 and 60.
 
 ## E. Testing results
 
-The [QA record](QA_0.3.2.md) includes every command, category, failure and unexecuted check. **110 tests passed** across 92 Node checks and 18 Jest tests. Strict TypeScript, ESLint, Expo compatibility, Android prebuild and Hermes export passed. Gradle stopped at the unaccepted Android SDK Platform 37.0 license after 28 tasks. No APK was built. Authentication integration was blocked before login. Device checks have no result.
+The [QA record](QA_0.3.2.md) includes every command, category, failure and unexecuted check. **123 tests passed** across 100 Node checks and 23 Jest tests. The reviewed candidate at `14eb773` had 110 passing tests before this stabilization pass. Strict TypeScript, ESLint, Expo compatibility, Android prebuild and Hermes export passed. Gradle stopped at the unaccepted Android SDK Platform 37.0 license after 28 tasks. No APK was built. Authentication integration was blocked before login. Device checks have no result.
 
 ## F. Remaining issues
 
@@ -61,9 +72,9 @@ The [QA record](QA_0.3.2.md) includes every command, category, failure and unexe
 |---|---|
 | Critical release gates | No physical Android validation of the two reported failures or an in-place installed upgrade. Debug assembly requires an Android build environment with licensed SDK Platform 37.0. |
 | High | Test alerts through lock, battery restrictions and real DND settings. Verify codec support, storage pressure and image retention. Run local authentication and database policies. |
-| Medium | Inspect TalkBack, large fonts, narrow screens and tablets. A crash after claiming feedback can suppress a signal. Deleted targets and interrupted file operations can leave unreachable local assets. |
+| Medium | Inspect TalkBack, large fonts, narrow screens and tablets. A crash after claiming feedback can suppress a signal. Previously orphaned files outside the managed asset index and retained custom occurrence images may still occupy space. |
 | Low | Existing npm environment and Node module detection warnings. Historical records without an original zone cannot establish the user's former timezone. |
-| Future improvements | Add device automation for upgrade and picker cases, plus a conservative reference audit for private files. Keep Social and later roadmap phases separate. |
+| Future improvements | Add device automation for upgrade and picker cases and a user-visible review for retained occurrence photos. Keep Social and later roadmap phases separate. |
 
 ## G. Release assessment
 

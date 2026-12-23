@@ -1,5 +1,6 @@
+import { detachPhoto } from '../photos/cleanup.ts';
 import { photos } from '../photos/repository.ts';
-import { consecutive } from './streak.ts';
+import { consecutive, streakStore } from './streak.ts';
 import { dayKey, sessionDay } from './dates.ts';
 import { ledger, validActivity } from './rewards.ts';
 import type { SQLiteDatabase } from 'expo-sqlite';
@@ -104,15 +105,24 @@ export function journeyRepository(db: SQLiteDatabase, owner: string) {
       put('event', event.id, { ...event, createdDay });
       if (event.templateId) photos(db, owner).copy(event.templateId, event.id);
       ledger(db, owner).rest(event, now);
+      if (event.kind !== 'workout' && event.date < createdDay)
+        streakStore(db, owner).reconcileProtection(now);
     },
-    deleteEvent: (id: string) =>
-      !id.startsWith('freeze:') &&
-      db.runSync(
-        'DELETE FROM journey_records WHERE owner=? AND kind=? AND id=?',
-        owner,
-        'event',
-        id,
-      ),
+    deleteEvent(id: string) {
+      if (id.startsWith('freeze:')) return;
+      db.withTransactionSync(() => {
+        const removed = db.runSync(
+          "DELETE FROM journey_records WHERE owner=? AND kind='event' AND id=?",
+          owner,
+          id,
+        );
+        if (removed.changes) {
+          detachPhoto(db, owner, id);
+          // Do not silently regenerate a manually removed occurrence on a plan edit.
+          if (id.startsWith('plan:')) put('setting', 'omitted:' + id, true);
+        }
+      });
+    },
   };
 }
 export function derivedXp(history: Workout[], stored: XpEntry[]) {

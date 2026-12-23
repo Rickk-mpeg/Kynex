@@ -1,3 +1,5 @@
+import { confirmed, totalReps } from './formatSets.ts';
+import { detachPhoto } from '../photos/cleanup.ts';
 import { streakStore } from '../journey/streak.ts';
 import { photos } from '../photos/repository.ts';
 import { duration, remaining, runRest, reset, type RestState } from './restTimer.ts';
@@ -273,11 +275,10 @@ export function latestLoad(history: Workout[], id: string) {
 export function progress(history: Workout[], id: string) {
   return history.flatMap((w) => {
     const entries = w.entries.filter((e) => e.exercise.id === id);
-    const logs = entries.flatMap((e) => e.logs.filter((l) => l.done));
+    const logs = entries.flatMap(confirmed);
     const loads = [...logs.map((l) => l.load), ...entries.map((e) => e.loadRecord?.value ?? '')]
       .filter((v) => v && validLoad(v))
       .map(parseLoad);
-    const reps = logs.filter((l) => l.reps && validReps(l.reps));
     return logs.length
       ? [
           {
@@ -286,7 +287,7 @@ export function progress(history: Workout[], id: string) {
             sessionId: w.id,
             reference: latestLoad([w], id),
             load: loads.length ? Math.max(...loads) : null,
-            reps: reps.length === logs.length ? reps.reduce((n, l) => n + Number(l.reps), 0) : null,
+            reps: totalReps(entries),
             logs,
           },
         ]
@@ -325,6 +326,14 @@ export function repository(db: SQLiteDatabase, owner: string) {
       kind,
       id,
     ).changes;
+  }
+  function discardTarget(kind: 'active' | 'template', id: string) {
+    let removed = 0;
+    db.withTransactionSync(() => {
+      removed = remove(kind, id);
+      if (removed) detachPhoto(db, owner, id);
+    });
+    return removed;
   }
   const active = () => list<Workout>('active')[0];
   function write(w: Workout) {
@@ -366,7 +375,7 @@ export function repository(db: SQLiteDatabase, owner: string) {
       if (!t.entries.every(validTargets)) throw new Error('Metas inválidas');
       insert('template', { ...t, revision: t.revision + 1 }, t.revision + 1);
     },
-    deleteTemplate: (id: string) => remove('template', id),
+    deleteTemplate: (id: string) => discardTarget('template', id),
     add(e: Exercise) {
       db.withTransactionSync(() => {
         const m = musclesFor(e);
@@ -412,7 +421,7 @@ export function repository(db: SQLiteDatabase, owner: string) {
       });
       return result;
     },
-    discard: (id: string) => remove('active', id),
+    discard: (id: string) => discardTarget('active', id),
     finish(w: Workout, now: number) {
       let result: Workout | undefined;
       db.withTransactionSync(() => {
