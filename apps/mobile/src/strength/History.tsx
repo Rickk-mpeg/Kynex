@@ -1,0 +1,136 @@
+import { WorkoutPhoto } from '../photos/WorkoutPhoto';
+import { confirmed, formatSets, totalReps } from './formatSets';
+import { classification } from '../journey/rewards';
+import { sessionDay } from '../journey/dates';
+import { View } from 'react-native';
+import Svg, { Circle, Polyline } from 'react-native-svg';
+import { Body, Card, useColors } from '../ui/kit';
+import { difference, progress, seconds, type Workout } from './model';
+import { Expand } from './parts';
+import { clock } from './Session';
+
+function Graph({ values, label }: { values: number[]; label: string }) {
+  const c = useColors();
+  if (!values.length) return null;
+  const peak = Math.max(1, ...values);
+  const points = values.map(
+    (v, i) => [8 + (284 * i) / Math.max(1, values.length - 1), 80 - (v / peak) * 70] as const,
+  );
+  return (
+    <View accessible accessibilityLabel={label + ' · ' + values.join(', ')}>
+      <Body strong>{label}</Body>
+      <Svg height={94} width="100%" viewBox="0 0 300 94">
+        <Polyline
+          points={points.map((pair) => pair.join(',')).join(' ')}
+          fill="none"
+          stroke={c.accent}
+          strokeWidth={3}
+        />
+        {points.map(([x, y], i) => (
+          <Circle key={i} cx={x} cy={y} r={4} fill={c.accent} />
+        ))}
+      </Svg>
+      <Body>{values.join('  →  ')}</Body>
+    </View>
+  );
+}
+export function Summary({ workout: w }: { workout: Workout }) {
+  const logs = w.entries.flatMap(confirmed);
+  const reps = totalReps(w.entries);
+  return (
+    <Card>
+      <Body strong>{w.name}</Body>
+      {w.planName && (
+        <Body>
+          {w.planName} · versão {w.planRevision}
+        </Body>
+      )}
+      <Body>
+        {sessionDay(w).split('-').reverse().join('/')} ·{' '}
+        {new Date(w.ended ?? w.started).toLocaleTimeString('pt-BR')} ·{' '}
+        {clock(seconds(w, w.started).elapsed)}
+      </Body>
+      <Body>
+        {logs.length} séries ·{' '}
+        {reps !== null ? reps + ' repetições' : 'Repetições não registradas em todas as séries'}
+      </Body>
+      {w.entries
+        .filter((e) => e.logs.length)
+        .map((e) => (
+          <View key={e.exercise.id}>
+            <Body strong>
+              {e.exercise.name} · {e.method} · {classification(e)}
+              {e.effort ? ' · ' + e.effort : ''}
+            </Body>
+            {!!e.protocol && <Body>{e.protocol}</Body>}
+            <Body>{formatSets(e)}</Body>
+            {e.loadRecord && (
+              <Body>
+                Carga do exercício: {e.loadRecord.value} kg ·{' '}
+                {new Date(e.loadRecord.at).toLocaleString('pt-BR')}
+              </Body>
+            )}
+          </View>
+        ))}
+      <WorkoutPhoto target={w.id} />
+    </Card>
+  );
+}
+export function History({ history }: { history: Workout[] }) {
+  const exercises = new Map(
+    history.flatMap((w) =>
+      w.entries.filter((e) => e.logs.length).map((e) => [e.exercise.id, e.exercise.name] as const),
+    ),
+  );
+  if (!history.length) return <Body>Nenhuma atividade</Body>;
+  return (
+    <>
+      <Body strong>Evolução por exercício</Body>
+      {Array.from(exercises, ([id, name]) => {
+        const series = progress(history, id).sort((a, b) => a.date - b.date);
+        const refs = series.flatMap((s) => (s.reference ? [s.reference] : []));
+        const last = refs.at(-1),
+          previous = refs.at(-2);
+        return (
+          <Expand key={id} name={name} detail={series.length + ' sessões'}>
+            {last && <Body strong>Última carga · {last.value} kg</Body>}
+            {last && previous && (
+              <Body>
+                Anterior · {previous.value} kg · {difference(last.value, previous.value)}
+              </Body>
+            )}
+            <Body>Da sessão mais antiga à mais recente. Cargas em branco são omitidas.</Body>
+            <Graph
+              label="Maior carga por sessão (kg)"
+              values={series.flatMap((s) => (s.load === null ? [] : [s.load]))}
+            />
+            <Graph
+              label="Total de repetições por sessão"
+              values={series.flatMap((s) => (s.reps === null ? [] : [s.reps]))}
+            />
+            {series.map((s) => (
+              <Body key={s.sessionId}>
+                {s.day.split('-').reverse().join('/')}
+                {s.reference
+                  ? ' · ' +
+                    new Date(s.reference.at).toLocaleTimeString('pt-BR') +
+                    ' · Registro ' +
+                    s.reference.value +
+                    ' kg'
+                  : ''}{' '}
+                · {s.load === null ? 'Sem carga registrada' : 'Máxima ' + s.load + ' kg'} ·{' '}
+                {s.reps === null
+                  ? 'Repetições não registradas em todas as séries'
+                  : s.reps + ' rep.'}
+              </Body>
+            ))}
+          </Expand>
+        );
+      })}
+      <Body strong>Treinos finalizados</Body>
+      {history.map((w) => (
+        <Summary key={w.id} workout={w} />
+      ))}
+    </>
+  );
+}

@@ -1,9 +1,14 @@
 # Roadmap revisado — sem IA
+
+> The [0.3.2 candidate](RELEASE_0.3.2.md) extends the progression baseline with schema 5, local Personal, daily streaks and execution fixes. The physical Android gate is open. Work on 0.4 has not started.
+
 | Versão | Entrega e condição de saída |
 |---|---|
 | 0.1 Foundation | Repo, tema, autenticação, onboarding, SQLite, navegação e placeholders; build Android e testes básicos |
 | 0.2 Strength | Fichas, catálogo licenciado, métodos, cronômetro, histórico; sessão recuperável offline |
 | 0.3 Journey | Agenda, fotos, mapa muscular, XP, fogo, escudos; regras e deduplicação testadas |
+| 0.3.1 Correção | Prévia, início manual, séries sequenciais, descanso automático, pausa, alertas locais e carga opcional; validação física pendente |
+| 0.3.2 Progressão | Séries mínimas e planejadas, histórico, mapa por região e extrato de XP local. Migração v4 e testes automatizados concluídos. Validação física Android pendente |
 | 0.4 Record | GPS corrida/pedal/caminhada, histórico, parciais, traçado local; teste real |
 | 0.5 Running Coach | Agenda de corrida e etapas manuais, TTS local, sem IA; teste de áudio e pausa |
 | 0.6 Health | Health Connect e indicadores transparentes; consentimento e revogação |

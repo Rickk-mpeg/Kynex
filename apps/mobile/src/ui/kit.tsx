@@ -1,3 +1,4 @@
+import { layout } from './layout';
 import { demo } from '../features/demo';
 import { type ReactNode } from 'react';
 import {
@@ -8,6 +9,7 @@ import {
   type TextInputProps,
   View,
   useColorScheme,
+  useWindowDimensions,
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -137,15 +139,25 @@ export function Wordmark() {
   );
 }
 
-export function Screen({ children, tab = false }: { children: ReactNode; tab?: boolean }) {
+export function Screen({
+  children,
+  tab = false,
+  pinned,
+}: {
+  children: ReactNode;
+  tab?: boolean;
+  pinned?: ReactNode;
+}) {
   const c = useColors();
   const { online, error, notice, account, busy, recovery } = useSession();
+  const { width, fontScale } = useWindowDimensions();
   const pending = account?.pending && !recovery;
   return (
     <SafeAreaView
       style={{ flex: 1, backgroundColor: c.bg }}
       edges={tab ? ['top', 'left', 'right'] : undefined}
     >
+      {pinned}
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
@@ -154,10 +166,15 @@ export function Screen({ children, tab = false }: { children: ReactNode; tab?: b
           maxWidth: 600,
           alignSelf: 'center',
           padding: 24,
+          paddingHorizontal: layout(width, fontScale).inset,
           gap: 20,
         }}
       >
-        {demo && <Text style={{ color: c.accent, fontWeight: '600' }}>Demonstração local · KYNEX 0.1</Text>}
+        {demo && (
+          <Text style={{ color: c.accent, fontWeight: '600' }}>
+            Demonstração local · KYNEX 0.3.2
+          </Text>
+        )}
         {!online && (
           <View style={row}>
             <CloudOff size={20} color={c.accent} />

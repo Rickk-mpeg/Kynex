@@ -1,56 +1,160 @@
-import { Pressable, View, Text } from 'react-native';
+import { layout } from '../../src/ui/layout';
+import { StreakCard } from '../../src/journey/StreakCard';
+import { useState } from 'react';
+import { Pressable, View, Text, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowUpRight, CalendarDays, Dumbbell, UserRound } from 'lucide-react-native';
-import { Body, Card, Screen, Title, Wordmark, row, useColors } from '../../src/ui/kit';
+import { CalendarDays, Dumbbell, UserRound } from 'lucide-react-native';
+import { Body, Button, Card, Screen, Title, Wordmark, row, useColors } from '../../src/ui/kit';
 import { useSession } from '../../src/features/session';
+import { useJourney } from '../../src/journey/useJourney';
+import { dayKey, weeklyDates, sessionDay, matchesEvent } from '../../src/journey/dates';
+import { validActivity } from '../../src/journey/rewards';
+import { BodyMap } from '../../src/journey/BodyMap';
 
 export default function Home() {
   const { account } = useSession();
   const router = useRouter();
   const c = useColors();
-  const now = new Date();
-  const hour = now.getHours();
-  const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
+  const { width, fontScale } = useWindowDimensions(),
+    compact = layout(width, fontScale).stack;
+  const [show, toggle] = useState(false);
+  const data = useJourney(account?.id);
+  const now = new Date(data?.now ?? 0);
+  if (!account || !data) return null;
+  const key = dayKey(now);
+  const week = weeklyDates(now).map((d) => dayKey(d));
+  const valid = data.strength.history.filter(validActivity);
+  const label = (n: number) => (n === 1 ? '1 treino concluído' : n + ' treinos concluídos');
+  const completed = valid.filter((w) => week.includes(sessionDay(w)));
+  const today = data.events
+    .filter(
+      (e) => e.kind === 'workout' && e.date >= key && !completed.some((w) => matchesEvent(w, e)),
+    )
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
   return (
     <Screen tab>
       <View style={[row, { justifyContent: 'space-between' }]}>
         <Wordmark />
         <Pressable
-          accessibilityRole="button"
           accessibilityLabel="Meu perfil"
           onPress={() => router.push('/perfil')}
           style={{ backgroundColor: c.soft, padding: 13, borderRadius: 24 }}
         >
-          <UserRound color={c.accent} size={22} />
+          <UserRound color={c.accent} />
         </Pressable>
       </View>
-      <View style={{ gap: 8, marginVertical: 20 }}>
-        <Text style={{ color: c.accent, fontWeight: '600', fontSize: 15 }}>
-          {now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
+      <View style={{ gap: 6 }}>
+        <Text style={{ color: c.accent, fontWeight: '600' }}>
+          {now.toLocaleDateString('pt-BR', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+          })}
         </Text>
         <Title>
-          {greeting}, {account?.profile?.display_name}!
+          {now.getHours() < 12 ? 'Bom dia' : now.getHours() < 18 ? 'Boa tarde' : 'Boa noite'},{' '}
+          {account.profile?.display_name}!
         </Title>
       </View>
-      {(
-        [
-          ['/atividades', Dumbbell, 'Atividades', 'Nenhuma atividade registrada.'],
-          ['/agenda', CalendarDays, 'Agenda', 'Nenhum evento agendado.'],
-        ] as const
-      ).map(([path, Icon, title, message]) => (
-        <Pressable key={path} onPress={() => router.push(path)} accessibilityRole="button">
+      <View style={compact ? { gap: 12 } : row}>
+        <StreakCard daily={data.daily} wide={compact} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Abrir progressão"
+          style={compact ? undefined : { flex: 2 }}
+          onPress={() => router.push('/progressao')}
+        >
           <Card>
-            <View style={[row, { justifyContent: 'space-between' }]}>
-              <View style={{ backgroundColor: c.soft, padding: 12, borderRadius: 16 }}>
-                <Icon color={c.accent} size={24} />
-              </View>
-              <ArrowUpRight color={c.muted} size={22} />
+            <Body strong>
+              Nível {data.level.level} · {data.level.title} ›
+            </Body>
+            <Body>
+              {data.level.current}/{data.level.need} XP
+            </Body>
+            <View style={{ height: 8, borderRadius: 4, backgroundColor: c.soft }}>
+              <View
+                style={{
+                  height: 8,
+                  borderRadius: 4,
+                  backgroundColor: c.accent,
+                  width: Math.min(1, data.level.current / data.level.need) * 100 + '%',
+                }}
+              />
             </View>
-            <Text style={{ color: c.ink, fontSize: 21, fontWeight: '700' }}>{title}</Text>
-            <Body>{message}</Body>
           </Card>
         </Pressable>
-      ))}
+      </View>
+      {!!data.error && <Body>{data.error}</Body>}
+      <Card>
+        <Body strong>
+          {today
+            ? today.date === key
+              ? 'Treino de hoje'
+              : 'Próximo · ' + today.date.split('-').reverse().join('/')
+            : 'Hoje'}
+        </Body>
+        <Text style={{ color: c.ink, fontSize: 22, fontWeight: '800' }}>
+          {today?.title ?? 'Sem treino planejado'}
+        </Text>
+        {today ? (
+          <Button
+            label="Abrir Atividades"
+            onPress={() =>
+              router.navigate(
+                today.templateId
+                  ? { pathname: '/atividades', params: { event: today.id } }
+                  : '/atividades',
+              )
+            }
+          />
+        ) : (
+          <Button quiet label="Planejar na Agenda" onPress={() => router.push('/agenda')} />
+        )}
+      </Card>
+      <Button
+        quiet
+        label={show ? 'Fechar detalhes' : 'Como funciona a ofensiva e o XP?'}
+        onPress={() => toggle(!show)}
+      />
+      {show && (
+        <Card>
+          <Body>
+            Atividade válida ou descanso registrado vale 40 XP por dia. O primeiro nível pede 100 XP
+            e o custo sobe 50 XP por nível.
+          </Body>
+          <Body>
+            A ofensiva conta dias treinados. Uma falta sem proteção em dia útil quebra a sequência
+            depois da meia-noite. Descanso, escudos e fins de semana preservam o fogo.
+          </Body>
+          {data.xp.entries.slice(0, 10).map((e) => (
+            <Body key={e.id}>
+              {(e.day ?? dayKey(e.at)).split('-').reverse().join('/')} · {e.reason} +{e.amount} XP
+            </Body>
+          ))}
+        </Card>
+      )}
+      <Button quiet label="Ver progressão e extrato" onPress={() => router.push('/progressao')} />
+      <BodyMap history={data.strength.history} now={data.now} />
+      <Pressable onPress={() => router.push('/agenda')}>
+        <Card>
+          <CalendarDays color={c.accent} />
+          <Body strong>Esta semana</Body>
+          <Body>
+            {label(completed.length)} ·{' '}
+            {data.events.filter((e) => week.includes(e.date) && e.kind === 'workout').length}{' '}
+            planejados
+          </Body>
+        </Card>
+      </Pressable>
+      <Pressable onPress={() => router.push('/atividades')}>
+        <Card>
+          <Dumbbell color={c.accent} />
+          <Body strong>Evolução</Body>
+          <Body>
+            {label(valid.length)} · {data.xp.total} XP
+          </Body>
+        </Card>
+      </Pressable>
     </Screen>
   );
 }

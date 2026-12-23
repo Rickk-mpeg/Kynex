@@ -5,7 +5,7 @@ import { AppState, Linking } from 'react-native';
 import * as Network from 'expo-network';
 import * as SecureStore from 'expo-secure-store';
 import { openDatabaseSync } from 'expo-sqlite';
-import { localStore, migrate, type Account, type Theme } from '../data/local';
+import { localStore, migrate, type Account, type Theme, type BodyStyle } from '../data/local';
 import { callback, matchesSession, networkAvailable, parseCallback } from '../data/protocol';
 import { configured, ownerKey, recoveryKey, remote, sessionKey } from '../data/remote';
 
@@ -33,6 +33,10 @@ let state: State = {
   notice: '',
 };
 let store: ReturnType<typeof localStore>;
+export function trainingDatabase() {
+  return store.db;
+}
+
 const listeners = new Set<() => void>();
 function subscribe(listener: () => void) {
   listeners.add(listener);
@@ -252,7 +256,7 @@ export function finishProfile(name: string) {
     if (!state.account || state.recovery || state.account.profile) return;
     const { id, theme } = state.account;
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-    store.save({ id, display_name: name.trim(), timezone }, !demo, theme);
+    store.save({ id, display_name: name.trim(), timezone }, !demo, theme, true);
     patch({ account: store.read(id) });
     await sync();
   });
@@ -263,7 +267,15 @@ export function logout() {
     const id = state.account?.id;
     if (!id) return;
     if (demo) {
-      store.clear(demoId);
+      const files = store.db.getAllSync<{ path: string }>(
+        'SELECT path FROM photo_assets WHERE owner=?',
+        demoId,
+      );
+      store.clear(demoId, true);
+      if (files.length) {
+        const { erase } = await import('../photos/storage');
+        await Promise.all(files.map((f) => erase(f.path)));
+      }
       patch({ account: store.read(demoId) });
       return;
     }
@@ -281,4 +293,15 @@ export function logout() {
       await SecureStore.deleteItemAsync(recoveryKey);
     }
   });
+}
+
+export function chooseBody(body: BodyStyle) {
+  const { account } = state;
+  if (!account) return;
+  try {
+    store.body(account.id, body);
+    patch({ account: { ...account, body } });
+  } catch {
+    patch({ error: 'Não foi possível salvar a representação.' });
+  }
 }

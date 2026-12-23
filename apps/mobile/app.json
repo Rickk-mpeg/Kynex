@@ -3,8 +3,10 @@
     "name": "KYNEX",
     "slug": "kynex",
     "scheme": "kynex",
-    "version": "0.1.0",
-    "platforms": ["android"],
+    "version": "0.3.2",
+    "platforms": [
+      "android"
+    ],
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "app.kynex.mobile",
@@ -14,8 +16,24 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
+      "permissions": [
+        "android.permission.VIBRATE"
       ]
     },
-    "plugins": ["expo-router", "expo-sqlite", "expo-secure-store"]
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-secure-store",
+      [
+        "expo-audio",
+        {
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
+        }
+      ],
+      "expo-notifications"
+    ]
   }
 }
