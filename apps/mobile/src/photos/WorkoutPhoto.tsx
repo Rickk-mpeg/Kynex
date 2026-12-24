@@ -8,6 +8,12 @@ export function WorkoutPhoto({ target, refresh }: { target: string; refresh?: ()
   const { account } = useSession();
   const [busy, set] = useState(false),
     [error, fail] = useState('');
+  const [preview, show] = useState<string>();
+  const resolve = useRef<(ok: boolean) => void>(() => {});
+  function decide(ok: boolean) {
+    resolve.current(ok);
+    show(undefined);
+  }
   const alive = useRef(true),
     lock = useRef(false);
   const [, reload] = useState(0);
@@ -15,6 +21,7 @@ export function WorkoutPhoto({ target, refresh }: { target: string; refresh?: ()
     alive.current = true;
     return () => {
       alive.current = false;
+      resolve.current(false);
     };
   }, []);
   useFocusEffect(
@@ -26,7 +33,7 @@ export function WorkoutPhoto({ target, refresh }: { target: string; refresh?: ()
   const owner = account.id,
     repo = photos(trainingDatabase(), owner),
     uri = repo.uri(target);
-  const save = async (remove = false, crop = false) => {
+  const save = async (remove = false, crop = true, camera = false) => {
     if (lock.current) return;
     lock.current = true;
     set(true);
@@ -47,6 +54,13 @@ export function WorkoutPhoto({ target, refresh }: { target: string; refresh?: ()
             if (!alive.current || repo.uri(target) !== uri) throw Error('stale');
             repo.reserve(next);
           },
+          camera,
+          (path) =>
+            new Promise<boolean>((accept) => {
+              if (!alive.current) return accept(false);
+              resolve.current = accept;
+              show(path);
+            }),
         );
         if (message) fail(message);
       }
@@ -66,7 +80,19 @@ export function WorkoutPhoto({ target, refresh }: { target: string; refresh?: ()
   };
   return (
     <View style={{ gap: 8 }}>
-      {uri && (
+      {preview && (
+        <>
+          <Image
+            accessibilityLabel="Prévia da nova foto"
+            source={{ uri: preview }}
+            style={{ width: '100%', aspectRatio: 1, borderRadius: 16 }}
+            resizeMode="contain"
+          />
+          <Button label="Salvar esta foto" onPress={() => decide(true)} />
+          <Button quiet label="Cancelar" onPress={() => decide(false)} />
+        </>
+      )}
+      {uri && !preview && (
         <Image
           source={{ uri }}
           accessibilityLabel="Foto local do treino"
@@ -75,6 +101,12 @@ export function WorkoutPhoto({ target, refresh }: { target: string; refresh?: ()
           resizeMode="contain"
         />
       )}
+      <Button
+        quiet
+        disabled={busy}
+        label="Usar foto inteira da galeria"
+        onPress={() => save(false, false)}
+      />
       {!!error && <Body>{error}</Body>}
       <Button
         quiet
@@ -85,8 +117,8 @@ export function WorkoutPhoto({ target, refresh }: { target: string; refresh?: ()
       <Button
         quiet
         disabled={busy}
-        label="Escolher e recortar foto"
-        onPress={() => save(false, true)}
+        label="Tirar e recortar foto"
+        onPress={() => save(false, true, true)}
       />
       {uri && (
         <Button

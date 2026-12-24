@@ -50,13 +50,17 @@ test('cria ficha pela pesquisa, registra uma série, pausa e fecha no histórico
   await fireEvent.press(await screen.findByLabelText('Atividades'));
   await press('Criar ficha');
   await fireEvent.changeText(screen.getByLabelText('Nome da ficha'), 'Minha ficha');
+  expect(screen.getByRole('button', { name: 'Salvar ficha' })).toBeDisabled();
+  expect(
+    screen.getByText('Adicione pelo menos um exercício antes de salvar sua ficha.'),
+  ).toBeVisible();
   await press('+ Adicionar exercício');
   await fireEvent.changeText(screen.getByLabelText('Buscar exercício'), 'supino reto');
   await press('Supino reto');
   expect(screen.getByText(/Alternativas para o mesmo grupo muscular/)).toHaveTextContent(
     /Supino com halteres/,
   );
-  await press('Adicionar à ficha');
+  await fireEvent.press(screen.getByLabelText('Adicionar Supino reto'));
   await press('Pirâmide');
   await fireEvent.changeText(screen.getByLabelText('Descanso em segundos (opcional)'), '30');
   await fireEvent.changeText(screen.getByLabelText('Séries planejadas (opcional)'), '2');
@@ -69,6 +73,10 @@ test('cria ficha pela pesquisa, registra uma série, pausa e fecha no histórico
   expect(repo.active()).toBeUndefined();
   expect(await screen.findByText(/2 séries · 10–12/)).toBeVisible();
   await press('Iniciar treino');
+  await fireEvent.press(screen.getByLabelText('Início'));
+  expect(screen.queryByText('Começar com Personal')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('Atividades'));
+  expect(await screen.findByText('Próxima série')).toBeVisible();
   await press('Próxima série');
   expect(repo.active().entries[0].logs[0].done).toBe(true);
   expect(repo.active().entries[0].logs[0].reps).toBe('');
@@ -104,9 +112,8 @@ test('cria ficha pela pesquisa, registra uma série, pausa e fecha no histórico
   await press('PESSOAL');
   await press('‹ Voltar');
   await press('Ver semana');
-  await press('Repetir por 4 semanas');
-  await press('Planejar treino');
-  expect(await screen.findByText('Treino · Remover')).toBeVisible();
+  expect(screen.queryByText('Planejar treino')).toBeNull();
+  expect(screen.getByText('Ajustar agenda no Personal')).toBeVisible();
   await fireEvent.press(screen.getByLabelText('Início'));
   expect(await screen.findByText(/1 treino concluído · 190 XP/)).toBeVisible();
   await fireEvent.press(screen.getByLabelText('Abrir progressão'));

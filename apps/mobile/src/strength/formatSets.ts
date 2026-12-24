@@ -20,7 +20,8 @@ export function formatSets(e: Partial<ExerciseLog>) {
   const logs = confirmed(e);
   const common = logs.every((l) => !l.load) ? load(e.loadRecord?.value) : '';
   for (const l of logs) {
-    const reps = recordedReps(l.reps);
+    const seconds = recordedReps(l.seconds);
+    const reps = seconds ? seconds + ' s' : recordedReps(l.reps);
     const kg = load(l.load) || common,
       prev = groups.at(-1);
     if (prev && prev.load === kg && prev.reps === reps) prev.count++;

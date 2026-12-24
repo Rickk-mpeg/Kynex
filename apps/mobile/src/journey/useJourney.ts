@@ -1,3 +1,5 @@
+import { plans } from '../personal/repository';
+import { randomUUID } from 'expo-crypto';
 import { streakStore } from './streak';
 import { subscribeTraining } from '../data/trainingChanges';
 import { useCallback, useState, useMemo } from 'react';
@@ -17,7 +19,11 @@ export function useJourney(owner?: string) {
         const time = Date.now();
         try {
           const db = trainingDatabase();
-          db.withTransactionSync(() => ledger(db, owner!).reconcile(time));
+          db.withTransactionSync(() => {
+            plans(db, owner!, randomUUID).extend(time);
+            streakStore(db, owner!).advance(time);
+            ledger(db, owner!).reconcile(time);
+          });
           setError('');
         } catch {
           setError(

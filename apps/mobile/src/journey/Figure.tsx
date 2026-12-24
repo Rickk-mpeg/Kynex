@@ -86,6 +86,15 @@ export function Figure({
           {[...limbs, ...(back ? rear : front)].map(([region, path]) => (
             <Path
               key={region}
+              transform={
+                shape === 'female'
+                  ? ['Glúteos', 'Quadríceps', 'Abdutores', 'Posteriores', 'Adutores'].includes(
+                      region,
+                    )
+                    ? 'translate(-8 0) scale(1.10 1)'
+                    : 'translate(8 0) scale(0.90 1)'
+                  : undefined
+              }
               d={path}
               fill={colors[region]}
               stroke={focus === region ? c.ink : c.paper}

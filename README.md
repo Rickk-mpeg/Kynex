@@ -1,6 +1,8 @@
 # KYNEX — Your way to be healthy
 
-> **0.3.2 release candidate** — See the [release report](docs/RELEASE_0.3.2.md), [Android checks](docs/QA_0.3.2.md), [Personal](docs/PERSONAL.md) and [daily streaks](docs/STREAKS.md). Native validation is pending. Use a disposable demo profile for tests.
+> **0.3.2 · SQLite v6** — [Changes, store and Android validation](docs/MASTER_0.3.2.md).
+
+> **Previous 0.3.2 release candidate** — See the [release report](docs/RELEASE_0.3.2.md), [Android checks](docs/QA_0.3.2.md), [Personal](docs/PERSONAL.md) and [daily streaks](docs/STREAKS.md). Native validation is pending. Use a disposable demo profile for tests.
 
 A [versão 0.3.2](docs/JOURNEY.md#032) integra séries, histórico de cargas, agenda, mapa muscular e extrato de XP. Em Início, abra **Ver progressão e extrato**. Em Meu perfil, escolha o desenho do mapa. A Foundation 0.1 continua disponível com conta, temas e modo de demonstração.
 

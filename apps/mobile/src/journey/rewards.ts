@@ -68,6 +68,13 @@ export function ledger(db: SQLiteDatabase, owner: string) {
       ),
     finish(w: Workout) {
       if (w.ended === null || !validActivity(w)) return;
+      if (
+        db.runSync(
+          "DELETE FROM journey_records WHERE owner=? AND kind='setting' AND id='pendingWelcome'",
+          owner,
+        ).changes
+      )
+        give('profile', 100, 'Cadastro concluído', w.ended);
       const day = sessionDay(w);
       give('day:' + day, 40, 'Atividade registrada', w.ended, w.id, 2, day);
       if (
@@ -149,6 +156,15 @@ export function ledger(db: SQLiteDatabase, owner: string) {
         plans.get(key)!.push(e);
       }
       if (!plans.size) return;
+      // Weekly XP follows the recorded schedule. A paid blocker never buys routine XP.
+      const protectedDates = new Set(
+        db
+          .getAllSync<{ day: string }>(
+            "SELECT day FROM continuity_days WHERE owner=? AND state='protected'",
+            owner,
+          )
+          .map((r) => r.day),
+      );
       const valid = groupByDay(
         records().filter((w) => validActivity(w) && w.ended! <= now),
         sessionDay,
@@ -163,7 +179,9 @@ export function ledger(db: SQLiteDatabase, owner: string) {
           JSON.stringify({ at: now }),
         );
         const safe = new Set(items.filter((e) => e.kind !== 'workout').map((e) => e.date));
-        const matches = items.every((e) => safe.has(e.date) || weekend(e.date) || completed(e));
+        const matches = items.every(
+          (e) => safe.has(e.date) || protectedDates.has(e.date) || weekend(e.date) || completed(e),
+        );
         if (
           matches &&
           items.some(

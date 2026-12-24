@@ -81,7 +81,7 @@ test('protege rotas, conclui perfil offline, sincroniza e sai da conta', async (
   for (const [tab, content] of [
     ['Atividades', 'Nenhuma atividade'],
     ['Personal', 'Gerar plano'],
-    ['Agenda', 'Planejar treino'],
+    ['Agenda', 'Organizar a semana'],
     ['Social', 'Em breve'],
   ]) {
     await fireEvent.press(screen.getByLabelText(tab));

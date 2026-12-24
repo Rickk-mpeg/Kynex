@@ -33,6 +33,7 @@ export const equipment = [
 ];
 export const splits = ['Corpo inteiro', 'Superior / Inferior', 'Empurrar / Puxar / Pernas'];
 export type Preferences = {
+  modalities?: string[];
   primary: string;
   secondary: string[];
   level: string;

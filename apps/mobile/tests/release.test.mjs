@@ -335,6 +335,7 @@ test('removing event, template and draft releases only the last private photo li
   repo.save({ ...template, revision: 0 });
   a.replace('p', { id, path });
   j.saveEvent({ id: 'event', templateId: 'p', kind: 'workout', title: 'A', date: '2026-12-01' });
+  a.copy('p', 'event'); // Legacy occurrence with its own reference.
   repo.begin({ ...start('session', template, time(1)), eventId: 'event' });
   const erased = [];
   const collect = () => collectPhotos(db, 'a', 'file:///private/', async (uri) => erased.push(uri));

@@ -3,11 +3,14 @@ import { demo } from '../src/features/demo';
 import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Body, Button, Card, Screen, ThemePicker, Title } from '../src/ui/kit';
-import { logout, useSession } from '../src/features/session';
+import { wallet } from '../src/journey/wallet';
+import { useJourney } from '../src/journey/useJourney';
+import { trainingDatabase, logout, useSession } from '../src/features/session';
 
 export default function Profile() {
   const router = useRouter();
   const { account, busy, online } = useSession();
+  const journey = useJourney(account?.id);
   const message = [
     demo
       ? 'O perfil, as fichas e todo o histórico de demonstração serão apagados.'
@@ -22,8 +25,13 @@ export default function Profile() {
       <Title>Meu perfil</Title>
       <Card>
         <Body strong>{account?.profile?.display_name}</Body>
+        {journey && account && wallet(trainingDatabase(), account.id).inventory('title') > 0 && (
+          <Body>No meu ritmo</Body>
+        )}
         <Body>Português (Brasil) · {account?.profile?.timezone}</Body>
       </Card>
+      <Button label="Diário de recuperação" onPress={() => router.push('/recuperacao')} />
+      <Button label="Loja de recompensas" onPress={() => router.push('/loja')} />
       <ThemePicker />
       <Button quiet label="Perfil de treino" onPress={() => router.push('/personal')} />
       <BodyPicker />

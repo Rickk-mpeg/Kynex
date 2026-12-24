@@ -35,14 +35,20 @@ export function Fire({
       scale.stopAnimation();
     };
   }, [ignite, scale]);
-  const color = d.active ? flameColor(d.count) : '#8895AA';
+  const color = d.count ? flameColor(d.count) : '#8895AA';
   return (
     <Animated.View
       accessible
-      accessibilityLabel={d.active ? 'Ofensiva ativa hoje' : 'Ofensiva inativa hoje'}
+      accessibilityLabel={
+        d.active
+          ? 'Ofensiva ativa hoje'
+          : d.count
+            ? 'Sequência preservada'
+            : 'Ofensiva inativa hoje'
+      }
       style={{ transform: [{ scale }] }}
     >
-      <Flame size={size} color={color} fill={d.active ? color : 'transparent'} />
+      <Flame size={size} color={color} fill={d.count ? color : 'transparent'} />
     </Animated.View>
   );
 }
@@ -55,7 +61,7 @@ export function StreakCard({ daily, wide = false }: { daily: Daily; wide?: boole
         'Ofensiva · ' +
         daily.count +
         (daily.count === 1 ? ' dia · ' : ' dias · ') +
-        (daily.active ? 'ativa hoje' : 'inativa hoje')
+        (daily.active ? 'ativa hoje' : daily.count ? 'sequência preservada' : 'inativa hoje')
       }
       style={wide ? undefined : { flex: 1 }}
       onPress={() => router.push('/ofensiva')}
@@ -147,6 +153,7 @@ export function Goal({
 }
 export function Ignition({ owner }: { owner: string }) {
   const data = useJourney(owner);
+  const router = useRouter();
   if (!data?.daily.active) return null;
   return (
     <Card>
@@ -157,6 +164,9 @@ export function Ignition({ owner }: { owner: string }) {
         {data.streak === 1 ? ' dia' : ' dias'} de ofensiva
       </Body>
       <Goal owner={owner} daily={data.daily} />
+      {!data.daily.todayRule && (
+        <Choice label="Configurar dias protegidos" onPress={() => router.push('/ofensiva')} />
+      )}
     </Card>
   );
 }

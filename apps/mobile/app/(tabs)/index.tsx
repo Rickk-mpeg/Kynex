@@ -56,6 +56,15 @@ export default function Home() {
           {account.profile?.display_name}!
         </Title>
       </View>
+      {!data.strength.templates.some((t) => t.entries.length > 0) && (
+        <Card>
+          <Body strong>Monte seu primeiro treino com o Personal</Body>
+          <Body>
+            Escolha os dias, o tempo e os equipamentos. Revise a sugestão antes de salvar.
+          </Body>
+          <Button label="Começar com Personal" onPress={() => router.navigate('/personal')} />
+        </Card>
+      )}
       <View style={compact ? { gap: 12 } : row}>
         <StreakCard daily={data.daily} wide={compact} />
         <Pressable
@@ -108,7 +117,11 @@ export default function Home() {
             }
           />
         ) : (
-          <Button quiet label="Planejar na Agenda" onPress={() => router.push('/agenda')} />
+          <Button
+            quiet
+            label="Planejar com Personal"
+            onPress={() => router.navigate('/personal')}
+          />
         )}
       </Card>
       <Button
@@ -123,8 +136,9 @@ export default function Home() {
             e o custo sobe 50 XP por nível.
           </Body>
           <Body>
-            A ofensiva conta dias treinados. Uma falta sem proteção em dia útil quebra a sequência
-            depois da meia-noite. Descanso, escudos e fins de semana preservam o fogo.
+            A ofensiva inclui os dias protegidos após a configuração. Uma falta sem proteção quebra
+            a sequência depois da meia-noite. Após configurar os dias protegidos, marcar descanso
+            não altera a escala.
           </Body>
           {data.xp.entries.slice(0, 10).map((e) => (
             <Body key={e.id}>

@@ -1,5 +1,7 @@
 # Daily streaks — 0.3.2
 
+> [Master 0.3.2 update](MASTER_0.3.2.md) takes precedence for schema 6, activity photos, planning, protected days and rewards. Earlier test reports describe their respective snapshots.
+
 ## One qualifying activity per local date
 
 Strength is the only implemented activity source. `validActivity` requires a finished, nonempty session and enough confirmed sets for **every** exercise. The minimum defaults to one. Repetitions, loads and optional planned targets do not gate a confirmed set. A partially recorded workout stays in history and can still contribute actual sets to the muscle map. It earns no new activity XP or daily flame. Opening a plan, generating it, starting a timer, editing, viewing the calendar and choosing a goal cannot light the flame.
@@ -10,7 +12,7 @@ Finishing a workout in one SQLite transaction saves the history snapshot, update
 
 New sessions retain their completion date and device timezone. Crossing midnight assigns a session to the day it finishes. Changes of timezone affect today's boundary and future completions. Historical keys never move. The calendar walks local dates at noon, avoiding a fixed 24-hour assumption across DST. Focus, foreground, local midnight and a one-minute guard refresh the current date. Both Home and Agenda read the same store. The dedicated screen keeps AMIGOS reserved and private.
 
-The streak counts active days back to the last uncovered missed weekday. Today may still be open. Planned rest, existing shields, weekends and spent freezes bridge a gap without incrementing the count. Weekly rest is respected. A separate total counts distinct activity dates through today. A break does not erase recorded dates or achieved milestones.
+Before weekly setup, the legacy streak counts active days back to the last uncovered missed weekday. Today may still be open. Planned rest, existing shields, weekends and spent freezes bridge a gap without incrementing the count. Weekly rest is respected. A separate total counts distinct activity dates through today. A break does not erase recorded dates or achieved milestones.
 
 ## Goals and color
 
@@ -27,9 +29,15 @@ Progress is rounded to the nearest integer and clamped to 0–100. With no goal 
 | 150–999 | Purple to gold in steps of (1 + floor((day − 150) / 50)) / 18 |
 | 1000 and above | #FFBA18 |
 
-## Freezes
+## Weekly rules in schema 6
 
-The local balance starts at two, with a cap of three. A newly rewarded weekly review restores one if below the cap. There is no purchase or remote service. In Agenda, confirm a single eligible past weekday without activity or protection. A unique debit and an immutable Protegido event are committed together. The transaction prevents replay and rejects future dates, weekends, invalid dates, rest, existing protection and empty balances. Existing manual holiday or pause shields remain separate. Protection gives neither XP nor an active day.
+Open the flame and save zero to two protected weekdays. The initial selection applies today. Changes require 30 days between saves and start tomorrow. Saturday and Sunday are fixed. A protected date extends a live sequence by one, even without activity. Only a first eligible activity starts a sequence. Activity on any day takes precedence. A new rest annotation alone cannot protect an active date.
+
+The first uncovered missed active date of the month opens a freeze. Count up to three missed **active** dates, skipping weekends and protected weekdays. A valid activity ends that freeze. Its start month determines the allowance. Unused monthly grants do not accumulate. A freeze spanning two months completes before a new grant can start. Use an already purchased blocker for one further missed active date if no freeze is available. A loss stops consumption. Closing a day writes the local date, timezone, count, state and freeze start atomically with inventory. Reopening cannot consume twice. Configure from the flame to switch to the new rules.
+
+## Legacy freezes before weekly setup
+
+The local balance starts at two, with a cap of three. A newly rewarded weekly review restores one if below the cap. Legacy credits remain separate from purchased blockers. In Agenda, confirm a single eligible past weekday without activity or protection. A unique debit and an immutable Protegido event are committed together. The transaction prevents replay and rejects future dates, weekends, invalid dates, rest, existing protection and empty balances. Existing manual holiday or pause shields remain separate. Protection gives neither XP nor an active day.
 
 ## Calendar refresh and completion
 

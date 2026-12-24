@@ -2,8 +2,8 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { dayKey, shiftDay } from '../journey/dates.ts';
 import { journeyRepository } from '../journey/model.ts';
 import { detachPhoto } from '../photos/cleanup.ts';
-import { repository, validTargets, type Template } from '../strength/model.ts';
-import { photos } from '../photos/repository.ts';
+import { repository, validTemplate, type Template } from '../strength/model.ts';
+
 import { changed } from '../data/trainingChanges.ts';
 import type { Plan } from './profile.ts';
 
@@ -76,6 +76,7 @@ export function plans(db: SQLiteDatabase, owner: string, uuid: () => string) {
             continue;
           keep.add(id);
           const old = existing.find((e) => e.id === id);
+          if (old?.planRevision === plan.revision && old.templateRevision === t.revision) continue;
           const event = {
             id,
             date,
@@ -94,7 +95,6 @@ export function plans(db: SQLiteDatabase, owner: string, uuid: () => string) {
             id,
             JSON.stringify(event),
           );
-          if (!old) photos(db, owner).copy(t.id, id);
         }
       }
     // An automatic schedule change is not consent to delete a user-selected image.
@@ -121,13 +121,7 @@ export function plans(db: SQLiteDatabase, owner: string, uuid: () => string) {
       !draft.sessions.length ||
       new Set(draft.sessions.map((s) => s.day)).size !== draft.sessions.length ||
       draft.sessions.some(
-        (s) =>
-          !Number.isInteger(s.day) ||
-          s.day < 0 ||
-          s.day > 6 ||
-          !s.template.name.trim() ||
-          !s.template.entries.length ||
-          !s.template.entries.every(validTargets),
+        (s) => !Number.isInteger(s.day) || s.day < 0 || s.day > 6 || !validTemplate(s.template),
       )
     )
       throw Error('Confira o nome, os dias e as fichas.');
@@ -144,7 +138,7 @@ export function plans(db: SQLiteDatabase, owner: string, uuid: () => string) {
           archived: false,
         };
         strength.save(template);
-        if (!prior && t.id) photos(db, owner).copy(t.id, template.id);
+
         template.revision++;
         db.runSync(
           'INSERT INTO training_plan_sessions VALUES(?,?,?,?,?,?)',
@@ -209,6 +203,26 @@ export function plans(db: SQLiteDatabase, owner: string, uuid: () => string) {
     changed(owner);
   }
   return {
+    extend(now: number) {
+      const key = 'schedule-through';
+      const date = dayKey(now);
+      if (
+        db.getFirstSync(
+          "SELECT 1 FROM journey_records WHERE owner=? AND kind='setting' AND id=? AND payload=?",
+          owner,
+          key,
+          date,
+        )
+      )
+        return;
+      for (const plan of readPlans()) if (plan.active) schedule(plan, now);
+      db.runSync(
+        "INSERT OR REPLACE INTO journey_records VALUES(?,'setting',?,?)",
+        owner,
+        key,
+        date,
+      );
+    },
     list: () => readPlans(),
     save,
     activate,

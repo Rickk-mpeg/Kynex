@@ -4,9 +4,7 @@
     "slug": "kynex",
     "scheme": "kynex",
     "version": "0.3.2",
-    "platforms": [
-      "android"
-    ],
+    "platforms": ["android"],
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "app.kynex.mobile",
@@ -17,9 +15,7 @@
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
-      "permissions": [
-        "android.permission.VIBRATE"
-      ]
+      "permissions": ["android.permission.CAMERA", "android.permission.VIBRATE"]
     },
     "plugins": [
       "expo-router",

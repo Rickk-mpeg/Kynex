@@ -1,6 +1,8 @@
 # Roadmap revisado — sem IA
 
-> The [0.3.2 candidate](RELEASE_0.3.2.md) extends the progression baseline with schema 5, local Personal, daily streaks and execution fixes. The physical Android gate is open. Work on 0.4 has not started.
+> [Master 0.3.2 update](MASTER_0.3.2.md) takes precedence for schema 6, activity photos, planning, protected days and rewards. Earlier test reports describe their respective snapshots.
+
+> The earlier [0.3.2 candidate](RELEASE_0.3.2.md) extends the progression baseline with schema 5, local Personal, daily streaks and execution fixes. The physical Android gate is open. Work on 0.4 has not started.
 
 | Versão | Entrega e condição de saída |
 |---|---|

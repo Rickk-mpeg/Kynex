@@ -3,6 +3,9 @@ import { Alert, BackHandler, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Body, Button, Card, Field, Screen, Title } from '../ui/kit';
+import { weighted } from '../strength/modality';
+import { validTemplate, latestLoad } from '../strength/model';
+import { ExerciseInfo } from '../strength/ExerciseInfo';
 import { Actions, Choice, Expand } from '../strength/parts';
 import { Editor } from '../strength/Editor';
 import { Library } from '../strength/Library';
@@ -186,9 +189,7 @@ export function Dashboard({ owner }: { owner: string }) {
   if (draft) {
     const invalid = draft.sessions.some(
       (s) =>
-        !s.template.entries.length ||
-        !s.template.name.trim() ||
-        s.template.entries.some((e) => needsReview(e.exercise, p)),
+        !validTemplate(s.template) || s.template.entries.some((e) => needsReview(e.exercise, p)),
     );
     const persist = () =>
       attempt(() => {
@@ -255,10 +256,24 @@ export function Dashboard({ owner }: { owner: string }) {
               ))}
             </Actions>
             {t.entries.map((e) => (
-              <Body key={e.exercise.id}>
-                {e.exercise.name} · {e.sets ? e.sets + ' séries' : 'Séries livres'}
-                {e.plannedReps ? ' · ' + e.plannedReps + ' rep.' : ''}
-              </Body>
+              <Expand key={e.exercise.id} name={e.exercise.name} detail="Execução e histórico">
+                <ExerciseInfo exercise={e.exercise} />
+                <Body>
+                  {e.exercise.name} · {e.sets ? e.sets + ' séries' : 'Séries livres'}
+                  {e.plannedSeconds
+                    ? ' · ' + e.plannedSeconds + ' s'
+                    : e.plannedReps
+                      ? ' · ' + e.plannedReps + ' rep.'
+                      : ''}
+                </Body>
+                {weighted(e.exercise) && (
+                  <LoadHint
+                    history={history}
+                    id={e.exercise.id}
+                    beginner={p.level === 'Iniciante'}
+                  />
+                )}
+              </Expand>
             ))}
             {!t.entries.length && (
               <Body>Sem opções compatíveis. Revise a divisão ou adicione um exercício.</Body>
@@ -270,12 +285,13 @@ export function Dashboard({ owner }: { owner: string }) {
           </Card>
         ))}
         <Body>
-          Com séries livres, a estimativa considera três séries por exercício. Nenhuma repetição ou
+          O tempo real pode variar. A estimativa inclui transições e descanso entre séries. Com
+          séries livres, a estimativa considera três séries por exercício. Nenhuma repetição ou
           carga é preenchida automaticamente.
         </Body>
         {invalid && <Body>Revise fichas vazias ou restrições antes de salvar.</Body>}
         <Choice
-          label="Ativar e planejar quatro semanas"
+          label="Repetir semanalmente na Agenda"
           selected={draft.active}
           onPress={() => set({ ...draft, active: !draft.active })}
         />
@@ -375,7 +391,7 @@ export function Dashboard({ owner }: { owner: string }) {
                   plan.active ? 'Desativar plano?' : 'Ativar plano?',
                   plan.active
                     ? 'Os próximos eventos deste plano serão retirados da Agenda.'
-                    : 'Serão planejadas quatro semanas na Agenda.',
+                    : 'A agenda será renovada semanalmente enquanto o plano estiver ativo.',
                   [
                     { text: 'Cancelar' },
                     {
@@ -452,5 +468,35 @@ export function Dashboard({ owner }: { owner: string }) {
           );
         })}
     </Screen>
+  );
+}
+
+function LoadHint({
+  history,
+  id,
+  beginner,
+}: {
+  history: import('../strength/model').Workout[];
+  id: string;
+  beginner: boolean;
+}) {
+  const last = latestLoad(history, id)?.value;
+  if (!last) return <Body>Sem carga anterior. Defina a carga com orientação profissional.</Body>;
+  const recent = history
+    .flatMap((w) => w.entries.filter((x) => x.exercise.id === id && x.logs.some((l) => l.done)))
+    .slice(0, 2);
+  const review =
+    !beginner &&
+    recent.length === 2 &&
+    recent.every(
+      (e) => e.effort === 'Leve' && e.sets && e.logs.filter((l) => l.done).length >= Number(e.sets),
+    );
+  return (
+    <Body>
+      Última carga · {last} kg.{' '}
+      {review
+        ? 'As últimas duas metas foram registradas como leves. Se desejar, revise a progressão com seu treinador.'
+        : 'Use o histórico como referência. Você pode manter ou reduzir a carga.'}
+    </Body>
   );
 }

@@ -34,6 +34,13 @@ export function BodyMap({ history, now }: { history: Workout[]; now: number }) {
     <View style={{ gap: 12 }}>
       <Card>
         <Body strong>Mapa muscular</Body>
+        <Body>
+          {body === 'female'
+            ? 'Representação feminina'
+            : body === 'male'
+              ? 'Representação masculina'
+              : 'Representação neutra'}
+        </Body>
         <View style={[row, { gap: 4 }]}>
           {[false, true].map((back) => (
             <View key={String(back)} style={{ flex: 1, alignItems: 'center' }}>

@@ -2,8 +2,7 @@ import { labels } from '../../src/personal/repository';
 import { Ignition } from '../../src/journey/StreakCard';
 import { streakStore } from '../../src/journey/streak';
 import { validActivity } from '../../src/journey/rewards';
-import { WorkoutPhoto } from '../../src/photos/WorkoutPhoto';
-import { photos } from '../../src/photos/repository';
+
 import { changed } from '../../src/data/trainingChanges';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, BackHandler } from 'react-native';
@@ -16,7 +15,7 @@ import { Library } from '../../src/strength/Library';
 import { Editor } from '../../src/strength/Editor';
 import { Preview, Session, Timer } from '../../src/strength/Session';
 import { cancelRestNotification } from '../../src/strength/restAlerts';
-import { History, Summary } from '../../src/strength/History';
+import { LegacyPhotos, History, Summary } from '../../src/strength/History';
 import {
   repository,
   start,
@@ -93,17 +92,23 @@ function Workspace({ owner }: { owner: string }) {
         { text: 'Continuar editando' },
         { text: 'Sair', onPress: () => setPage('Fichas') },
       ]);
-    else if (!pages.includes(page)) setPage('Fichas');
+    else if (repo.active()) {
+      if (page !== 'Treino') setPage('Treino');
+      else router.navigate('/');
+    } else if (!pages.includes(page)) setPage('Fichas');
     else return false;
     return true;
-  }, [page]);
+  }, [page, repo, router]);
   useFocusEffect(
     useCallback(() => {
       setData(repo.read());
       if (event) {
         const t = repo.scheduled(event);
         router.setParams({ event: '' });
-        if (!t) Alert.alert('Ficha indisponível.');
+        if (repo.active()) {
+          setPage('Treino');
+          Alert.alert('Conclua o treino atual antes de iniciar outro.');
+        } else if (!t) Alert.alert('Ficha indisponível.');
         else if (page === 'Editar' || page === 'Escolher')
           Alert.alert('Conclua a edição antes de abrir o treino.');
         else {
@@ -140,7 +145,7 @@ function Workspace({ owner }: { owner: string }) {
       ) : (
         <Button
           quiet
-          label={choosing ? 'Voltar à ficha' : training ? 'Ver fichas sem encerrar' : 'Voltar'}
+          label={choosing ? 'Voltar à ficha' : training ? 'Ir ao início sem encerrar' : 'Voltar'}
           onPress={back}
         />
       )}
@@ -173,7 +178,7 @@ function Workspace({ owner }: { owner: string }) {
           {!templates.length && (
             <Card>
               <Body strong>Nenhuma atividade</Body>
-              <Body>Crie uma ficha vazia e escolha os exercícios na biblioteca.</Body>
+              <Body>Comece pelo Personal ou escolha exercícios na biblioteca.</Body>
             </Card>
           )}
           {templates.some((t) => t.archived) && (
@@ -202,7 +207,7 @@ function Workspace({ owner }: { owner: string }) {
                   </Body>
                 ))}
                 {!archived && <Button label="Visualizar treino" onPress={() => openPreview(t)} />}
-                <WorkoutPhoto target={t.id} />
+
                 <Actions>
                   {t.planId ? (
                     <Choice label="Editar no Personal" onPress={() => router.push('/personal')} />
@@ -226,7 +231,6 @@ function Workspace({ owner }: { owner: string }) {
                               name: t.name + ' (cópia)',
                               archived: false,
                             });
-                            photos(trainingDatabase(), owner).copy(t.id, id);
                           }),
                         )
                       )
@@ -288,6 +292,21 @@ function Workspace({ owner }: { owner: string }) {
       )}
       {(page === 'Biblioteca' || choosing) && (
         <Library
+          registerActivity={
+            !choosing && !active
+              ? (exercise) =>
+                  openPreview({
+                    standalone: true,
+                    id: randomUUID(),
+                    revision: 0,
+                    name: 'Avulso · ' + exercise.name,
+                    archived: false,
+                    entries: [
+                      { exercise, method: 'Tradicional', protocol: '', sets: '', rest: '' },
+                    ],
+                  })
+              : undefined
+          }
           custom={custom}
           save={add}
           select={
@@ -353,7 +372,12 @@ function Workspace({ owner }: { owner: string }) {
           <Button label="Ver histórico" onPress={() => setPage('Histórico')} />
         </>
       )}
-      {page === 'Histórico' && <History history={history} />}
+      {page === 'Histórico' && (
+        <>
+          <LegacyPhotos owner={owner} templates={templates} />
+          <History history={history} />
+        </>
+      )}
     </Screen>
   );
 }

@@ -1,3 +1,4 @@
+import { modalities } from '../strength/modality';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Body, Button, Card, Field, Title } from '../ui/kit';
@@ -111,6 +112,13 @@ export function ProfileEditor({
           values={p.gear}
           multi
           pick={(gear) => patch({ gear })}
+        />
+        <Select
+          title="Modalidades permitidas · vazio permite todas"
+          options={[...modalities]}
+          values={p.modalities ?? []}
+          multi
+          pick={(modalities) => patch({ modalities })}
         />
         <Select
           title="Categorias preferidas"

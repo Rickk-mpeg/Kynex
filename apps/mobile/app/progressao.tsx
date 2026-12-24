@@ -22,12 +22,14 @@ export default function Progress() {
   const workout = strength.history.find((w) => sessionDay(w) === today && validActivity(w));
   const done = new Set(strength.history.filter(validActivity).map(sessionDay));
   const logged = new Set(strength.history.map(sessionDay));
-  const dates = Array.from(new Set([...logged, ...events.map((e) => e.date)]))
+  const dates = Array.from(
+    new Set([...data.daily.states.keys(), ...logged, ...events.map((e) => e.date)]),
+  )
     .filter((d) => d <= today)
     .sort()
     .reverse();
   const short = (date: string) => date.split('-').reverse().join('/');
-  const safe = new Set(events.filter((e) => e.kind !== 'workout').map((e) => e.date));
+
   const review = (weekly: boolean) => {
     try {
       const store = ledger(trainingDatabase(), account.id);
@@ -111,10 +113,10 @@ export default function Progress() {
           </Body>
         )}
       </Expand>
-      <Expand name="Ofensiva e escudos" detail={data.streak + ' dias de atividade'}>
+      <Expand name="Ofensiva e escudos" detail={data.streak + ' dias de sequência'}>
         <Body>
-          Fins de semana, descanso e escudos protegem a sequência. Dias úteis encerrados sem
-          registro ou proteção interrompem a contagem. Adicione escudos pela Agenda.
+          Fins de semana e até dois dias úteis escolhidos preservam a sequência. Configure os dias
+          em Ofensiva. Registrar um descanso não altera os dias escolhidos.
         </Body>
         {dates.length === 0 && <Body>Nenhum dia registrado.</Body>}
         {dates.map((d) => (
@@ -122,22 +124,29 @@ export default function Progress() {
             {short(d)} ·{' '}
             {done.has(d)
               ? 'Atividade'
-              : safe.has(d)
-                ? 'Protegido'
-                : logged.has(d)
-                  ? 'Registro parcial'
-                  : d === today
-                    ? 'Planejado'
-                    : weekend(d)
-                      ? 'Fim de semana'
-                      : 'Sem registro'}
+              : data.daily.states.get(d)?.state === 'freeze'
+                ? 'Congelado'
+                : data.daily.states.get(d)?.state === 'blocker'
+                  ? 'Bloqueio usado'
+                  : data.daily.states.get(d)?.state === 'lost'
+                    ? 'Sequência perdida'
+                    : data.daily.protectedOn(d)
+                      ? 'Protegido'
+                      : logged.has(d)
+                        ? 'Registro parcial'
+                        : d === today
+                          ? 'Planejado'
+                          : weekend(d)
+                            ? 'Fim de semana'
+                            : 'Sem registro'}
           </Body>
         ))}
       </Expand>
       <Expand name="Regras de XP" detail="Como os pontos são calculados">
         <Body>
-          Cadastro · 100 XP uma vez. Primeiro treino válido · 50 XP uma vez. A pontuação anterior à
-          atualização é preservada sem bônus retroativo.
+          Cadastro · 100 XP liberados no primeiro treino válido para novos cadastros. Primeiro
+          treino válido · 50 XP uma vez. A pontuação anterior à atualização é preservada sem bônus
+          retroativo.
         </Body>
         <Body>
           Atividade válida ou descanso registrado · 40 XP por dia, uma vez. Para uma atividade

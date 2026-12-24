@@ -1,3 +1,4 @@
+import { weighted, timed } from './modality';
 import { control, deadline, type Control } from './restTimer';
 import { confirmed, formatSets } from './formatSets';
 import { classification } from '../journey/rewards';
@@ -67,21 +68,27 @@ export function Preview({
             {!!e.minimum && <Body>Mínimo registrado na ficha · {e.minimum}</Body>}
             <Body>
               {planCount(e) === null ? 'Séries sem meta definida' : e.sets + ' séries'} ·{' '}
-              {e.plannedReps?.trim() || 'Repetições não definidas'}
+              {timed(e.exercise)
+                ? e.plannedSeconds
+                  ? e.plannedSeconds + ' s'
+                  : 'Duração livre'
+                : e.plannedReps?.trim() || 'Repetições não definidas'}
             </Body>
             <Body>
               {e.method}
               {' · Descanso ' + (e.rest || '60') + ' s'}
             </Body>
             {!!e.protocol && <Body>{e.protocol}</Body>}
-            <Body>
-              {last
-                ? 'Última carga: ' +
-                  last.value +
-                  ' kg · ' +
-                  new Date(last.at).toLocaleDateString('pt-BR')
-                : 'Sem carga registrada'}
-            </Body>
+            {weighted(e.exercise) && (
+              <Body>
+                {last
+                  ? 'Última carga: ' +
+                    last.value +
+                    ' kg · ' +
+                    new Date(last.at).toLocaleDateString('pt-BR')
+                  : 'Sem carga registrada'}
+              </Body>
+            )}
           </Card>
         );
       })}
@@ -171,14 +178,16 @@ function EndExercise({
   return (
     <>
       <Body strong>Encerrar exercício · {classification(exercise)}</Body>
-      <Field
-        label="Carga utilizada (kg, opcional)"
-        value={load}
-        keyboardType="decimal-pad"
-        maxLength={9}
-        editable={!paused}
-        onChangeText={setLoad}
-      />
+      {weighted(exercise.exercise) && (
+        <Field
+          label="Carga utilizada (kg, opcional)"
+          value={load}
+          keyboardType="decimal-pad"
+          maxLength={9}
+          editable={!paused}
+          onChangeText={setLoad}
+        />
+      )}
       {difference(load, previous) && (
         <Body>Variação desde o registro anterior · {difference(load, previous)}</Body>
       )}
@@ -196,14 +205,16 @@ function EndExercise({
           />
         ))}
       </Actions>
-      <Button
-        label="Salvar carga e continuar"
-        disabled={paused || !load || !validLoad(load)}
-        onPress={() => update((w) => closeExercise(w, index, load, Date.now()))}
-      />
+      {weighted(exercise.exercise) && (
+        <Button
+          label="Salvar carga e continuar"
+          disabled={paused || !load || !validLoad(load)}
+          onPress={() => update((w) => closeExercise(w, index, load, Date.now()))}
+        />
+      )}
       <Button
         quiet
-        label="Continuar sem registrar carga"
+        label={weighted(exercise.exercise) ? 'Continuar sem registrar carga' : 'Concluir exercício'}
         disabled={paused}
         onPress={() => update((w) => closeExercise(w, index, '', Date.now()))}
       />
@@ -225,13 +236,22 @@ function LogDetails({
     <Expand name="Detalhes das séries (opcional)" detail="Repetições e cargas reais">
       {exercise.logs.map((log, j) =>
         log.done ? (
-          <LogFields key={j} log={log} index={index} series={j} update={update} paused={paused} />
+          <LogFields
+            exercise={exercise}
+            key={j}
+            log={log}
+            index={index}
+            series={j}
+            update={update}
+            paused={paused}
+          />
         ) : null,
       )}
     </Expand>
   );
 }
 function LogFields({
+  exercise,
   log,
   index,
   series,
@@ -239,12 +259,15 @@ function LogFields({
   paused,
 }: {
   log: SetLog;
+  exercise: ExerciseLog;
   index: number;
   series: number;
   update: (action: WorkoutAction) => void;
   paused: boolean;
 }) {
-  const [reps, setReps] = useState(log.reps),
+  const time = timed(exercise.exercise);
+  const original = time ? (log.seconds ?? '') : log.reps;
+  const [reps, setReps] = useState(original),
     [load, setLoad] = useState(log.load);
   return (
     <View style={{ gap: 8 }}>
@@ -252,7 +275,7 @@ function LogFields({
       <View style={row}>
         <View style={{ flex: 1 }}>
           <Field
-            label="Repetições reais"
+            label={time ? 'Duração real (s)' : 'Repetições reais'}
             value={reps}
             keyboardType="number-pad"
             maxLength={5}
@@ -260,24 +283,30 @@ function LogFields({
             onChangeText={setReps}
           />
         </View>
-        <View style={{ flex: 1 }}>
-          <Field
-            label="Carga da série (kg)"
-            value={load}
-            keyboardType="decimal-pad"
-            maxLength={9}
-            editable={!paused}
-            onChangeText={setLoad}
-          />
-        </View>
+        {weighted(exercise.exercise) && (
+          <View style={{ flex: 1 }}>
+            <Field
+              label="Carga da série (kg)"
+              value={load}
+              keyboardType="decimal-pad"
+              maxLength={9}
+              editable={!paused}
+              onChangeText={setLoad}
+            />
+          </View>
+        )}
       </View>
       <Button
         quiet
         label="Salvar detalhes"
         disabled={
-          paused || !validReps(reps) || !validLoad(load) || (log.reps === reps && log.load === load)
+          paused || !validReps(reps) || !validLoad(load) || (original === reps && log.load === load)
         }
-        onPress={() => update((w) => editCompletedLog(w, index, series, { reps, load }))}
+        onPress={() =>
+          update((w) =>
+            editCompletedLog(w, index, series, time ? { seconds: reps } : { reps, load }),
+          )
+        }
       />
     </View>
   );
@@ -348,13 +377,17 @@ export function Session({
           <Title>{e.exercise.name}</Title>
           <Body>
             {e.method} ·{' '}
-            {e.plannedReps?.trim()
-              ? e.plannedReps + ' rep. planejadas'
-              : done
-                ? formatSets(e)
-                : 'Repetições não definidas'}
+            {timed(e.exercise)
+              ? e.plannedSeconds
+                ? e.plannedSeconds + ' s'
+                : 'Duração livre'
+              : e.plannedReps?.trim()
+                ? e.plannedReps + ' rep. planejadas'
+                : done
+                  ? formatSets(e)
+                  : 'Repetições não definidas'}
           </Body>
-          {!!done && !!e.plannedReps?.trim() && <Body>{formatSets(e)}</Body>}
+          {!!done && (timed(e.exercise) || !!e.plannedReps?.trim()) && <Body>{formatSets(e)}</Body>}
           {!!e.protocol && <Body>{e.protocol}</Body>}
           {!!e.exercise.instructions && <Body>{e.exercise.instructions}</Body>}
           <Text
@@ -381,7 +414,9 @@ export function Session({
               />
             </View>
           )}
-          <Body>{last ? 'Última carga: ' + last.value + ' kg' : 'Sem carga anterior'}</Body>
+          {weighted(e.exercise) && (
+            <Body>{last ? 'Última carga: ' + last.value + ' kg' : 'Sem carga anterior'}</Body>
+          )}
           {close ? (
             <EndExercise
               previous={last?.value}
@@ -462,9 +497,11 @@ export function Session({
             name={'✓ ' + item.exercise.name}
             detail={formatSets(item) + ' · ' + classification(item)}
           >
-            <Body>
-              {item.loadRecord ? item.loadRecord.value + ' kg' : 'Sem carga geral registrada'}
-            </Body>
+            {(weighted(item.exercise) || item.loadRecord) && (
+              <Body>
+                {item.loadRecord ? item.loadRecord.value + ' kg' : 'Sem carga geral registrada'}
+              </Body>
+            )}
             <LogDetails exercise={item} index={i} update={update} paused={paused} />
           </Expand>
         );

@@ -1,8 +1,9 @@
+import { streakStore } from '../../src/journey/streak';
 import { layout } from '../../src/ui/layout';
 import { StreakCard } from '../../src/journey/StreakCard';
 import { useJourney } from '../../src/journey/useJourney';
-import { streakStore } from '../../src/journey/streak';
-import { groupByDay, weekend } from '../../src/journey/dates';
+
+import { groupByDay } from '../../src/journey/dates';
 import { changed } from '../../src/data/trainingChanges';
 import { WorkoutPhoto } from '../../src/photos/WorkoutPhoto';
 import { formatSets } from '../../src/strength/formatSets';
@@ -11,16 +12,10 @@ import { useMemo, useState } from 'react';
 import { Alert, Image, Pressable, Text, View, ScrollView, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
-import { Body, Button, Card, Field, Screen, Title, row, useColors } from '../../src/ui/kit';
+import { Body, Button, Card, Screen, Title, row, useColors } from '../../src/ui/kit';
 import { trainingDatabase, useSession } from '../../src/features/session';
-import { type Template } from '../../src/strength/model';
-import {
-  journeyRepository,
-  sessionDay,
-  dayKey,
-  weeklyDates,
-  type JourneyEvent,
-} from '../../src/journey/model';
+
+import { journeyRepository, sessionDay, dayKey, weeklyDates } from '../../src/journey/model';
 
 export default function Agenda() {
   const { account } = useSession();
@@ -53,9 +48,6 @@ function Calendar({ owner }: { owner: string }) {
     browse(key === today ? undefined : key);
   }
   const [week, setWeek] = useState(false);
-  const [title, setTitle] = useState('Treino'),
-    [plan, setPlan] = useState<Template>(),
-    [repeat, setRepeat] = useState(false);
   const c = useColors(),
     year = cursor.getFullYear(),
     month = cursor.getMonth(),
@@ -74,29 +66,16 @@ function Calendar({ owner }: { owner: string }) {
     setCursor(
       week ? new Date(year, month, cursor.getDate() + 7 * n) : new Date(year, month + n, 1),
     );
-  const add = (kind: JourneyEvent['kind']) => {
-    const name =
-      kind === 'rest'
-        ? 'Descanso'
-        : kind === 'protected'
-          ? 'Escudo · feriado ou pausa'
-          : title.trim() || 'Treino';
+  const add = (kind: 'rest' | 'protected') => {
     try {
-      db.withTransactionSync(() => {
-        for (let i = 0; i < (repeat && kind === 'workout' ? 4 : 1); i++) {
-          const date = dayKey(new Date(year, month, cursor.getDate() + 7 * i, 12));
-
-          repo.saveEvent({
-            id: randomUUID(),
-            date,
-            kind,
-            title: name,
-            templateId: kind === 'workout' ? plan?.id : undefined,
-            templateRevision: kind === 'workout' ? plan?.revision : undefined,
-            recurring: kind === 'workout' && repeat,
-          });
-        }
-      });
+      db.withTransactionSync(() =>
+        repo.saveEvent({
+          id: randomUUID(),
+          date: selected,
+          kind,
+          title: kind === 'rest' ? 'Descanso' : 'Escudo · feriado ou pausa',
+        }),
+      );
       refresh();
     } catch {
       Alert.alert('Não foi possível salvar o evento.');
@@ -136,19 +115,28 @@ function Calendar({ owner }: { owner: string }) {
             const key = dayKey(d),
               workouts = data.byDay.get(key) ?? [],
               events = data.events.get(key) ?? [];
+            const state = daily?.states.get(key)?.state;
             const icon = workouts.some(validActivity)
-              ? '✓'
-              : events.some((e) => e.kind === 'protected')
-                ? '🛡'
-                : events.some((e) => e.kind === 'rest')
-                  ? '☾'
-                  : workouts.length
-                    ? '◐'
-                    : events.length
-                      ? '•'
-                      : '';
+              ? '🔥'
+              : state === 'freeze'
+                ? '❄️'
+                : state === 'blocker'
+                  ? '🔒'
+                  : state === 'lost'
+                    ? '○'
+                    : state === 'protected' || daily?.protectedOn(key)
+                      ? '🛡'
+                      : events.some((e) => e.kind === 'protected')
+                        ? '🛡'
+                        : events.some((e) => e.kind === 'rest')
+                          ? '☾'
+                          : workouts.length
+                            ? '◐'
+                            : events.length
+                              ? '•'
+                              : '';
             let uri: string | undefined;
-            for (const item of [...workouts, ...events]) {
+            for (const item of workouts) {
               uri = repo.photo(item.id);
               if (uri) break;
             }
@@ -159,7 +147,7 @@ function Calendar({ owner }: { owner: string }) {
                 onPress={() => setCursor(d)}
                 style={{
                   width: sizes.calendar / 7,
-                  height: Math.max(54, sizes.cell + 8),
+                  height: Math.max(68, sizes.cell + 8),
                   borderRadius: 12,
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -170,7 +158,10 @@ function Calendar({ owner }: { owner: string }) {
               >
                 <Text style={{ color: c.ink, fontWeight: '700' }}>{d.getDate()}</Text>
                 {uri ? (
-                  <Image source={{ uri }} style={{ width: 24, height: 24, borderRadius: 6 }} />
+                  <>
+                    <Text style={{ fontSize: 11, color: c.accent }}>{icon}</Text>
+                    <Image source={{ uri }} style={{ width: 19, height: 19, borderRadius: 6 }} />
+                  </>
                 ) : (
                   <Text style={{ color: c.accent }}>{icon}</Text>
                 )}
@@ -179,7 +170,10 @@ function Calendar({ owner }: { owner: string }) {
           })}
         </View>
       </ScrollView>
-      <Body>• Planejado ✓ Concluído ◐ Parcial ☾ Descanso 🛡 Protegido</Body>
+      <Body>
+        • Planejado 🔥 Concluído ◐ Parcial ☾ Descanso 🛡 Protegido ❄️ Congelado 🔒 Bloqueio ○
+        Sequência perdida
+      </Body>
       <Card>
         <Body strong>
           {cursor.toLocaleDateString('pt-BR', {
@@ -190,7 +184,7 @@ function Calendar({ owner }: { owner: string }) {
         </Body>
         {selectedEvents.map((e) => (
           <View key={e.id}>
-            {e.id.startsWith('freeze:') ? (
+            {e.id.startsWith('freeze:') || (daily?.states.has(e.date) && e.kind !== 'workout') ? (
               <Body>{e.title}</Body>
             ) : (
               <Button
@@ -231,7 +225,14 @@ function Calendar({ owner }: { owner: string }) {
                 }
               />
             )}
-            {e.kind === 'workout' && <WorkoutPhoto target={e.id} refresh={refresh} />}
+            {repo.photo(e.id) && (
+              <Image
+                accessibilityLabel="Foto antiga do evento"
+                source={{ uri: repo.photo(e.id) }}
+                style={{ height: 160 }}
+                resizeMode="contain"
+              />
+            )}
           </View>
         ))}
         {(data.byDay.get(selected) ?? []).map((w) => {
@@ -251,18 +252,17 @@ function Calendar({ owner }: { owner: string }) {
         })}
       </Card>
       <Card>
-        <Body strong>Planejar</Body>
+        <Body strong>Organizar a semana</Body>
         {daily &&
+          !daily.todayRule &&
           selected < daily.today &&
-          !weekend(selected) &&
-          !data.byDay.get(selected)?.some(validActivity) &&
-          !selectedEvents.some((e) => e.kind !== 'workout') && (
+          !daily.done.has(selected) &&
+          !daily.protectedOn(selected) && (
             <Button
-              quiet
               label={'Usar bloqueio de ofensiva · ' + daily.freezes}
               disabled={!daily.freezes}
               onPress={() =>
-                Alert.alert('Proteger esta data?', 'Será usado um bloqueio de ofensiva.', [
+                Alert.alert('Proteger esta data?', 'Será usado um bloqueio anterior.', [
                   { text: 'Cancelar' },
                   {
                     text: 'Proteger',
@@ -280,35 +280,25 @@ function Calendar({ owner }: { owner: string }) {
               }
             />
           )}
-        {data.templates
-          .filter((t) => !t.archived)
-          .map((t) => (
-            <Button
-              quiet
-              key={t.id}
-              label={(plan?.id === t.id ? '✓ ' : '') + t.name}
-              onPress={() => {
-                setPlan(t);
-                setTitle(t.name);
-              }}
-            />
-          ))}
-        <Field
-          label="Nome do treino"
-          value={title}
-          onChangeText={(v) => {
-            setTitle(v);
-            setPlan(undefined);
-          }}
-        />
+        {data.templates.some((t) => t.entries.length) ? (
+          <Button label="Ajustar agenda no Personal" onPress={() => router.navigate('/personal')} />
+        ) : (
+          <>
+            <Button quiet disabled label="Planejar treino" onPress={() => {}} />
+            <Body>Você ainda não tem treinos. Faça um treino em Personal</Body>
+          </>
+        )}
         <Button
+          disabled={!!daily?.todayRule && selected < daily.today}
           quiet
-          label={repeat ? '✓ Repetir por 4 semanas' : 'Repetir por 4 semanas'}
-          onPress={() => setRepeat(!repeat)}
+          label="+ Descanso"
+          onPress={() => add('rest')}
         />
-        <Button label="Planejar treino" onPress={() => add('workout')} />
-        <Button quiet label="+ Descanso" onPress={() => add('rest')} />
-        <Button quiet label="+ Escudo para feriado ou pausa" onPress={() => add('protected')} />
+        {!daily?.todayRule ? (
+          <Button quiet label="+ Escudo para feriado ou pausa" onPress={() => add('protected')} />
+        ) : (
+          <Body>O registro de descanso não muda seus dias protegidos.</Body>
+        )}
       </Card>
     </Screen>
   );
