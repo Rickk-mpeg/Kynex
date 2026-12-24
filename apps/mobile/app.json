@@ -3,8 +3,12 @@
     "name": "KYNEX",
     "slug": "kynex",
     "scheme": "kynex",
-    "version": "0.3.2",
-    "platforms": ["android"],
+    "version": "0.3.3",
+    "platforms": ["android", "ios"],
+    "ios": {
+      "bundleIdentifier": "app.kynex.mobile",
+      "supportsTablet": false
+    },
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "app.kynex.mobile",
@@ -24,9 +28,18 @@
       [
         "expo-audio",
         {
+          "microphonePermission": false,
           "recordAudioAndroid": false,
           "enableBackgroundPlayback": false,
           "enableBackgroundRecording": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Escolha uma foto para guardar com seu treino neste aparelho.",
+          "cameraPermission": "Use a câmera para registrar uma foto do treino neste aparelho.",
+          "microphonePermission": false
         }
       ],
       "expo-notifications"

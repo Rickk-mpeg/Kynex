@@ -14,6 +14,8 @@
     "lint": "npm run lint -w apps/mobile",
     "typecheck": "npm run typecheck -w apps/mobile",
     "test:auth": "npm run test:auth -w apps/mobile",
+    "celular": "bash scripts/celular.sh",
+    "test:ios": "npm run test:ios -w apps/mobile",
     "demo": "npm start -w apps/mobile -- --go --lan",
     "demo:tunnel": "npm start -w apps/mobile -- --go --tunnel expo",
     "demo:tunnel:anonymous": "npm start -w apps/mobile -- --go --tunnel ngrok"

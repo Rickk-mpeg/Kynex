@@ -1,7 +1,7 @@
 import { deadline as restDeadline } from './restTimer';
 import { subscribeTraining, changed } from '../data/trainingChanges';
 import { useEffect } from 'react';
-import { AppState, Vibration } from 'react-native';
+import { AppState, Platform, Vibration } from 'react-native';
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import * as Notifications from 'expo-notifications';
 import { trainingDatabase } from '../features/session';
@@ -17,18 +17,20 @@ let ownerInUse: string | undefined;
 
 export async function requestBackgroundAlerts() {
   try {
-    await Notifications.setNotificationChannelAsync(channel, {
-      name: 'Fim do descanso',
-      // SDK exports these enums through its barrel; ESLint cannot resolve the re-export.
-      // eslint-disable-next-line import/namespace
-      importance: Notifications.AndroidImportance.HIGH,
-      sound: 'default',
-      enableVibrate: true,
-      vibrationPattern: [0, 300],
-      bypassDnd: false,
-      // eslint-disable-next-line import/namespace
-      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
-    });
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync(channel, {
+        name: 'Fim do descanso',
+        // SDK exports these enums through its barrel; ESLint cannot resolve the re-export.
+        // eslint-disable-next-line import/namespace
+        importance: Notifications.AndroidImportance.HIGH,
+        sound: 'default',
+        enableVibrate: true,
+        vibrationPattern: [0, 300],
+        bypassDnd: false,
+        // eslint-disable-next-line import/namespace
+        lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
+      });
+    }
     let permission = await Notifications.getPermissionsAsync();
     if (!permission.granted) permission = await Notifications.requestPermissionsAsync();
     return permission.granted;
@@ -62,7 +64,7 @@ async function playSound(stillCurrent: () => boolean) {
   if (stillCurrent()) player.play();
 }
 // A stalled permission or queue read must not occupy the observer past the deadline.
-// Dispatch itself is never raced against a fallback. Android could still deliver it.
+// Dispatch itself is never raced against a fallback. The OS could still deliver it.
 async function inspectBefore<T>(deadline: number, read: Promise<T>): Promise<T> {
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -100,7 +102,7 @@ export function useRestAlerts(owner: string | undefined) {
     let retry = false;
     let verified: string | undefined;
 
-    // Do not replay the native notification through JS. The channel controls sound and vibration separately.
+    // Do not replay the native notification through JS. The OS controls notification feedback.
     Notifications.setNotificationHandler({
       handleNotification: async (notification) => {
         let show = false;
@@ -194,14 +196,14 @@ export function useRestAlerts(owner: string | undefined) {
                 trigger: {
                   type: Notifications.SchedulableTriggerInputTypes.DATE,
                   date: deadline,
-                  channelId: channel,
+                  ...(Platform.OS === 'android' ? { channelId: channel } : {}),
                 },
               });
             }
             if (disposed || repo.active()?.restAlert?.id !== id) cancelRestNotification(id);
             else verified = id;
           } catch {
-            // A pending ID has never been dispatched. A claimed ID may be owned by Android.
+            // A pending ID has never been dispatched. A claimed ID may be owned by the OS.
             try {
               if (dispatched) await Notifications.cancelScheduledNotificationAsync(prefix + id);
               if (

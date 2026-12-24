@@ -4,7 +4,7 @@
 
 > The [0.3.2 release specification](RELEASE_0.3.2.md) supersedes earlier placeholder, activity eligibility, photo and timer rules. [Personal](PERSONAL.md) uses explicit local rules. [Streaks](STREAKS.md) respect recovery days. Social remains reserved.
 
-KYNEX — Your way to be healthy. Aplicativo individual Android primeiro, iOS futuro, português brasileiro, tema do sistema com opção manual, identidade minimalista roxa. Conta obrigatória no primeiro acesso; funcionamento offline após autenticação. Monetização indefinida; custo adicional inicial zero.
+KYNEX — Your way to be healthy. Aplicativo individual Android primeiro, demonstração iOS pelo Expo Go na 0.3.3, português brasileiro, tema do sistema com opção manual, identidade minimalista roxa. Conta obrigatória no primeiro acesso; funcionamento offline após autenticação. Monetização indefinida; custo adicional inicial zero.
 ## Escopo
 - Cadastro, perfil, foto opcional, saudação por horário, disponibilidade e preferências; idade quando necessária, peso e altura opcionais e privados.
 - Fichas inicialmente vazias; criar, editar, duplicar, arquivar, excluir com confirmação, compartilhar/importar. Pesquisa, favoritos, exercícios próprios e oficiais, alternativas por equipamento e em casa, GIFs licenciados, mapa muscular anterior/posterior, histórico e gráficos.
