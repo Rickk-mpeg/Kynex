@@ -2,10 +2,12 @@ import { WorkoutPhoto } from '../photos/WorkoutPhoto';
 import { confirmed, formatSets, totalReps } from './formatSets';
 import { classification } from '../journey/rewards';
 import { sessionDay } from '../journey/dates';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
+import { photos } from '../photos/repository';
+import { trainingDatabase } from '../features/session';
 import Svg, { Circle, Polyline } from 'react-native-svg';
 import { Body, Card, useColors } from '../ui/kit';
-import { difference, progress, seconds, type Workout } from './model';
+import { difference, progress, seconds, type Template, type Workout } from './model';
 import { Expand } from './parts';
 import { clock } from './Session';
 
@@ -52,7 +54,11 @@ export function Summary({ workout: w }: { workout: Workout }) {
       </Body>
       <Body>
         {logs.length} séries ·{' '}
-        {reps !== null ? reps + ' repetições' : 'Repetições não registradas em todas as séries'}
+        {logs.some((l) => l.seconds)
+          ? 'Duração por série abaixo'
+          : reps !== null
+            ? reps + ' repetições'
+            : 'Repetições não registradas em todas as séries'}
       </Body>
       {w.entries
         .filter((e) => e.logs.length)
@@ -74,6 +80,29 @@ export function Summary({ workout: w }: { workout: Workout }) {
         ))}
       <WorkoutPhoto target={w.id} />
     </Card>
+  );
+}
+export function LegacyPhotos({ owner, templates }: { owner: string; templates: Template[] }) {
+  const repo = photos(trainingDatabase(), owner);
+  const old = templates.flatMap((t) => {
+    const uri = repo.uri(t.id);
+    return uri ? [{ id: t.id, name: t.name, uri }] : [];
+  });
+  if (!old.length) return null;
+  return (
+    <Expand name="Fotos de fichas anteriores" detail="Arquivo local · somente leitura">
+      {old.map((t) => (
+        <View key={t.id}>
+          <Body>{t.name}</Body>
+          <Image
+            accessibilityLabel={'Foto anterior · ' + t.name}
+            source={{ uri: t.uri }}
+            style={{ width: '100%', aspectRatio: 1 }}
+            resizeMode="contain"
+          />
+        </View>
+      ))}
+    </Expand>
   );
 }
 export function History({ history }: { history: Workout[] }) {
@@ -99,15 +128,19 @@ export function History({ history }: { history: Workout[] }) {
                 Anterior · {previous.value} kg · {difference(last.value, previous.value)}
               </Body>
             )}
-            <Body>Da sessão mais antiga à mais recente. Cargas em branco são omitidas.</Body>
-            <Graph
-              label="Maior carga por sessão (kg)"
-              values={series.flatMap((s) => (s.load === null ? [] : [s.load]))}
-            />
-            <Graph
-              label="Total de repetições por sessão"
-              values={series.flatMap((s) => (s.reps === null ? [] : [s.reps]))}
-            />
+            <Body>Da sessão mais antiga à mais recente.</Body>
+            {series.some((s) => s.load !== null) && (
+              <Graph
+                label="Maior carga por sessão (kg)"
+                values={series.flatMap((s) => (s.load === null ? [] : [s.load]))}
+              />
+            )}
+            {series.some((s) => s.reps !== null) && (
+              <Graph
+                label="Total de repetições por sessão"
+                values={series.flatMap((s) => (s.reps === null ? [] : [s.reps]))}
+              />
+            )}
             {series.map((s) => (
               <Body key={s.sessionId}>
                 {s.day.split('-').reverse().join('/')}
@@ -118,10 +151,12 @@ export function History({ history }: { history: Workout[] }) {
                     s.reference.value +
                     ' kg'
                   : ''}{' '}
-                · {s.load === null ? 'Sem carga registrada' : 'Máxima ' + s.load + ' kg'} ·{' '}
-                {s.reps === null
-                  ? 'Repetições não registradas em todas as séries'
-                  : s.reps + ' rep.'}
+                {s.load === null ? '' : ' · Máxima ' + s.load + ' kg'} ·{' '}
+                {s.logs.some((l) => l.seconds)
+                  ? s.logs.map((l) => (l.seconds ? l.seconds + ' s' : '—')).join(' / ')
+                  : s.reps === null
+                    ? 'Repetições não registradas em todas as séries'
+                    : s.reps + ' rep.'}
               </Body>
             ))}
           </Expand>

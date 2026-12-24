@@ -49,9 +49,11 @@ test('migra perfil v1, começa sem fichas e mantém o tema', () => {
   assert.equal(localStore(db).read('a').theme, 'dark');
   assert.deepEqual(repository(db, 'a').read().templates, []);
 });
-test('criar ficha vazia, editar, duplicar, arquivar, restaurar, excluir e isolar contas', () => {
+test('rejeitar ficha vazia, editar, duplicar, arquivar, restaurar, excluir e isolar contas', () => {
   const { db, store } = setup();
-  store.save({ ...plan, entries: [] });
+  assert.throws(() => store.save({ ...plan, entries: [] }));
+  assert.equal(store.read().templates.length, 0);
+  store.save(plan);
   store.save({ ...plan, revision: 1 });
   const saved = store.read().templates[0];
   assert.equal(saved.revision, 2);
@@ -142,7 +144,13 @@ test('reinicialização da demonstração apaga todos os registros de teste e pr
 
 test('prévia não cria sessão; série sequencial, descanso, duplicatas e retomada', () => {
   const { db, store } = setup();
-  const configured = { ...plan, entries: [{ ...entry, rest: '10', plannedReps: '10–12' }, entry] };
+  const configured = {
+    ...plan,
+    entries: [
+      { ...entry, rest: '10', plannedReps: '10–12' },
+      { ...entry, exercise: catalog[1] },
+    ],
+  };
   store.save(configured);
   assert.equal(store.active(), undefined);
   const workout = start('new', configured, 1000);

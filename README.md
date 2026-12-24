@@ -1,26 +1,25 @@
 # KYNEX — Your way to be healthy
 
-> **0.3.2 release candidate** — See the [release report](docs/RELEASE_0.3.2.md), [Android checks](docs/QA_0.3.2.md), [Personal](docs/PERSONAL.md) and [daily streaks](docs/STREAKS.md). Native validation is pending. Use a disposable demo profile for tests.
+## KYNEX 0.3.3 · Testar no iPhone ou Android sem computador
 
-A [versão 0.3.2](docs/JOURNEY.md#032) integra séries, histórico de cargas, agenda, mapa muscular e extrato de XP. Em Início, abra **Ver progressão e extrato**. Em Meu perfil, escolha o desenho do mapa. A Foundation 0.1 continua disponível com conta, temas e modo de demonstração.
-
-## Testar no Android usando apenas o celular
-
-1. Abra o [Codespaces da branch 0.3](https://github.com/codespaces/new?repo=1506706989&ref=feature%2Fkynex-0.3.2-personal) no Chrome com a conta que tem acesso ao repositório privado. Confirme a branch `feature/kynex-0.3.2-personal`. Se necessário, ative **Site para computador** no Chrome.
-2. Use uma máquina de 2 núcleos na cota gratuita da conta pessoal. Confira o saldo de computação e armazenamento em [Billing and licensing](https://github.com/settings/billing). Para manter custo zero, prossiga apenas com saldo gratuito e cobrança adicional bloqueada. O Codespace consome cota enquanto estiver ativo e armazenamento enquanto existir.
-3. No editor web, abra **☰ → Terminal → New Terminal**. Execute na raiz do projeto, uma linha por vez.
+1. Instale o [Expo Go no iPhone](https://apps.apple.com/br/app/expo-go/id982107779) ou [no Android](https://expo.dev/go?sdkVersion=58&platform=android&device=true). Use uma versão compatível com o SDK 58. Entre na sua conta Expo no aplicativo.
+2. Abra [a 0.3.3 no GitHub Codespaces](https://github.com/codespaces/new?repo=1506706989&ref=feature%2Fkynex-0.3.3-ios) no Safari ou Chrome. Confirme a branch `feature/kynex-0.3.3-ios`. Se precisar, ative a versão para computador no navegador. Use apenas sua cota gratuita e confira [o saldo e os limites](https://github.com/settings/billing) antes de criar uma máquina de dois núcleos.
+3. No editor, abra **☰ → Terminal → New Terminal** e execute na raiz do repositório.
 
 ```sh
-nvm install 24
-npm ci
-npm run demo:tunnel:anonymous
+npm run celular
 ```
 
-A demonstração da KYNEX não exige login no Supabase. O script usa `expo start --go --tunnel ngrok`, com endereço temporário. Se o provedor estiver indisponível, tente novamente ou use o script `npm run demo:tunnel` com login Expo. A disponibilidade depende do provedor e da conta.
+4. Na primeira vez o comando prepara as dependências e, se necessário, abre o login oficial do Expo no terminal. **No iPhone, a conta do Expo Go e a exibida no terminal precisam ser a mesma**. A conta do GitHub pode ser diferente. Não coloque senha em comandos, no código ou no chat.
+5. Aguarde o link HTTPS marcado **iPhone** ou **Android**. Toque nele ou copie para o navegador do próprio aparelho. Na página do Expo, escolha **Expo Go**, depois **Abrir**. Se o navegador embutido bloquear a abertura, use o Safari ou o Chrome externo. Você pode também procurar o servidor na tela inicial do Expo Go com a mesma conta.
+6. Toque em **Iniciar demonstração**. Use dados fictícios. O perfil e o histórico são locais a cada instalação. O link não transfere o histórico entre os aparelhos. Mantenha o Codespace ativo. Não compartilhe o túnel nem torne a porta do Metro pública.
+7. Ao terminar, pressione Ctrl+C e use **Stop codespace** no [painel do GitHub](https://github.com/codespaces). O armazenamento continua consumindo cota enquanto o Codespace existir. Reabra o mesmo ambiente e repita `npm run celular` para gerar novos links.
 
-4. Copie o endereço completo `exp://…` ou `exps://…` exibido pelo Metro. No Expo Go do Android compatível com SDK 58, escolha **Enter URL manually** ou **Inserir URL manualmente**, cole e conecte. Procure a linha **Metro** abaixo do QR Code. Mantenha o Codespace aberto. Não publique a porta do Metro nem compartilhe a URL do túnel. O link permite carregar o código da demonstração.
-5. Use um nome fictício e toque em **Iniciar demonstração**. Siga o [roteiro da Strength](docs/STRENGTH.md). O telefone precisa de rede para carregar o código. Após a abertura, o catálogo, os registros e o histórico usam os dados locais.
-6. Ao terminar, pare o Metro no terminal com Ctrl+C e selecione **Stop codespace** no [painel do GitHub](https://github.com/codespaces). Exclua o ambiente quando não precisar mais dele para encerrar o uso de armazenamento. Para retomar em um Codespace existente e já configurado, use `nvm use 24` e `npm run demo:tunnel:anonymous` e copie o endereço atualizado.
+### Se a conta ou o link estiver errado
+
+Encerre o Metro. Na pasta `apps/mobile`, confira `npx expo whoami`. Para trocar a conta, execute `npx expo logout` e `npx expo login --no-browser`. Volte à raiz com `cd ../..` e execute `npm run celular`. Confira a [orientação oficial para iPhone](https://docs.expo.dev/troubleshooting/expo-go-sign-in-required/). O túnel anônimo anterior continua disponível para Android via `npm run demo:tunnel:anonymous`. Não use o modo anônimo no iPhone.
+
+Veja a [validação da 0.3.3](docs/RELEASE_0.3.3.md) e as [funcionalidades da 0.3.2](docs/MASTER_0.3.2.md).
 
 ## Alternativa com computador na mesma rede
 
@@ -36,7 +35,7 @@ Mantenha o terminal aberto e leia o QR Code pelo Expo Go. Se aparecer uma mensag
 2. Explore as cinco abas e abra o perfil no canto superior do Início. Recarregue o projeto no Expo Go e confira o nome e tema salvos.
 3. Use **Reiniciar demonstração** no perfil para apagar os dados de teste, inclusive fichas e histórico, e voltar ao início.
 
-A demonstração usa SQLite local separado e dispensa e-mail, senha, arquivo de ambiente, Supabase, Docker, Android Studio e ADB. O Metro precisa estar acessível para carregar o projeto. O login real, os links de e-mail e a abertura independente do computador são verificações do app nativo.
+A demonstração usa SQLite local separado e dispensa conta KYNEX, arquivo de ambiente, Supabase, Docker, Android Studio e ADB. A autenticação do Expo Go é separada. O Metro precisa estar acessível para carregar o projeto. O login real, os links de e-mail e a abertura independente do computador são verificações do app nativo.
 
 ## Documentação
 

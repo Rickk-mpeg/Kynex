@@ -1,3 +1,4 @@
+import { version } from '../../package.json';
 import { layout } from './layout';
 import { demo } from '../features/demo';
 import { type ReactNode } from 'react';
@@ -159,6 +160,7 @@ export function Screen({
     >
       {pinned}
       <ScrollView
+        automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           flexGrow: 1,
@@ -172,7 +174,7 @@ export function Screen({
       >
         {demo && (
           <Text style={{ color: c.accent, fontWeight: '600' }}>
-            Demonstração local · KYNEX 0.3.2
+            Demonstração local · KYNEX {version}
           </Text>
         )}
         {!online && (

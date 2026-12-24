@@ -1,6 +1,6 @@
 {
   "name": "kynex-mobile",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
@@ -8,6 +8,7 @@
     "start": "expo start",
     "lint": "eslint app src tests",
     "typecheck": "tsc --noEmit",
+    "test:ios": "jest --preset=jest-expo/ios --runInBand",
     "test": "node --test --test-isolation=none tests/*.test.mjs && jest --runInBand",
     "test:auth": "node --env-file-if-exists=.env tests/auth.local.mjs"
   },

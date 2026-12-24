@@ -9,6 +9,8 @@ import { musclesFor, type Muscles } from '../journey/muscles.ts';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 export type Exercise = {
+  modality?: import('./modality').Modality;
+  timed?: boolean;
   id: string;
   name: string;
   muscle: string;
@@ -31,9 +33,11 @@ export type Entry = {
   rest: string;
   sets: string;
   minimum?: string;
+  plannedSeconds?: string;
   plannedReps?: string;
 };
 export type Template = {
+  standalone?: boolean;
   planId?: string;
   planRevision?: number;
   planName?: string;
@@ -43,7 +47,13 @@ export type Template = {
   revision: number;
   entries: Entry[];
 };
-export type SetLog = { load: string; reps: string; done: boolean; completedAt?: number };
+export type SetLog = {
+  seconds?: string;
+  load: string;
+  reps: string;
+  done: boolean;
+  completedAt?: number;
+};
 export type ExerciseLog = Entry & {
   logs: SetLog[];
   closed?: boolean;
@@ -54,6 +64,7 @@ export type ExerciseLog = Entry & {
 export type RestAlert = { id: string; mode: 'direct' | 'system'; status: 'pending' | 'claimed' };
 export type WorkoutAction = (current: Workout) => Workout;
 export type Workout = {
+  standalone?: boolean;
   planId?: string;
   planRevision?: number;
   planName?: string;
@@ -80,7 +91,7 @@ export function start(id: string, plan: Template, now: number): Workout {
   return {
     id,
     name: plan.name,
-    templateId: plan.id,
+    ...(plan.standalone ? { standalone: true } : { templateId: plan.id }),
     ...(plan.planId
       ? { planId: plan.planId, planRevision: plan.planRevision, planName: plan.planName }
       : {}),
@@ -99,13 +110,40 @@ export function start(id: string, plan: Template, now: number): Workout {
 }
 export const validLoad = (load: string) => !load || /^\d{1,5}([,.]\d{1,3})?$/.test(load);
 export const validReps = (reps: string) => !reps || (/^\d{1,5}$/.test(reps) && Number(reps) > 0);
-export const validSet = (log: SetLog) => validLoad(log.load) && validReps(log.reps);
+export const validSet = (log: SetLog) =>
+  validLoad(log.load) && validReps(log.reps) && validReps(log.seconds ?? '');
+export function validRepTarget(input = '') {
+  const value = input.trim();
+  if (!value) return true;
+  const range = /^(\d+)\s*(?:-|–|—|a|até)\s*(\d+)$/i.exec(value);
+  if (range)
+    return validReps(range[1]!) && validReps(range[2]!) && Number(range[1]) <= Number(range[2]);
+  // Preserve free-form descriptions used by existing custom methods.
+  return !/^[+\-–—.,\s\d]+$/.test(value) || validReps(value);
+}
 export function validTargets(e: Entry) {
   const valid = (x?: string) => !x || (/^\d{1,2}$/.test(x) && Number(x) > 0);
   return (
+    validRepTarget(e.plannedReps) &&
+    validReps(e.plannedSeconds ?? '') &&
     valid(e.minimum) &&
     valid(e.sets) &&
     (!e.minimum || !e.sets || Number(e.minimum) <= Number(e.sets))
+  );
+}
+export function validTemplate(t: Template) {
+  return (
+    !!t.name.trim() &&
+    t.entries.length > 0 &&
+    t.entries.every(
+      (e) =>
+        e.exercise?.id?.trim() &&
+        e.exercise.name?.trim() &&
+        validTargets(e) &&
+        (!e.rest || /^\d{1,4}$/.test(e.rest)) &&
+        (e.method !== 'Personalizado' || e.protocol.trim()),
+    ) &&
+    new Set(t.entries.map((e) => e.exercise.id)).size === t.entries.length
   );
 }
 export const planCount = (entry: Entry) => Number(entry.sets) || null;
@@ -216,7 +254,7 @@ export function editCompletedLog(
   w: Workout,
   index: number,
   series: number,
-  patch: Partial<Pick<SetLog, 'load' | 'reps'>>,
+  patch: Partial<Pick<SetLog, 'load' | 'reps' | 'seconds'>>,
 ): Workout {
   const e = w.entries[index];
   const log = e?.logs[series];
@@ -383,7 +421,7 @@ export function repository(db: SQLiteDatabase, owner: string) {
       active: active(),
     }),
     save(t: Template) {
-      if (!t.entries.every(validTargets)) throw new Error('Metas inválidas');
+      if (!validTemplate(t)) throw new Error('Metas inválidas');
       insert('template', { ...t, revision: t.revision + 1 }, t.revision + 1);
     },
     deleteTemplate: (id: string) => discardTarget('template', id),
@@ -407,7 +445,6 @@ export function repository(db: SQLiteDatabase, owner: string) {
         insert('active', w);
         const images = photos(db, owner);
         if (w.eventId) images.copy(w.eventId, w.id);
-        if (w.templateId) images.copy(w.templateId, w.id);
       }),
     change(id: string, action: WorkoutAction) {
       let result: Workout | undefined;

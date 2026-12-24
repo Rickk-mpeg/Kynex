@@ -1,5 +1,7 @@
 # KYNEX 0.3.2 — engineering and QA report
 
+> [Master 0.3.2 update](MASTER_0.3.2.md) takes precedence for schema 6, activity photos, planning, protected days and rewards. Earlier test reports describe their respective snapshots.
+
 **Release decision — NOT APPROVED** · 2026-12-23
 
 This candidate builds on Journey commit `b2f99eb`. It is isolated from the original branch. The [test record and Android checklist](QA_0.3.2.md) separate automated evidence from the remaining device checks. Paths below refer to `apps/mobile` unless specified otherwise.

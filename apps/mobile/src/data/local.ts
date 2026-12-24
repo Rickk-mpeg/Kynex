@@ -1,3 +1,4 @@
+import { migrateV6, tablesV6 } from './migrationV6.ts';
 import { migrateV5, ownerTables } from './migrationV5.ts';
 import { derivedXp, type XpEntry } from '../journey/model.ts';
 import { dayKey } from '../journey/dates.ts';
@@ -20,8 +21,8 @@ export type Account = {
 export function migrate(db: SQLiteDatabase) {
   db.execSync('PRAGMA foreign_keys = ON');
   const version = db.getFirstSync<{ user_version: number }>('PRAGMA user_version')!.user_version;
-  if (version > 5) throw new Error('Versão de banco incompatível');
-  if (version === 5) return;
+  if (version > 6) throw new Error('Versão de banco incompatível');
+  if (version === 6) return;
   db.withTransactionSync(() => {
     if (version < 4) {
       if (version === 0)
@@ -100,7 +101,8 @@ CREATE TABLE IF NOT EXISTS exercise_muscles(owner TEXT NOT NULL,exercise_id TEXT
             );
       }
     }
-    migrateV5(db);
+    if (version < 5) migrateV5(db);
+    migrateV6(db);
   });
 }
 export function localStore(db: SQLiteDatabase) {
@@ -150,7 +152,11 @@ export function localStore(db: SQLiteDatabase) {
         );
         db.runSync('INSERT OR REPLACE INTO onboarding_state VALUES (?,?)', id, Number(pending));
         if (preference) theme(id, preference);
-        if (onboarding) ledger(db, id).onboard(Date.now());
+        if (onboarding)
+          db.runSync(
+            "INSERT OR IGNORE INTO journey_records VALUES(?,'setting','pendingWelcome','true')",
+            id,
+          );
       });
     },
     removeProfile(id: string) {
@@ -160,7 +166,7 @@ export function localStore(db: SQLiteDatabase) {
       db.withTransactionSync(() => {
         db.runSync('DELETE FROM profile_cache WHERE id=?', id);
         if (resetTraining) {
-          for (const table of ownerTables)
+          for (const table of [...tablesV6, ...ownerTables])
             db.runSync('DELETE FROM ' + table + ' WHERE owner=?', id);
           db.runSync('DELETE FROM xp_transactions WHERE owner=?', id);
           db.runSync('DELETE FROM exercise_muscles WHERE owner=?', id);

@@ -1,8 +1,60 @@
+import { ExerciseInfo } from './ExerciseInfo';
+import { modality, timed } from './modality';
 import { View } from 'react-native';
 import { Body, Button, Field } from '../ui/kit';
-import { validTargets, methods, type Entry, type Template } from './model';
+import { validTemplate, validTargets, methods, type Entry, type Template } from './model';
 import { Expand, Actions, Choices, Choice } from './parts';
 
+export function Counter({
+  label,
+  value,
+  change,
+  min = 1,
+  max = 99,
+  step = 1,
+  placeholder,
+}: {
+  label: string;
+  value: string;
+  change: (v: string) => void;
+  min?: number;
+  max?: number;
+  step?: number;
+  placeholder?: string;
+}) {
+  const current = value === '' ? (min === 0 ? 60 : min) : Number(value);
+  return (
+    <View style={{ gap: 6 }}>
+      <Field
+        label={label}
+        placeholder={placeholder}
+        value={value}
+        keyboardType="number-pad"
+        maxLength={String(max).length}
+        onChangeText={(v) => {
+          if (/^\d*$/.test(v) && +v <= max) change(v);
+        }}
+      />
+      <Actions>
+        {([-1, 1] as const).map((dir) => (
+          <Choice
+            key={dir}
+            label={(dir < 0 ? '−' : '+') + ' ' + step}
+            accessibleName={(dir < 0 ? 'Diminuir ' : 'Aumentar ') + label}
+            disabled={!!value && (dir < 0 ? current <= min : current >= max)}
+            onPress={() =>
+              change(
+                String(
+                  Math.max(min, Math.min(max, !value && min > 0 ? min : current + dir * step)),
+                ),
+              )
+            }
+          />
+        ))}
+      </Actions>
+    </View>
+  );
+}
 export function Editor({
   plan,
   change,
@@ -51,6 +103,7 @@ export function Editor({
             detail={e.method}
             initial={i === entries.length - 1}
           >
+            <ExerciseInfo exercise={e.exercise} />
             <Choices values={methods} value={e.method} pick={(method) => update({ method })} />
             <Field
               label={
@@ -66,36 +119,79 @@ export function Editor({
               onChangeText={(protocol) => update({ protocol })}
             />
             <View style={{ gap: 12 }}>
-              <Field
+              <Counter
                 label="Séries mínimas (opcional)"
-                keyboardType="number-pad"
-                maxLength={2}
                 value={e.minimum ?? ''}
-                onChangeText={(v) => update({ minimum: v.replace(/\D/g, '') })}
+                change={(minimum) => update({ minimum })}
               />
-              <Field
+              <Counter
                 label="Séries planejadas (opcional)"
-                keyboardType="number-pad"
-                maxLength={2}
                 value={e.sets}
-                onChangeText={(sets) => update({ sets: sets.replace(/\D/g, '') })}
+                change={(sets) => update({ sets })}
               />
               {!validTargets(e) && (
-                <Body>Use valores acima de zero. O mínimo não pode superar o planejado.</Body>
+                <Body>
+                  Use valores positivos e faixas em ordem crescente. O mínimo não pode superar o
+                  planejado.
+                </Body>
               )}
-              <Field
-                label="Repetições planejadas (opcional)"
-                maxLength={40}
-                value={e.plannedReps ?? ''}
-                onChangeText={(plannedReps) => update({ plannedReps })}
-              />
-              <Field
+              {modality(e.exercise) === 'Pesos livres' && (
+                <>
+                  <Choices
+                    values={['3 séries', '4 séries']}
+                    value={e.sets + ' séries'}
+                    pick={(v) => update({ sets: v[0]! })}
+                  />
+                  <Choices
+                    values={['6–8', '8–10', '10–12']}
+                    value={e.plannedReps ?? ''}
+                    pick={(plannedReps) => update({ plannedReps })}
+                  />
+                </>
+              )}
+              {timed(e.exercise) ? (
+                <Counter
+                  label="Duração por série (s)"
+                  max={99999}
+                  value={e.plannedSeconds ?? ''}
+                  change={(plannedSeconds) => update({ plannedSeconds })}
+                />
+              ) : (
+                <>
+                  <Field
+                    label="Repetições planejadas (opcional)"
+                    maxLength={40}
+                    value={e.plannedReps ?? ''}
+                    onChangeText={(plannedReps) => update({ plannedReps })}
+                  />
+                  {(!e.plannedReps || /^\d{1,5}$/.test(e.plannedReps)) && (
+                    <Actions>
+                      {[-1, 1].map((step) => (
+                        <Choice
+                          key={step}
+                          label={step < 0 ? '− 1 rep.' : '+ 1 rep.'}
+                          disabled={
+                            step < 0
+                              ? Number(e.plannedReps || 0) <= 1
+                              : Number(e.plannedReps) >= 99999
+                          }
+                          onPress={() =>
+                            update({ plannedReps: String(Number(e.plannedReps || 0) + step) })
+                          }
+                        />
+                      ))}
+                    </Actions>
+                  )}
+                </>
+              )}
+              <Counter
                 label="Descanso em segundos (opcional)"
-                keyboardType="number-pad"
-                maxLength={4}
-                placeholder="60 · use 0 para desativar"
                 value={e.rest}
-                onChangeText={(rest) => update({ rest: rest.replace(/\D/g, '') })}
+                min={0}
+                max={9999}
+                step={15}
+                placeholder="60 · use 0 para desativar"
+                change={(rest) => update({ rest })}
               />
             </View>
             <Actions>
@@ -114,16 +210,11 @@ export function Editor({
           </Expand>
         );
       })}
+      {!entries.length && <Body>Adicione pelo menos um exercício antes de salvar sua ficha.</Body>}
       <Button quiet label="+ Adicionar exercício" onPress={add} />
       <Button
         label={confirm ?? (free ? 'Visualizar treino livre' : 'Salvar ficha')}
-        disabled={
-          (free && !entries.length) ||
-          !plan.name.trim() ||
-          entries.some(
-            (e) => (e.method === 'Personalizado' && !e.protocol.trim()) || !validTargets(e),
-          )
-        }
+        disabled={!validTemplate(plan)}
         onPress={save}
       />
     </>

@@ -15,6 +15,11 @@ test('offline Personal onboarding, plan preview, calendar and explicit start', a
   const press = async (text) => fireEvent.press(await screen.findByText(text));
   const tab = async (label) => fireEvent.press(await screen.findByLabelText(label));
   await press('Iniciar demonstração');
+  expect(await screen.findByText('Começar com Personal')).toBeVisible();
+  await tab('Agenda');
+  expect(
+    await screen.findByText('Você ainda não tem treinos. Faça um treino em Personal'),
+  ).toBeVisible();
   await tab('Personal');
   await press('Editar perfil de treino');
   for (const text of ['Iniciante', 'Segunda', 'Quinta', '45', 'Academia completa'])
@@ -24,7 +29,7 @@ test('offline Personal onboarding, plan preview, calendar and explicit start', a
   await press('Gerar plano');
   const repo = repository(trainingDatabase(), 'demo-local');
   expect(repo.read().templates).toHaveLength(0);
-  await press('Ativar e planejar quatro semanas');
+  await press('Repetir semanalmente na Agenda');
   await press('Salvar plano');
   expect(repo.active()).toBeUndefined();
   expect(plans(trainingDatabase(), 'demo-local', () => 'id').list()[0].active).toBe(true);
@@ -35,6 +40,7 @@ test('offline Personal onboarding, plan preview, calendar and explicit start', a
   await press('Visualizar treino');
   expect(repo.active()).toBeUndefined();
   await tab('Início');
+  expect(screen.queryByText('Começar com Personal')).toBeNull();
   await press('Abrir Atividades');
   expect(repo.active()).toBeUndefined();
   await press('Iniciar treino');

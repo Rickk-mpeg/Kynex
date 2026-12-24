@@ -142,7 +142,7 @@ test('multiple plans, calendar, immutable revisions, photos, execution, muscle m
   const second = r.duplicate(first);
   assert.equal(r.list().length, 2);
   assert.equal(r.list()[0].active, false);
-  assert.equal(photos(db, 'a').uri(r.list()[0].sessions[0].template.id), 'private');
+  assert.equal(photos(db, 'a').uri(r.list()[0].sessions[0].template.id), undefined);
   r.activate(id, true, false, now);
   r.activate(second, true, false, now);
   assert.equal(j.events().length, 24);
@@ -172,7 +172,7 @@ test('multiple plans, calendar, immutable revisions, photos, execution, muscle m
   const result = s.finish(w, clock);
   assert.equal(result.planId, id);
   assert.equal(result.planRevision, 1);
-  assert.equal(photos(db, 'a').uri(result.id), 'private');
+  assert.equal(photos(db, 'a').uri(result.id), undefined);
   assert.equal(repository(db, 'a').read().history[0].revision, 1);
   assert.equal(streakStore(db, 'a').read(clock).count, 1);
   assert.equal(j.xp().length, 2);
@@ -234,7 +234,8 @@ test('offline file-backed database close and reopen preserves photos, preference
     assert.deepEqual(profile(db, 'a').read(), p);
     assert.equal(plans(db, 'a', uuid).list()[0].active, true);
     assert.equal(repository(db, 'a').active().timer.startedAt, 1000);
-    assert.equal(photos(db, 'a').uri('w'), 'synthetic');
+    assert.equal(photos(db, 'a').uri('w'), undefined);
+    assert.equal(photos(db, 'a').uri(t.id), 'synthetic');
     assert.equal(journeyRepository(db, 'a').events().length, 12);
   } finally {
     db.close();
@@ -287,7 +288,7 @@ test('profile rules explain choices, enforce exclusions and respect minimum time
       s.template.entries.every((e) => e.exercise.id !== 'Pushups'),
     ),
   );
-  assert.equal(minutes([{ sets: '', minimum: '6', rest: '60' }]), 14);
+  assert.equal(minutes([{ sets: '', minimum: '6', rest: '60' }]), 13);
 });
 
 test('listing plans reads only the current versions in one query for any plan count', () => {

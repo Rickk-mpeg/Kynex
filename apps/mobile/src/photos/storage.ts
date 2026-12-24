@@ -22,12 +22,17 @@ export async function pickPhoto(
   commit: (next: { id: string; path: string }) => string | undefined,
   crop = false,
   reserve?: (next: { id: string; path: string }) => void,
+  camera = false,
+  confirm?: (uri: string) => Promise<boolean>,
 ) {
   let stage: keyof typeof messages = 'read',
     pending: string | undefined,
     temp: string | undefined;
   try {
-    const selection = await picker.launchImageLibraryAsync({
+    if (camera && !(await picker.requestCameraPermissionsAsync()).granted)
+      return 'Permita a câmera nas configurações ou escolha uma foto da galeria.';
+    const launch = camera ? picker.launchCameraAsync : picker.launchImageLibraryAsync;
+    const selection = await launch({
       mediaTypes: ['images'],
       quality: 1,
       exif: false,
@@ -47,6 +52,7 @@ export async function pickPhoto(
     const image = await ctx.renderAsync();
     const result = await image.saveAsync({ compress: 0.8, format: SaveFormat.JPEG });
     temp = result.uri;
+    if (confirm && !(await confirm(temp))) return;
     stage = 'write';
     const dir = fs.documentDirectory + 'kynex-photos/' + encodeURIComponent(owner) + '/';
     if (!(await fs.getInfoAsync(dir)).exists)

@@ -1,3 +1,5 @@
+import { wallet } from './wallet.ts';
+import { continuity } from './continuity.ts';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import type { Workout } from '../strength/model';
 import type { JourneyEvent } from './model';
@@ -22,6 +24,7 @@ export function consecutive(done: Set<string>, safe: Set<string>, today: string)
 type Goal = { target: number; completed: string | null };
 type Milestone = { target: number; day: string; ack: number };
 export function streakStore(db: SQLiteDatabase, owner: string) {
+  const daily = continuity(db, owner);
   const events = () =>
     db
       .getAllSync<{ payload: string }>(
@@ -37,9 +40,38 @@ export function streakStore(db: SQLiteDatabase, owner: string) {
       today,
     );
     const done = new Set(days.map((d) => d.day));
-    const protectedDays = calendar.filter((e) => e.kind !== 'workout');
+    const rules = daily.settings();
+    const first = rules.at(-1)?.since;
+    // Preserve already scheduled exceptions. New rest annotations never override the weekly policy.
+    const protectedDays = calendar.filter(
+      (e) =>
+        e.kind !== 'workout' &&
+        (!first ||
+          e.date < first ||
+          !e.createdDay ||
+          e.createdDay < first ||
+          e.id.startsWith('freeze:')),
+    );
     const safe = new Set(protectedDays.map((e) => e.date));
-    const count = consecutive(done, safe, today);
+    const enabled = !!first && first <= today;
+    const prior = enabled
+      ? consecutive(new Set([...done].filter((d) => d < first)), safe, first)
+      : 0;
+    const states = new Map(daily.states().map((d) => [d.day, d]));
+    const todayRule = rules.find((r) => r.since <= today);
+    const protectedOn = (day: string) => {
+      const rule = rules.find((v) => v.since <= day);
+      return (
+        weekend(day) ||
+        safe.has(day) ||
+        (!!rule && JSON.parse(rule.days).includes(new Date(day + 'T12:00:00').getDay()))
+      );
+    };
+    const base = states.get(shiftDay(today, -1))?.count ?? prior;
+    const count = enabled
+      ? (states.get(today)?.count ??
+        base + Number(done.has(today) || (!!base && protectedOn(today))))
+      : consecutive(done, safe, today);
     const goals = db.getAllSync<Goal>(
       'SELECT target,completed FROM streak_goals WHERE owner=? ORDER BY selected DESC,rowid DESC',
       owner,
@@ -52,11 +84,16 @@ export function streakStore(db: SQLiteDatabase, owner: string) {
     const target = goals[0]?.target ?? 0;
     const prompt = milestones.find((m) => !m.ack)?.target ?? 0;
     const options =
-      (!target || goals[0]?.completed || prompt) && days.length
-        ? targets(count, previous, prompt)
-        : [];
+      !target || goals[0]?.completed || prompt ? targets(count, previous, prompt) : [];
     return {
       count,
+      prior,
+      done,
+      safe,
+      states,
+      rules,
+      todayRule,
+      protectedOn,
       today,
       total: done.size,
       active: done.has(today),
@@ -69,26 +106,46 @@ export function streakStore(db: SQLiteDatabase, owner: string) {
       ...goalProgress(count, target),
     };
   }
-  function settle(now: number) {
+  function settle(now: number, closed: { day: string; count: number }[] = []) {
     const s = read(now);
-    if (s.target && s.count >= s.target)
+    // Capture goals reached while offline, even when a later missed date breaks the streak.
+    const timeline = [...closed, { day: s.today, count: s.count }];
+    const reachedGoal = s.target && timeline.find((d) => d.count >= s.target);
+    if (reachedGoal)
       db.runSync(
         'UPDATE streak_goals SET completed=? WHERE owner=? AND target=? AND completed IS NULL',
-        s.today,
+        reachedGoal.day,
         owner,
         s.target,
       );
-    // A confirmed freeze can reconnect several days at once.
-    for (let reached = 30; reached <= s.count; reached += 30)
-      db.runSync(
-        'INSERT OR IGNORE INTO streak_milestones(owner,target,day) VALUES(?,?,?)',
-        owner,
-        reached,
-        s.today,
-      );
+    let next = 30;
+    for (const { day, count } of timeline) {
+      while (next <= count) {
+        db.runSync(
+          'INSERT OR IGNORE INTO streak_milestones(owner,target,day) VALUES(?,?,?)',
+          owner,
+          next,
+          day,
+        );
+        next += 30;
+      }
+    }
   }
   return {
     read,
+    advance(now: number) {
+      if (!daily.settings().length) return;
+      const s = read(now);
+      if (!s.todayRule) return;
+      const closed = daily.close(now, s.done, s.safe, s.prior);
+      // Avoid a second full read on every foreground timer tick with no day transition.
+      if (
+        closed.length ||
+        (s.target && s.count >= s.target && !s.goals[0]?.completed) ||
+        s.count >= (s.milestones[0]?.target ?? 0) + 30
+      )
+        settle(now, closed);
+    },
     reconcileProtection: settle,
     register(w: Workout) {
       if (!validActivity(w) || w.ended === null) return false;
@@ -99,7 +156,11 @@ export function streakStore(db: SQLiteDatabase, owner: string) {
         w.id,
         w.zone ?? localZone(),
       ).changes;
-      if (added) settle(w.ended);
+      if (added) {
+        wallet(db, owner).creditActivity(sessionDay(w), w.id, w.ended);
+        const s = read(w.ended);
+        settle(w.ended, s.todayRule ? daily.close(w.ended, s.done, s.safe, s.prior) : []);
+      }
       return !!added;
     },
     celebrate(id: string, now = Date.now()) {
@@ -130,6 +191,7 @@ export function streakStore(db: SQLiteDatabase, owner: string) {
         if (
           !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
           shiftDay(date, 0) !== date ||
+          s.rules.some((r) => r.since <= date) ||
           date >= s.today ||
           weekend(date) ||
           s.freezes < 1 ||

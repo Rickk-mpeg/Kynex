@@ -1,21 +1,30 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { StatusBar, ScrollView, Text, View, Pressable } from 'react-native';
+import { StatusBar, ScrollView, Text, View, Pressable, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useSession } from '../src/features/session';
+import { wallet } from '../src/journey/wallet';
+import { continuity, rules } from '../src/journey/continuity';
+import { shiftDay } from '../src/journey/dates';
+import { changed } from '../src/data/trainingChanges';
+import { Actions, Choice } from '../src/strength/parts';
+import { trainingDatabase, useSession } from '../src/features/session';
 import { useJourney } from '../src/journey/useJourney';
 import { Fire, Goal } from '../src/journey/StreakCard';
-import { Choice } from '../src/strength/parts';
 const ink = '#EBFAFF',
   cyan = '#5EEAF0',
   pink = '#FF69BA';
 export default function Streak() {
+  const [selection, set] = useState<number[]>();
   const [friends, open] = useState(false),
     router = useRouter(),
     { account } = useSession(),
     data = useJourney(account?.id);
   if (!account || !data) return null;
   const d = data.daily;
+  const latest = d.rules[0];
+  const days: number[] = selection ?? (latest ? JSON.parse(latest.days) : []);
+  const unlocked =
+    !latest || (!!rules.changeAfter && d.today >= shiftDay(latest.created, rules.changeAfter));
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#061826' }}>
       <StatusBar barStyle="light-content" />
@@ -70,23 +79,88 @@ export default function Streak() {
                 {d.count === 1 ? ' dia' : ' dias'}
               </Text>
               <Text style={{ color: cyan }}>
-                {d.active ? 'Ofensiva ativa hoje' : 'Ofensiva inativa hoje'}
+                {d.active
+                  ? 'Ofensiva ativa hoje'
+                  : d.count
+                    ? 'Sequência preservada'
+                    : 'Ofensiva inativa hoje'}
               </Text>
             </View>
             <View style={{ padding: 20, borderRadius: 24, gap: 12, backgroundColor: '#103044' }}>
               {!d.total && (
                 <Text style={{ color: ink }}>
-                  Ao concluir o primeiro treino válido, escolha sua meta.
+                  Escolha sua meta. O primeiro treino válido inicia a sequência.
                 </Text>
               )}
               <Goal owner={account.id} daily={d} night />
               <Text style={{ color: ink }}>Total de dias com atividade · {d.total}</Text>
-              <Text style={{ color: pink }}>Bloqueios de ofensiva · {d.freezes}/3</Text>
-              <Text style={{ color: ink }}>
-                Descanso, pausas protegidas e fins de semana preservam a sequência. Respeite seus
-                limites. Cada bloqueio cobre uma falta passada. A revisão semanal repõe até um
-                bloqueio.
+              <Text style={{ color: cyan }}>
+                Dias protegidos · sábado e domingo + até dois dias úteis
               </Text>
+              {!latest && (
+                <Text style={{ color: ink }}>
+                  {rules.changeAfter
+                    ? 'Você poderá alterar a seleção após ' + rules.changeAfter + ' dias.'
+                    : 'Revise antes de salvar. A troca de dias ainda não está disponível.'}{' '}
+                  Descansos avulsos não protegem novos dias úteis.
+                </Text>
+              )}
+              <Actions>
+                {['Seg', 'Ter', 'Qua', 'Qui', 'Sex'].map((name, i) => (
+                  <Choice
+                    key={name}
+                    label={name}
+                    selected={days.includes(i + 1)}
+                    disabled={!unlocked || (days.length >= 2 && !days.includes(i + 1))}
+                    onPress={() =>
+                      set(days.includes(i + 1) ? days.filter((x) => x !== i + 1) : [...days, i + 1])
+                    }
+                  />
+                ))}
+              </Actions>
+              {unlocked ? (
+                <Choice
+                  label="Salvar dias protegidos"
+                  onPress={() => {
+                    try {
+                      continuity(trainingDatabase(), account.id).configure(days);
+                      changed(account.id);
+                    } catch {
+                      Alert.alert('Não foi possível alterar os dias.');
+                    }
+                  }}
+                />
+              ) : (
+                <Text style={{ color: ink }}>
+                  Seleção válida a partir de {latest?.since.split('-').reverse().join('/')}.{' '}
+                  {latest && rules.changeAfter
+                    ? 'Próxima alteração em ' +
+                      shiftDay(latest.created, rules.changeAfter).split('-').reverse().join('/') +
+                      '.'
+                    : ''}
+                </Text>
+              )}
+              <Text style={{ color: ink }}>
+                Alterações passam a valer no dia seguinte. Dias protegidos contam na sequência. Só
+                uma atividade concluída conta como treino.
+              </Text>
+              {rules.automatic && (
+                <Text style={{ color: cyan }}>
+                  A primeira falta do mês ativa até três dias ativos de proteção, sem gastar
+                  sábados, domingos ou dias protegidos. Ao voltar, o congelamento termina. Depois,
+                  cada bloqueio da loja cobre uma falta.
+                </Text>
+              )}
+              <Text style={{ color: pink }}>
+                Bloqueios da loja · {wallet(trainingDatabase(), account.id).inventory('blocker')}/3
+              </Text>
+              {!latest && (
+                <Text style={{ color: ink }}>
+                  Bloqueios anteriores · {d.freezes}/3. Após configurar os dias, somente bloqueios
+                  da loja serão usados automaticamente. O saldo anterior ficará guardado.
+                </Text>
+              )}
+              <Choice label="Loja de recompensas" onPress={() => router.push('/loja')} />
               <Choice label="Abrir Agenda" onPress={() => router.push('/agenda')} />
             </View>
             <Text style={{ color: cyan, fontSize: 20, fontWeight: '700' }}>Histórico</Text>
@@ -102,8 +176,27 @@ export default function Streak() {
                 Marco · {m.target} dias
               </Text>
             ))}
+            {Array.from(d.states.values())
+              .filter((day) => day.state !== 'idle')
+              .slice(-31)
+              .reverse()
+              .map(({ day, state }) => (
+                <Text key={day} style={{ color: ink }}>
+                  {day.split('-').reverse().join('/')} ·{' '}
+                  {
+                    {
+                      activity: 'Atividade concluída',
+                      protected: 'Protegido',
+                      freeze: 'Congelado',
+                      blocker: 'Bloqueio usado',
+                      lost: 'Sequência perdida',
+                      idle: '',
+                    }[state]
+                  }
+                </Text>
+              ))}
             {d.protectedDays
-              .filter((e) => e.date <= d.today)
+              .filter((e) => e.date <= d.today && !d.states.has(e.date))
               .map((e) => (
                 <Text key={e.id} style={{ color: ink }}>
                   {e.date.split('-').reverse().join('/')} ·{' '}

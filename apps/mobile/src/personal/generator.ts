@@ -1,3 +1,4 @@
+import { modality } from '../strength/modality.ts';
 import { catalog } from '../strength/catalog.ts';
 import type { Exercise, Workout, Entry, Template } from '../strength/model';
 import { duration } from '../strength/restTimer.ts';
@@ -26,6 +27,7 @@ export function compatible(e: Exercise, p: Preferences) {
 function matchesProfile(e: Exercise, p: Preferences, m: ReturnType<typeof metadata>) {
   return (
     m.verified &&
+    (!p.modalities?.length || p.modalities.includes(modality(e))) &&
     m.difficulty <= levels.indexOf(p.level) &&
     !p.avoid.includes(e.id) &&
     !p.blocked.includes(m.pattern!) &&
@@ -41,15 +43,14 @@ export function needsReview(e: Exercise, p: Preferences) {
   );
 }
 export function minutes(entries: Entry[]) {
-  return Math.ceil(
-    entries.reduce(
-      (n, e) =>
-        n +
-        90 +
-        Math.max(Number(e.sets) || 3, Number(e.minimum) || 1) * (60 + duration(e.rest) / 1000),
-      0,
-    ) / 60,
-  );
+  const seconds = entries.reduce((sum, e, i) => {
+    const sets = Math.max(Number(e.sets) || 3, Number(e.minimum) || 1);
+    const complex = e.exercise && metadata(e.exercise).category === 'Multiarticular';
+    const execution = Number(e.plannedSeconds) || (complex ? 75 : 60);
+    const transition = i === 0 ? 90 : 120;
+    return sum + transition + execution * sets + ((sets - 1) * duration(e.rest)) / 1000;
+  }, 0);
+  return Math.ceil(seconds / 60);
 }
 export function blankEntry(exercise: Exercise): Entry {
   return { exercise, rest: '', sets: '', method: 'Tradicional', protocol: '' };
@@ -153,10 +154,7 @@ export function generate(p: Preferences, history: Workout[], split = splitFor(p)
     const entries: Entry[] = [];
     const seen = new Set<string>();
     const candidates = available.filter((e) => focus.includes(e.group));
-    while (
-      candidates.length &&
-      entries.length < Math.min(focus.length + 1, 4 + levels.indexOf(p.level))
-    ) {
+    while (candidates.length && entries.length < 12) {
       const slot = entries.length;
       const bucket = split === splits[0] && slot < 2 ? (slot === 0 ? upper : lower) : focus;
       const pool = candidates.filter((e) => bucket.includes(e.group));
@@ -169,13 +167,21 @@ export function generate(p: Preferences, history: Workout[], split = splitFor(p)
           : best;
       });
       const entry = blankEntry(pick.exercise);
-      if (minutes([...entries, entry]) > p.minutes) break;
+      if (minutes([...entries, entry]) > p.minutes) {
+        candidates.splice(candidates.indexOf(pick), 1);
+        continue;
+      }
       entries.push(entry);
       candidates.splice(candidates.indexOf(pick), 1);
       seen.add(pick.group);
       used.set(pick.exercise.id, (used.get(pick.exercise.id) ?? 0) + 1);
       reasons.push(pick.reason);
     }
+    if (entries.length && minutes(entries) < p.minutes * 0.85)
+      warnings.push(
+        weekdays[day] +
+          ' · abaixo do tempo escolhido. Não há mais opções compatíveis que caibam no tempo e no limite da ficha.',
+      );
     if (!entries.length)
       warnings.push(
         weekdays[day] + ': sem opções compatíveis. Revise a divisão ou a disponibilidade.',

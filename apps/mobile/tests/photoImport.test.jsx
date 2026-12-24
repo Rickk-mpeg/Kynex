@@ -1,6 +1,10 @@
 import { expect, jest, test, beforeEach, afterEach } from '@jest/globals';
 import * as fs from 'expo-file-system/legacy';
-import { launchImageLibraryAsync } from 'expo-image-picker';
+import {
+  launchCameraAsync,
+  requestCameraPermissionsAsync,
+  launchImageLibraryAsync,
+} from 'expo-image-picker';
 import { ImageManipulator } from 'expo-image-manipulator';
 import { pickPhoto } from '../src/photos/storage';
 jest.mock('expo-file-system/legacy', () => ({
@@ -11,7 +15,11 @@ jest.mock('expo-file-system/legacy', () => ({
   getInfoAsync: jest.fn(),
   deleteAsync: jest.fn(async () => {}),
 }));
-jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
+jest.mock('expo-image-picker', () => ({
+  launchCameraAsync: jest.fn(),
+  requestCameraPermissionsAsync: jest.fn(),
+  launchImageLibraryAsync: jest.fn(),
+}));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'unique' }));
 jest.mock('expo-image-manipulator', () => ({
   SaveFormat: { JPEG: 'jpeg' },
@@ -90,4 +98,21 @@ test('an interrupted reservation leaves the current photo intact and no pending 
   expect(fs.copyAsync).not.toHaveBeenCalled();
   expect(commit).not.toHaveBeenCalled();
   expect(fs.deleteAsync).toHaveBeenCalledWith('file:///cache/processed.jpg', { idempotent: true });
+});
+
+test('camera permission, crop and preview cancellation before the private write', async () => {
+  requestCameraPermissionsAsync
+    .mockResolvedValueOnce({ granted: false })
+    .mockResolvedValue({ granted: true });
+  launchCameraAsync.mockResolvedValue({
+    assets: [{ uri: 'file:///cache/c.jpg', width: 600, height: 600 }],
+  });
+  const capture = (accept) => pickPhoto('a', commit, true, undefined, true, async () => accept);
+  expect(await capture(true)).toMatch(/câmera/);
+  expect(launchCameraAsync).not.toHaveBeenCalled();
+  await capture(false);
+  expect(commit).not.toHaveBeenCalled();
+  await capture(true);
+  expect(launchCameraAsync).toHaveBeenCalledWith(expect.objectContaining({ allowsEditing: true }));
+  expect(commit).toHaveBeenCalledTimes(1);
 });

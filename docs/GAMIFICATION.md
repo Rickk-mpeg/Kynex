@@ -1,5 +1,7 @@
 > A economia implementada na 0.3.2 está em [Journey](JOURNEY.md#032). A observação corresponde à revisão do treino. Conteúdo educativo, conquistas e estoque de escudos continuam como propostas.
 
+> [Master 0.3.2 update](MASTER_0.3.2.md) takes precedence for schema 6, activity photos, planning, protected days and rewards. Earlier test reports describe their respective snapshots.
+
 > 0.3.2 uses the [shared activity and protection rules](STREAKS.md). Existing XP entries remain unchanged. Plan creation and freeze use grant no XP.
 
 # Gamificação — proposta de balanceamento

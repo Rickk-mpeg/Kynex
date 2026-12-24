@@ -7,17 +7,20 @@ export function Choice({
   label,
   onPress,
   selected = false,
+  accessibleName,
   disabled = false,
 }: {
   label: string;
   onPress: () => void;
   selected?: boolean;
+  accessibleName?: string;
   disabled?: boolean;
 }) {
   const c = useColors();
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibleName}
       accessibilityState={{ selected, disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -68,29 +71,34 @@ export function Expand({
   detail,
   children,
   initial = false,
+  action,
 }: {
   name: string;
   detail: string;
   children: ReactNode;
   initial?: boolean;
+  action?: ReactNode;
 }) {
   const [open, setOpen] = useState(initial);
   const c = useColors();
   const Icon = open ? ChevronUp : ChevronDown;
   return (
     <Card>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        onPress={() => setOpen(!open)}
-        style={[row, { minHeight: 48 }]}
-      >
-        <View style={{ flex: 1 }}>
-          <Body strong>{name}</Body>
-          <Body>{detail}</Body>
-        </View>
-        <Icon color={c.accent} />
-      </Pressable>
+      <View style={row}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          onPress={() => setOpen(!open)}
+          style={[row, { minHeight: 48, flex: 1 }]}
+        >
+          <View style={{ flex: 1 }}>
+            <Body strong>{name}</Body>
+            <Body>{detail}</Body>
+          </View>
+          <Icon color={c.accent} />
+        </Pressable>
+        {action}
+      </View>
       {open && children}
     </Card>
   );

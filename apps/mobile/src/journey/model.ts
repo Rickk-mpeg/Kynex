@@ -103,7 +103,7 @@ export function journeyRepository(db: SQLiteDatabase, owner: string) {
       );
       if (duplicate) return;
       put('event', event.id, { ...event, createdDay });
-      if (event.templateId) photos(db, owner).copy(event.templateId, event.id);
+
       ledger(db, owner).rest(event, now);
       if (event.kind !== 'workout' && event.date < createdDay)
         streakStore(db, owner).reconcileProtection(now);
