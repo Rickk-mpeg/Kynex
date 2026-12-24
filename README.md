@@ -15,6 +15,12 @@ npm run celular
 6. Toque em **Iniciar demonstração**. Use dados fictícios. O perfil e o histórico são locais a cada instalação. O link não transfere o histórico entre os aparelhos. Mantenha o Codespace ativo. Não compartilhe o túnel nem torne a porta do Metro pública.
 7. Ao terminar, pressione Ctrl+C e use **Stop codespace** no [painel do GitHub](https://github.com/codespaces). O armazenamento continua consumindo cota enquanto o Codespace existir. Reabra o mesmo ambiente e repita `npm run celular` para gerar novos links.
 
+### Se a instalação falhar ou já existir um servidor
+
+Se você já tem um Codespace da branch 0.3.3, encerre a execução anterior com Ctrl+C e atualize a branch com `git pull --ff-only` antes de executar `npm run celular`. O comando valida as dependências e refaz a instalação quando necessário. Se o npm retornar ENOTEMPTY, o script tenta novamente uma única vez. Uma segunda execução do mesmo script é bloqueada enquanto a primeira estiver instalando ou usando o Metro.
+
+Não execute `npm ci` ou `npm install` manualmente em outro terminal enquanto o script estiver ativo. O script tenta detectar instalações manuais no mesmo checkout, mas comandos manuais não respeitam o bloqueio automaticamente. Se a instalação continuar falhando, encerre as instalações anteriores e confira o espaço disponível com `df -h .`. Execute `npm run celular` novamente. Não é necessário apagar o Codespace, a configuração ou os dados do aplicativo.
+
 ### Se a conta ou o link estiver errado
 
 Encerre o Metro. Na pasta `apps/mobile`, confira `npx expo whoami`. Para trocar a conta, execute `npx expo logout` e `npx expo login --no-browser`. Volte à raiz com `cd ../..` e execute `npm run celular`. Confira a [orientação oficial para iPhone](https://docs.expo.dev/troubleshooting/expo-go-sign-in-required/). O túnel anônimo anterior continua disponível para Android via `npm run demo:tunnel:anonymous`. Não use o modo anônimo no iPhone.

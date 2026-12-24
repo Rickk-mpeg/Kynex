@@ -26,3 +26,12 @@ Base 3390cae, SDK 58. The release adds phone-only Codespaces setup to the existi
 | Physical iPhone and Android, native compilation and installation | Not executed |
 
 **APPROVED WITH RESERVATIONS for demo testing only.** Before distribution, test both real phones, the same-device browser handoff, long forms and keyboard dismissal, camera, photo cropping, silent and locked-screen alerts, SQLite recovery and a non-demo native build. A successful JavaScript export does not validate those device behaviors.
+
+
+## Codespaces launcher maintenance
+
+A reported ENOTEMPTY error during npm installation prevented Metro from starting. The launcher previously checked only the Expo executable and had no concurrency guard. The exact source of the reported filesystem conflict was not observed directly.
+
+The Linux launcher now holds a per-checkout Git-directory flock through installation, login and Metro. It checks for manual npm installations in the same checkout on a best-effort basis, fingerprints the manifests and Node version, checks direct dependencies and the Expo CLI, and marks installation complete only after verification. ENOTEMPTY triggers one bounded npm ci retry. Other failures stop immediately. No recursive deletion, user data reset, dependency version change or database migration was added. Manual npm commands cannot be forced to honor the lock.
+
+Regression tests use isolated temporary Git checkouts, real flock and simulated npm/Expo outcomes. They cover retry, repeated failure, unrelated errors, incomplete installs, manifest changes, dependency validation, simultaneous installation and Metro sessions, manual npm detection and preservation of a sentinel user file. Existing phone-link tests cover the Expo Go discovery behavior. Network installation and real Codespaces/iOS/Android validation remain pending.
