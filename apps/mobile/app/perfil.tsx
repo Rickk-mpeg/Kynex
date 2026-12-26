@@ -1,6 +1,6 @@
 import { BodyPicker } from '../src/journey/BodyPicker';
 import { demo } from '../src/features/demo';
-import { Alert } from 'react-native';
+import { Platform, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Body, Button, Card, Screen, ThemePicker, Title } from '../src/ui/kit';
 import { wallet } from '../src/journey/wallet';
@@ -12,9 +12,11 @@ export default function Profile() {
   const { account, busy, online } = useSession();
   const journey = useJourney(account?.id);
   const message = [
-    demo
-      ? 'O perfil, as fichas e todo o histórico de demonstração serão apagados.'
-      : 'Seu perfil e tema serão apagados. Os treinos ficam neste aparelho, vinculados à sua conta.',
+    Platform.OS === 'web'
+      ? 'Apaga perfil, fichas, fotos e histórico locais. Exclua primeiro o perfil social na aba Social.'
+      : demo
+        ? 'O perfil, as fichas e todo o histórico de demonstração serão apagados.'
+        : 'Seu perfil e tema serão apagados. Os treinos ficam neste aparelho, vinculados à sua conta.',
     account?.pending && 'As alterações ainda não enviadas serão perdidas.',
     !online && 'Sem conexão, a saída vale apenas neste aparelho.',
   ]
@@ -36,9 +38,11 @@ export default function Profile() {
       <Button quiet label="Perfil de treino" onPress={() => router.push('/personal')} />
       <BodyPicker />
       <Body>
-        {demo
-          ? 'Seus treinos ficam neste aparelho. Reiniciar apaga todos os dados da demonstração.'
-          : 'Seu perfil é privado. Fichas e treinos ficam apenas neste aparelho, sem cópia na nuvem.'}
+        {Platform.OS === 'web'
+          ? 'Seus treinos ficam neste navegador. Exclua o perfil social separadamente antes de apagar os dados locais.'
+          : demo
+            ? 'Seus treinos ficam neste aparelho. Reiniciar apaga todos os dados da demonstração.'
+            : 'Seu perfil é privado. Fichas e treinos ficam apenas neste aparelho, sem cópia na nuvem.'}
       </Body>
       <Button
         label="Voltar"
@@ -46,13 +50,32 @@ export default function Profile() {
       />
       <Button
         quiet
-        label={demo ? 'Reiniciar demonstração' : 'Sair da conta'}
+        label={
+          Platform.OS === 'web'
+            ? 'Apagar dados locais'
+            : demo
+              ? 'Reiniciar demonstração'
+              : 'Sair da conta'
+        }
         disabled={busy}
         onPress={() =>
-          Alert.alert(demo ? 'Reiniciar demonstração?' : 'Sair da conta?', message, [
-            { text: 'Cancelar', style: 'cancel' },
-            { text: demo ? 'Reiniciar' : 'Sair', style: 'destructive', onPress: logout },
-          ])
+          Platform.OS === 'web' && localStorage.getItem('kynex.social.session.v1')
+            ? Alert.alert(
+                'Abra o Social',
+                'Saia do Social ou exclua o perfil social antes de apagar os dados locais.',
+              )
+            : Alert.alert(
+                Platform.OS === 'web'
+                  ? 'Apagar dados locais?'
+                  : demo
+                    ? 'Reiniciar demonstração?'
+                    : 'Sair da conta?',
+                message,
+                [
+                  { text: 'Cancelar', style: 'cancel' },
+                  { text: demo ? 'Reiniciar' : 'Sair', style: 'destructive', onPress: logout },
+                ],
+              )
         }
       />
     </Screen>

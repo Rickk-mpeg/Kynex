@@ -1,4 +1,6 @@
 # Testes e critérios
+
+> [0.4 web pilot](PWA_0.4.md) supersedes older platform and Social plans. Public PWA, local workouts and optional open Social registration. No APK or workout synchronization in this milestone.
 Cada fase: lint, typecheck, testes unitários, integração quando disponível, build Android quando ambiente suportar. Registrar comandos, resultados reais e limitações. Não declarar teste de aparelho executado na nuvem sem evidência.
 - Fundação: cadastro, verificação, login/logout, recuperação, estados offline, tema, navegação, RLS entre duas contas.
 - Musculação: ficha vazia, CRUD, busca, métodos, versão histórica, arquivar/excluir, cronômetro após bloqueio, recuperação de sessão.

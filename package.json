@@ -18,7 +18,8 @@
     "test:ios": "npm run test:ios -w apps/mobile",
     "demo": "npm start -w apps/mobile -- --go --lan",
     "demo:tunnel": "npm start -w apps/mobile -- --go --tunnel expo",
-    "demo:tunnel:anonymous": "npm start -w apps/mobile -- --go --tunnel ngrok"
+    "demo:tunnel:anonymous": "npm start -w apps/mobile -- --go --tunnel ngrok",
+    "build:web": "node scripts/web.mjs"
   },
   "overrides": {
     "react": "19.3.0",

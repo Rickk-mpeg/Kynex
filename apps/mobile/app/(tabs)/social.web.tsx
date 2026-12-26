@@ -1,0 +1,490 @@
+import { useCallback, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { Alert, Text, View } from 'react-native';
+import { Flame, UsersRound } from 'lucide-react-native';
+import { Body, Button, Card, Field, Screen, Title, useColors, row } from '../../src/ui/kit';
+import {
+  request,
+  enabled,
+  forget,
+  copyPrivateKey,
+  type Action,
+  type SocialState,
+} from '../../src/social/client.web';
+
+function Code({ value }: { value: string }) {
+  const [copied, set] = useState(false);
+  const c = useColors();
+  return (
+    <View>
+      <Text selectable style={{ fontSize: 15, color: c.ink }}>
+        {value}
+      </Text>
+      <Button
+        quiet
+        label={copied ? 'Copiado ✓' : 'Copiar código'}
+        onPress={() =>
+          navigator.clipboard
+            ?.writeText(value)
+            .then(() => set(true))
+            .catch(() => Alert.alert('Selecione o código para copiar.'))
+        }
+      />
+    </View>
+  );
+}
+function confirm(label: string, detail: string, job: () => void) {
+  Alert.alert(label, detail, [
+    { text: 'Cancelar' },
+    { text: label, style: 'destructive', onPress: job },
+  ]);
+}
+export default function Social() {
+  const c = useColors();
+  const [data, set] = useState<SocialState | null>();
+  const [name, setName] = useState(''),
+    [code, setCode] = useState(''),
+    [message, setMessage] = useState('');
+  const [error, fail] = useState(''),
+    [busy, wait] = useState(false),
+    [adding, add] = useState(false);
+  const [login, toggle] = useState(false);
+  const [secret, input] = useState('');
+  const [thread, open] = useState<string>();
+  const [retryId, retry] = useState<string>();
+  const lock = useRef(false),
+    seq = useRef(0);
+  const friend = data?.friends.find((f) => f.id === thread && f.status === 'accepted');
+  const run = useCallback(
+    async (action: Action = 'state', peer?: string, value?: string, nonce?: string) => {
+      if (lock.current || !enabled) return;
+      const write = action !== 'state';
+      if (write) {
+        lock.current = true;
+        wait(true);
+      }
+      const id = ++seq.current;
+      try {
+        const result = await request(action, peer, value, nonce);
+        if (seq.current !== id) return;
+        set(result);
+        fail('');
+        if (action === 'join')
+          Alert.alert(
+            'Acesso criado',
+            'Copie e guarde sua chave privada no fim da aba Social. Para adicionar amigos, compartilhe apenas o código de amizade.',
+          );
+        if (action === 'send') {
+          setMessage('');
+          retry(undefined);
+        }
+        if (
+          action === 'request' ||
+          action === 'join' ||
+          action === 'login' ||
+          action === 'delete'
+        ) {
+          input('');
+          setName('');
+          toggle(false);
+          setCode('');
+          add(false);
+        }
+        if (!result || !result.friends.some((f) => f.id === thread)) {
+          open(undefined);
+          setMessage('');
+          retry(undefined);
+        }
+      } catch (e) {
+        if (id === seq.current)
+          fail(
+            e instanceof Error && e.name === 'Error'
+              ? e.message
+              : 'Sem conexão com o Social. Confira a internet e tente novamente.',
+          );
+      } finally {
+        if (write) {
+          lock.current = false;
+          wait(false);
+        }
+      }
+    },
+    [thread],
+  );
+  const signedIn = !!data?.me;
+  useFocusEffect(
+    useCallback(() => {
+      void run('state', thread);
+      const timer = setInterval(() => {
+        if (!document.hidden && signedIn) void run('state', thread);
+      }, 8000);
+      return () => {
+        clearInterval(timer);
+        if (!lock.current) seq.current++;
+      };
+    }, [run, thread, signedIn]),
+  );
+  function button(label: string, action: Action, peer?: string, quiet = false) {
+    return <Button label={label} disabled={busy} quiet={quiet} onPress={() => run(action, peer)} />;
+  }
+  const notice = error ? (
+    <Card>
+      <Text accessibilityRole="alert" style={{ color: c.error }}>
+        {error}
+      </Text>
+      <Button quiet label="Atualizar" disabled={busy} onPress={() => run('state', thread)} />
+    </Card>
+  ) : null;
+  if (!enabled)
+    return (
+      <Screen tab>
+        <Title>Social</Title>
+        <Body>O Social está indisponível nesta instalação.</Body>
+      </Screen>
+    );
+  if (!data)
+    return (
+      <Screen tab>
+        <Title>Social</Title>
+        {notice}
+        {data === undefined ? (
+          !error && <Body>Carregando…</Body>
+        ) : (
+          <>
+            <Card style={{ backgroundColor: c.soft }}>
+              <UsersRound color={c.accent} size={32} />
+              <Title>Treine em companhia</Title>
+              <Body>
+                Converse com amigos e crie uma ofensiva em dupla. O descanso também conta.
+              </Body>
+            </Card>
+            <Card>
+              {login ? (
+                <>
+                  <Field
+                    label="Chave pessoal"
+                    secureTextEntry
+                    value={secret}
+                    onChangeText={input}
+                    placeholder="Cole a chave que você guardou"
+                  />
+                  <Button
+                    label="Entrar"
+                    disabled={busy || !secret.trim()}
+                    onPress={() => run('login', undefined, secret)}
+                  />
+                </>
+              ) : (
+                <>
+                  <Field
+                    label="Seu apelido no Social"
+                    maxLength={24}
+                    value={name}
+                    onChangeText={setName}
+                    placeholder="Use um apelido, sem dados pessoais"
+                  />
+                  <Body>
+                    O Social é opcional. Apelido, amizades, conversas e confirmações ficam no
+                    Supabase até a exclusão. Os treinos e as fotos ficam neste navegador.
+                  </Body>
+                  <Body>
+                    Conecte-se só com quem você conhece. Não compartilhe informações pessoais ou de
+                    saúde. Você pode bloquear, denunciar ou excluir seu perfil.
+                  </Body>
+                  <Body>
+                    Use um dispositivo privado. Ao criar o perfil, guarde sua chave pessoal para
+                    entrar de novo. Sem ela não há recuperação.
+                  </Body>
+                  <Button
+                    label="Criar meu acesso"
+                    disabled={busy || name.trim().length < 2}
+                    onPress={() => run('join', undefined, name.trim())}
+                  />
+                </>
+              )}
+              <Button
+                quiet
+                disabled={busy}
+                label={login ? 'Criar novo acesso' : 'Já tenho uma chave pessoal'}
+                onPress={() => {
+                  toggle(!login);
+                  input('');
+                  fail('');
+                }}
+              />
+            </Card>
+          </>
+        )}
+      </Screen>
+    );
+  if (friend) {
+    const id = friend.id;
+    return (
+      <Screen tab>
+        <Button
+          label="‹ Todos os amigos"
+          quiet
+          disabled={busy}
+          onPress={() => {
+            open(undefined);
+            setMessage('');
+            retry(undefined);
+          }}
+        />
+        <Title>{friend.name}</Title>
+        {notice}
+        <Card style={{ backgroundColor: c.soft }}>
+          <View style={row}>
+            <Flame color={c.accent} />
+            <Body strong>
+              {friend.duo
+                ? friend.days + (friend.days === 1 ? ' dia em dupla' : ' dias em dupla')
+                : 'Ofensiva em dupla'}
+            </Body>
+          </View>
+          <Body>
+            Cada um confirma o dia, inclusive no descanso. Se faltar uma confirmação até meia-noite
+            de Brasília, a dupla recomeça do zero. Seu XP e sua ofensiva pessoal não mudam.
+          </Body>
+          {friend.duo ? (
+            <>
+              <Body>
+                {friend.theirs ? 'Seu amigo já confirmou hoje.' : 'Aguardando seu amigo.'}
+              </Body>
+              {friend.mine ? (
+                <Body strong>Você já confirmou hoje ✓</Body>
+              ) : (
+                button('Confirmar meu dia', 'check', id)
+              )}
+              <Button
+                label="Encerrar ofensiva"
+                quiet
+                disabled={busy}
+                onPress={() =>
+                  confirm('Encerrar ofensiva', 'A sequência da dupla será zerada.', () =>
+                    run('stop', id),
+                  )
+                }
+              />
+            </>
+          ) : friend.asked ? (
+            <>
+              {friend.asked === 'received' ? (
+                button('Aceitar ofensiva', 'agree', id)
+              ) : (
+                <Body>Convite enviado</Body>
+              )}
+              {button(friend.asked === 'sent' ? 'Cancelar convite' : 'Recusar', 'stop', id, true)}
+            </>
+          ) : (
+            button('Criar ofensiva em dupla', 'propose', id)
+          )}
+        </Card>
+        <Card>
+          <Body strong>Conversa · últimas 50 mensagens</Body>
+          {!data.messages.length && <Body>Envie a primeira mensagem.</Body>}
+          <Field
+            label="Mensagem"
+            value={message}
+            editable={!busy}
+            onChangeText={(v) => {
+              setMessage(v);
+              retry(undefined);
+            }}
+            maxLength={500}
+          />
+          <Button
+            label="Enviar"
+            disabled={busy || !message.trim()}
+            onPress={() => {
+              const nonce = retryId ?? crypto.randomUUID();
+              retry(nonce);
+              void run('send', id, message.trim(), nonce);
+            }}
+          />
+          {[...data.messages].reverse().map((m) => (
+            <View
+              key={m.id}
+              style={{
+                alignSelf: m.mine ? 'flex-end' : 'flex-start',
+                backgroundColor: m.mine ? c.soft : c.bg,
+                borderRadius: 16,
+                padding: 12,
+                maxWidth: '92%',
+              }}
+            >
+              <Body strong>{m.body}</Body>
+              <Text style={{ color: c.muted, fontSize: 12 }}>
+                {m.mine ? 'Você' : friend.name} ·{' '}
+                {new Date(m.at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
+              </Text>
+            </View>
+          ))}
+        </Card>
+        <Card>
+          <Button
+            label="Remover amizade"
+            quiet
+            disabled={busy}
+            onPress={() =>
+              confirm(
+                'Remover amizade',
+                'A conversa e a ofensiva da dupla serão apagadas para ambos.',
+                () => run('remove', id),
+              )
+            }
+          />
+          <Button
+            label="Bloquear"
+            quiet
+            disabled={busy}
+            onPress={() =>
+              confirm('Bloquear', 'A conversa e novos pedidos serão bloqueados.', () =>
+                run('block', id),
+              )
+            }
+          />
+          <Button
+            label="Denunciar e bloquear"
+            quiet
+            disabled={busy}
+            onPress={() =>
+              confirm(
+                'Denunciar e bloquear',
+                'O responsável pelo teste poderá revisar esta conversa. O bloqueio é imediato.',
+                () => run('report', id),
+              )
+            }
+          />
+        </Card>
+      </Screen>
+    );
+  }
+  return (
+    <Screen tab>
+      <Title>Social</Title>
+      {notice}
+      <Card style={{ backgroundColor: c.soft }}>
+        <UsersRound color={c.accent} size={28} />
+        <Body strong>
+          {data.me.name} · Amigos ({data.friends.filter((f) => f.status === 'accepted').length})
+        </Body>
+        <Button
+          label={adding ? 'Fechar códigos' : 'Adicionar amigos'}
+          disabled={busy}
+          onPress={() => add(!adding)}
+        />
+      </Card>
+      {adding && (
+        <>
+          <Card>
+            <Body strong>Seu código de amizade</Body>
+            <Body>
+              Compartilhe apenas este código com seus amigos. Quem recebe pode pedir sua amizade.
+            </Body>
+            <Code value={data.me.code} />
+            <Field label="Código de amizade do amigo" value={code} onChangeText={setCode} />
+            <Button
+              label="Enviar pedido"
+              disabled={busy || !code.trim()}
+              onPress={() => run('request', code.trim())}
+            />
+          </Card>
+        </>
+      )}
+      {!data.friends.length && !adding && (
+        <Card>
+          <Body strong>Sua primeira dupla</Body>
+          <Body>Convide alguém de confiança para conversar e iniciar uma ofensiva juntos.</Body>
+        </Card>
+      )}
+      {data.friends.map((f) => (
+        <Card key={f.id}>
+          <Body strong>{f.name}</Body>
+          {f.status === 'accepted' ? (
+            <>
+              <Body>
+                {f.duo
+                  ? f.days + ' dias em dupla'
+                  : f.asked === 'received'
+                    ? 'Convite para uma ofensiva'
+                    : 'Amizade confirmada'}
+              </Body>
+              <Button
+                label="Abrir conversa"
+                disabled={busy}
+                onPress={() => {
+                  set({ ...data, messages: [] });
+                  open(f.id);
+                }}
+              />
+            </>
+          ) : (
+            <>
+              {f.incoming ? button('Aceitar amizade', 'accept', f.id) : <Body>Pedido enviado</Body>}
+              {button(f.incoming ? 'Recusar' : 'Cancelar pedido', 'remove', f.id, true)}
+              {f.incoming && (
+                <Button
+                  label="Bloquear"
+                  quiet
+                  disabled={busy}
+                  onPress={() =>
+                    confirm('Bloquear', 'Novos pedidos serão impedidos.', () => run('block', f.id))
+                  }
+                />
+              )}
+            </>
+          )}
+        </Card>
+      ))}
+      {button('Atualizar', 'state', undefined, true)}
+      <Card>
+        <Body strong>Acesso em outro aparelho</Body>
+        <Body>
+          Guarde sua chave pessoal em um gerenciador de senhas. Ela dá acesso às conversas. Nunca
+          envie a amigos.
+        </Body>
+        <Button
+          quiet
+          label="Copiar minha chave privada"
+          onPress={() =>
+            copyPrivateKey()
+              .then(() => Alert.alert('Chave copiada', 'Guarde em segurança. Nunca compartilhe.'))
+              .catch(() => Alert.alert('Permita copiar no navegador e tente de novo.'))
+          }
+        />
+      </Card>
+      <Button
+        quiet
+        label="Excluir perfil social"
+        disabled={busy}
+        onPress={() =>
+          confirm(
+            'Excluir perfil social',
+            'Apaga suas amizades, mensagens, convites e ofensivas em dupla. Seus treinos locais serão mantidos.',
+            () => run('delete'),
+          )
+        }
+      />
+      <Button
+        quiet
+        label="Sair do Social"
+        disabled={busy}
+        onPress={() =>
+          confirm(
+            'Sair do Social',
+            'Guarde sua chave privada antes de sair. Ela é necessária para entrar novamente.',
+            () => {
+              seq.current++;
+              forget();
+              set(null);
+              setCode('');
+              setName('');
+              add(false);
+            },
+          )
+        }
+      />
+    </Screen>
+  );
+}
