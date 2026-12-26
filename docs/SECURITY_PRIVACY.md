@@ -1,5 +1,19 @@
 # Segurança e privacidade
 
-> [0.4 web pilot](PWA_0.4.md) supersedes older platform and Social plans. Public PWA, local workouts and optional open Social registration. No APK or workout synchronization in this milestone.
-LGPD: minimização, finalidade, transparência, consentimentos granulares para saúde/localização, direitos de acesso/exportação/exclusão. Antes de lançamento público, revisão jurídica e de requisitos para menores; perfis e fotos privados, sem social ativo. Não coletar localização fora de atividade explícita. Não expor rotas ou dados de saúde em compartilhamento, logs, analytics ou widgets por padrão.
-Supabase RLS por auth.uid() para SELECT/INSERT/UPDATE/DELETE, WITH CHECK para impedir troca de proprietário; testar duas contas. Buckets privados e URLs assinadas de curta duração. Tokens em SecureStore; nenhuma chave service_role ou segredo em app, Git, prompts ou logs. URL e chave pública do Supabase podem ser configuradas via ambiente, RLS obrigatório. HTTPS, validação de entradas, rate limits e dependências auditadas. Dados locais isolados por conta; avaliar criptografia de banco antes de armazenar saúde sensível. Exportação autenticada; exclusão de conta via backend autorizado e limpeza de storage/cache, política de retenção explícita. Não publicar APK não assinado ou instalar código arbitrário. Releases verificadas e atualização voluntária. Sem IA, publicidade ou telemetria de terceiros inicialmente.
+## Estado atual da 0.4
+
+A KYNEX está em beta pública. O perfil de treino fica no armazenamento local do navegador, enquanto o Social opcional usa um backend Supabase separado. Não são enviados treinos, fotos, medidas físicas, anotações de recuperação ou XP individual ao Social.
+
+- O Social permite cadastro aberto por apelido. Não há diretório público de pessoas. A amizade depende do aceite; conversas e ofensivas em dupla exigem consentimento.
+- A chave privada de acesso é gerada no navegador e validada no servidor por seu hash. O código de amizade é diferente e não autentica a pessoa. A chave privada deve permanecer secreta. Atualmente não há recuperação por e-mail, revogação individual de dispositivos nem sincronização dos treinos.
+- As tabelas do Social têm RLS, acesso direto restrito e RPC com checagem de identidade e autorização. Há limites básicos de uso, deduplicação de envios, bloqueio e denúncia. As mensagens não têm criptografia de ponta a ponta. Moderação e revisão de denúncias ainda precisam de processo operacional.
+- A exclusão do perfil Social é separada da exclusão dos registros locais. Evitar navegadores compartilhados e alertar sobre perda de dados ao limpar armazenamento. Não existe backup remoto automático dos treinos.
+- Nunca incluir credenciais, tokens, chaves de serviço, dados pessoais ou de saúde em Git, logs e prompts. Variáveis `EXPO_PUBLIC_*` são públicas; apenas URL e chave publicável do Supabase podem entrar no bundle. O `.gitignore` não remove dados que já tenham sido versionados.
+
+## Requisitos para evolução e lançamento
+
+Minimização, transparência, controle de acesso, retenção explícita, exportação/exclusão e revisão jurídica brasileira, inclusive proteção de menores. A revisão e os documentos legais completos permanecem pendentes. Evitar compartilhar informações sensíveis. Antes de ampliar o Social, revisar mecanismos antiabuso, moderação, segurança das contas e recuperação de acesso. Testar isolamento entre pessoas, revogação e exclusão. Tratar saúde, fotos e localização como dados privados e não coletar localização fora de atividade explícita.
+
+A autenticação nativa anterior e suas políticas de perfil são documentadas em [Android](ANDROID.md). A sincronização futura de informações de treino precisa de políticas de acesso por usuário, fila offline e testes de conflito. Não publicar dados privados, não introduzir serviços pagos e não declarar conformidade jurídica sem revisão apropriada.
+
+Detalhes e limitações em [PWA 0.4](PWA_0.4.md).

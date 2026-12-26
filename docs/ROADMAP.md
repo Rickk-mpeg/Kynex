@@ -1,24 +1,25 @@
-# Roadmap revisado — sem IA
+# Roadmap KYNEX
 
-> [0.4 web pilot](PWA_0.4.md) supersedes older platform and Social plans. Public PWA, local workouts and optional open Social registration. No APK or workout synchronization in this milestone.
+**Versão atual: 0.4.0 — piloto PWA e Social.** [Abrir aplicativo](https://kynex-04.snowypause64.chatgpt.site/) · [Guia técnico](PWA_0.4.md).
 
-> [Master 0.3.2 update](MASTER_0.3.2.md) takes precedence for schema 6, activity photos, planning, protected days and rewards. Earlier test reports describe their respective snapshots.
+As entregas anteriores estão preservadas. Esta versão prioriza acesso via navegador e testes sem computador. A publicação da beta não equivale à aprovação para lançamento estável.
 
-> The earlier [0.3.2 candidate](RELEASE_0.3.2.md) extends the progression baseline with schema 5, local Personal, daily streaks and execution fixes. The physical Android gate is open. This describes the previous baseline.
+| Versão | Entrega / objetivo | Situação |
+|---|---|---|
+| 0.1 Foundation | Perfil, autenticação nativa, tema, SQLite e navegação | Base existente |
+| 0.2 Strength | Fichas, biblioteca, séries, descanso, histórico e cargas | Base existente |
+| 0.3 / 0.3.1 Journey | Agenda, mapa, fotos, XP, início explícito e sessão recuperável | Base existente |
+| 0.3.2 Consolidação | Personal local, continuidade, loja e schema 6 | Base existente, regras em [Master 0.3.2](MASTER_0.3.2.md) |
+| 0.3.3 | Demonstração histórica no Expo Go para Android e iOS | Legado de desenvolvimento |
+| **0.4 PWA e Social** | Hospedagem pública, perfil local, cache, Social por apelido, amizades, mensagens e ofensivas em dupla | Beta publicada; 149 testes automatizados na entrega, testes físicos pendentes |
+| 0.5 Record | Corrida, caminhada e ciclismo, histórico, GPS, pausa, parciais e rota; avaliar Android nativo para segundo plano | Planejado |
+| 0.6 Saúde e recuperação | Registros manuais locais de sono, energia, disposição e recuperação; gráficos opcionais | Planejado |
+| 0.7 Social | Ampliar Social existente com grupos e compartilhamento voluntário, moderação e privacidade | Planejado |
+| 0.8 Gamificação e refinamento | Estatísticas, usabilidade e recompensas sem incentivar excesso de treino | Planejado |
+| 0.9 QA | Segurança, desempenho, migrações, sincronização e preparação de distribuição | Planejado |
+| 1.0 Estável | Android e PWA com funcionalidades essenciais aprovadas | Planejado |
+| Pós-1.0 | IA Personal e corrida, smartwatch, integrações automáticas de saúde, iOS nativo e módulos de academias/professores | Adiado; aprovação separada |
 
-| Versão | Entrega e condição de saída |
-|---|---|
-| 0.1 Foundation | Repo, tema, autenticação, onboarding, SQLite, navegação e placeholders; build Android e testes básicos |
-| 0.2 Strength | Fichas, catálogo licenciado, métodos, cronômetro, histórico; sessão recuperável offline |
-| 0.3 Journey | Agenda, fotos, mapa muscular, XP, fogo, escudos; regras e deduplicação testadas |
-| 0.3.1 Correção | Prévia, início manual, séries sequenciais, descanso automático, pausa, alertas locais e carga opcional; validação física pendente |
-| 0.3.2 Progressão | Séries mínimas e planejadas, histórico, mapa por região e extrato de XP local. Migração v4 e testes automatizados concluídos. Validação física Android pendente |
-| 0.3.3 Expo Go | [iPhone e Android pelo Codespaces](RELEASE_0.3.3.md), com login Expo e teste físico pendente |
-| 0.4 Record | GPS corrida/pedal/caminhada, histórico, parciais, traçado local; teste real |
-| 0.5 Running Coach | Agenda de corrida e etapas manuais, TTS local, sem IA; teste de áudio e pausa |
-| 0.6 Health | Health Connect e indicadores transparentes; consentimento e revogação |
-| 0.7 Connect | Widgets, mídia, Wear OS conforme viabilidade; testes reais |
-| 0.8 Beta | Sincronização robusta, segurança, exportação/exclusão, APK assinado |
-| 1.0 | Android individual, após revisão de licenças, privacidade e publicação |
-| Futuro | IA, voz IA, mascote, publicação nativa iOS, Social, professores e academias; aprovação separada |
-Fases são propostas, não datas. Não exigir serviços pagos. Se integração gratuita inviável, manter fallback e documentar. Antes de cada fase, aprovar plano e critérios. Não iniciar fase seguinte automaticamente.
+Pendências atuais: validar PWA em celulares, offline após fechamento, recursos de mídia/alertas, fluxo Social entre dispositivos, autenticação com recuperação, política de dados e controles de abuso. Sincronização de treinos, expansão substancial da biblioteca, APK e documentação jurídica completa permanecem pendentes; não foram entregues no recorte da 0.4.
+
+Fases são propostas, sem datas garantidas. Não ativar cobrança ou avançar automaticamente. Respeitar as decisões mais recentes e aprovar o escopo de cada próxima versão.

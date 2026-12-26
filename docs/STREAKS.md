@@ -10,7 +10,7 @@ Finishing a workout in one SQLite transaction saves the history snapshot, update
 
 ## Calendar and continuity
 
-New sessions retain their completion date and device timezone. Crossing midnight assigns a session to the day it finishes. Changes of timezone affect today's boundary and future completions. Historical keys never move. The calendar walks local dates at noon, avoiding a fixed 24-hour assumption across DST. Focus, foreground, local midnight and a one-minute guard refresh the current date. Both Home and Agenda read the same store. The dedicated screen keeps AMIGOS reserved and private.
+New sessions retain their completion date and device timezone. Crossing midnight assigns a session to the day it finishes. Changes of timezone affect today's boundary and future completions. Historical keys never move. The calendar walks local dates at noon, avoiding a fixed 24-hour assumption across DST. Focus, foreground, local midnight and a one-minute guard refresh the current date. Both Home and Agenda read the same store. In the historical 0.3.2 native build AMIGOS was reserved. On the 0.4 PWA it opens Social, where a separate consensual duo streak uses daily check-ins, including rest days. It never changes individual XP or streaks. See [PWA 0.4](PWA_0.4.md).
 
 Before weekly setup, the legacy streak counts active days back to the last uncovered missed weekday. Today may still be open. Planned rest, existing shields, weekends and spent freezes bridge a gap without incrementing the count. Weekly rest is respected. A separate total counts distinct activity dates through today. A break does not erase recorded dates or achieved milestones.
 

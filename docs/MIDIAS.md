@@ -1,5 +1,7 @@
 # Catálogo offline da Strength
 
+> Na [PWA 0.4](PWA_0.4.md), o catálogo licenciado existente é reutilizado. Esta entrega não amplia o catálogo nem autoriza novas mídias. A ampliação exige verificação de licença e correspondência com o exercício.
+
 Cada par abaixo tem autoria de Everkinetic e licença [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). A API [wger](https://wger.de/api/v2/exerciseinfo/?limit=100) identifica cada imagem com license 1 e license_author Everkinetic. Os quadros foram reduzidos, centralizados e reunidos em GIFs de dois quadros pela KYNEX, sob a mesma licença. O aplicativo inclui os arquivos no bundle em media.json. A reprodução é opcional.
 
 | ID wger | Fontes originais |

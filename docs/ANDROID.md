@@ -1,5 +1,7 @@
 # Executar e testar a Foundation 0.1
 
+> **Acesso atual:** [KYNEX 0.4 no navegador](https://kynex-04.snowypause64.chatgpt.site/). Consulte [PWA 0.4](PWA_0.4.md) para o fluxo atual, limites e validação. As instruções e resultados abaixo registram a versão anterior; não exigem Expo Go para testar a PWA.
+
 ## Preparar a máquina
 
 Use Node 24 LTS a partir de 24.3, npm 11, Git, JDK 17 ou 21 compatível com Gradle 9.4.1 e Android Studio. No SDK Manager instale Platform 37, Build-Tools 37.0.0, Platform-Tools e Command-line Tools. O projeto usa NDK 27.1.12297006. Instale-o se solicitado pelo Gradle. Defina `JAVA_HOME` e `ANDROID_HOME` e inclua `platform-tools` no PATH. Use um emulador Android recente ou um aparelho próprio com depuração USB autorizada.

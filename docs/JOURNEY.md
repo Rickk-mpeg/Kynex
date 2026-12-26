@@ -1,5 +1,7 @@
 # KYNEX 0.3 — Journey
 
+> **Acesso atual:** [KYNEX 0.4 no navegador](https://kynex-04.snowypause64.chatgpt.site/). Consulte [PWA 0.4](PWA_0.4.md) para o fluxo atual, limites e validação. As instruções e resultados abaixo registram a versão anterior; não exigem Expo Go para testar a PWA.
+
 > [Master 0.3.2 update](MASTER_0.3.2.md) takes precedence for schema 6, activity photos, planning, protected days and rewards. Earlier test reports describe their respective snapshots.
 
 > For 0.3.2 see [daily streaks](STREAKS.md), [schema 5](DATABASE_SCHEMA.md) and [validation](QA_0.3.2.md). The historical base64 cap and prior test counts below refer to earlier builds.
@@ -39,7 +41,7 @@ Validação em ambiente Linux com Node 24: 19 testes Node, 4 de navegação/inte
 - A marcação persistente do alerta prioriza não duplicar sinais. Uma interrupção exatamente entre marcar e emitir pode suprimir um aviso; o cronômetro e as séries continuam recuperáveis.
 - Nenhuma nova tabela ou migração: os campos adicionais do payload são opcionais, preservando as sessões e o histórico anteriores. As versões anteriores não devem regravar sessões já abertas pela 0.3.1.
 - Verificar em aparelho Android: toque rápido, descanso, pausa, modo silencioso e vibração, tela bloqueada, retorno ao app, carga opcional, histórico, modo offline e TalkBack. O sinal físico e a pontualidade em segundo plano não são comprovados por mocks.
-- A 0.4 não foi iniciada. Social, IA e academias permanecem reservados.
+- Na data desta correção, a 0.4 ainda não havia sido iniciada. A 0.4 posterior abriu o Social na PWA; IA e academias seguem adiadas.
 
 ### Resultado automatizado da 0.3.1
 
@@ -82,4 +84,4 @@ Vermelho indica registro hoje. Amarelo corresponde a uma janela visual em andame
 - A migração transacional SQLite v4 acrescenta device_preferences.body, exercise_muscles e xp_transactions. O histórico recebe localDate pelo fuso do aparelho na migração. Os lançamentos antigos são preservados pela regra v1, sem conceder novos bônus retroativos. A regra v2 usa chave única por proprietário e evento. O encerramento e a pontuação são atômicos. Os fechamentos semanais ficam em journey_records como setting.
 - Os dados permanecem locais. As restrições evitam duplicação por toque ou reabertura, sem garantir proteção contra alteração externa do relógio ou do SQLite. Não abrir a base atualizada com uma versão antiga. Reiniciar a demonstração apaga os dados locais dessa demonstração.
 - Node 24.24.0, ESLint, TypeScript, 36 testes Node e 6 Jest aprovados. A suíte inclui migração simulada de v3, preservação de histórico, fotos e sessão ativa, reversão em falha, duplicatas, revisão, semana, calendário, mapa, preferências e navegação. Exportação Android Hermes concluída.
-- A validação física no Android, TalkBack, alertas em segundo plano e a instalação de APK continuam pendentes. Ver [roteiro de teste](STRENGTH.md). Manter a revisão em rascunho até validar. A 0.4 segue fora do escopo.
+- A validação física no Android, TalkBack, alertas em segundo plano e a instalação de APK continuam pendentes. Ver [roteiro de teste](STRENGTH.md). Manter a revisão em rascunho até validar. A 0.4 estava fora do escopo desta entrega.

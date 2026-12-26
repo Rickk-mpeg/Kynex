@@ -1,5 +1,7 @@
 # Relatório da Foundation 0.1
 
+> **Acesso atual:** [KYNEX 0.4 no navegador](https://kynex-04.snowypause64.chatgpt.site/). Consulte [PWA 0.4](PWA_0.4.md) para o fluxo atual, limites e validação. As instruções e resultados abaixo registram a versão anterior; não exigem Expo Go para testar a PWA.
+
 ## Entrega
 
 A versão individual para Android usa Expo SDK 58.1.4, React Native 0.88.2, React 19.3.0, TypeScript 6.0.3 estrito e Supabase JS 2.121.0. O lockfile fixa as dependências. A resolução do React na raiz impede que o npm instale duas cópias em versões diferentes. A matriz segue o template estável encontrado durante a implementação.

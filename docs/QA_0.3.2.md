@@ -1,5 +1,7 @@
 # KYNEX 0.3.2 — validation record
 
+> **Acesso atual:** [KYNEX 0.4 no navegador](https://kynex-04.snowypause64.chatgpt.site/). Consulte [PWA 0.4](PWA_0.4.md) para o fluxo atual, limites e validação. As instruções e resultados abaixo registram a versão anterior; não exigem Expo Go para testar a PWA.
+
 > [Master 0.3.2 update](MASTER_0.3.2.md) takes precedence for schema 6, activity photos, planning, protected days and rewards. Earlier test reports describe their respective snapshots.
 
 Run on 2026-12-23 in a Linux workspace with Node 24.24.0. The stabilization baseline was the private Personal branch at `14eb773f7db8821e2fa60d109b816179450ea643`. The baseline run passed 92 Node and 18 Jest tests. Use Node 24 and the root lockfile. All exercised accounts and workout records were test fixtures.

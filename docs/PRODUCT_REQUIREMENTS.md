@@ -6,15 +6,17 @@
 
 > The [0.3.2 release specification](RELEASE_0.3.2.md) supersedes earlier placeholder, activity eligibility, photo and timer rules. [Personal](PERSONAL.md) uses explicit local rules. [Streaks](STREAKS.md) respect recovery days. Social was reserved in that version.
 
-KYNEX — Your way to be healthy. Aplicativo individual Android primeiro, demonstração iOS pelo Expo Go na 0.3.3, português brasileiro, tema do sistema com opção manual, identidade minimalista roxa. Conta obrigatória no primeiro acesso; funcionamento offline após autenticação. Monetização indefinida; custo adicional inicial zero.
-## Escopo
+KYNEX — Your way to be healthy. Aplicativo fitness em português brasileiro, com identidade minimalista roxa e tema do sistema com opção manual. A 0.4 tem PWA pública para Android, iOS pelo navegador e desktop. O perfil local de treinos é independente do cadastro Social, que é opcional e aberto. A autenticação completa por e-mail, sincronização de treinos e APK não fazem parte deste piloto. Monetização indefinida; custo adicional inicial zero.
+## Escopo do produto
+
+A lista inclui requisitos de versões futuras. O que está efetivamente disponível na 0.4 está no [guia PWA](PWA_0.4.md).
 - Cadastro, perfil, foto opcional, saudação por horário, disponibilidade e preferências; idade quando necessária, peso e altura opcionais e privados.
 - Fichas inicialmente vazias; criar, editar, duplicar, arquivar, excluir com confirmação, compartilhar/importar. Pesquisa, favoritos, exercícios próprios e oficiais, alternativas por equipamento e em casa, GIFs licenciados, mapa muscular anterior/posterior, histórico e gráficos.
 - Sessão de musculação: séries, cargas, repetições, observações, confirmação visual, cronômetro grande no topo, métodos tradicionais e personalizados (drop set, 3/7, bi-set, tri-set, pirâmide, rest-pause, isometria) como registros de protocolos definidos pelo usuário/profissional, não prescrições.
 - Agenda diária/semanal/mensal, recorrência, duração estimada por ficha, uma foto por atividade, com várias atividades possíveis no mesmo dia, histórico e galeria.
 - Gravar corrida, caminhada e pedal com GPS, pausa, retomada, parciais, mapa, ritmo/velocidade, importação e registro manual. Treinos planejados e provas como eventos; orientação local por voz de etapas previamente definidas, sem prescrição automática.
 - XP, níveis, fogo, escudos, conquistas e widgets; descanso, feriados com fechamento e pausas de saúde protegidos. Mascote adiado.
-- Saúde: importar sono, passos, frequência cardíaca e dados autorizados; indicadores próprios apenas transparentes e opcionais. Controle de mídia e relógios em fases posteriores.
-- Personal IA e voz IA online engavetados; preservar aba Personal com estado Em breve, sem API. Social visível, indisponível; professores e academias fora do lançamento individual.
+- Saúde: registros manuais e opcionais em fase futura. Integrações automáticas de saúde e smartwatch adiadas para depois da 1.0. Controle de mídia em fase posterior.
+- Personal funciona com regras locais determinísticas e sugestões editáveis, sem IA. Social na PWA: cadastro aberto, amizades mediante aceite, mensagens, ofensivas em dupla independentes do XP individual, bloqueio e denúncia. Grupos e compartilhamento de atividades serão avaliados depois. IA, professores e academias estão adiados.
 ## Aceitação global
 Nenhum dado fictício apresentado como real; nenhuma cobrança automática; navegação e estados vazios funcionais; registro offline recuperável; permissões opcionais não impedem funções não relacionadas.

@@ -1,5 +1,7 @@
 # KYNEX 0.3.2 • Integration and verification
 
+> **Acesso atual:** [KYNEX 0.4 no navegador](https://kynex-04.snowypause64.chatgpt.site/). Consulte [PWA 0.4](PWA_0.4.md) para o fluxo atual, limites e validação. As instruções e resultados abaixo registram a versão anterior; não exigem Expo Go para testar a PWA.
+
 24 December 2026 • Private Android candidate based on c4938df. This revision supersedes the earlier schema 5 reports. It keeps the five tabs and the local React Native, Expo Router and SQLite architecture. No new dependency, external service, AI, social access, GPS, publishing or 0.4 work.
 
 ## Changes by phase

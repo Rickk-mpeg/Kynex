@@ -1,6 +1,8 @@
 # KYNEX 0.3.3 • iPhone and Android demo
 
-Base 3390cae, SDK 58. The release adds phone-only Codespaces setup to the existing local Expo Go demonstration. Distribution and standalone iOS sign-in remain outside this change. See the [phone instructions](../README.md) and [previous data and feature report](MASTER_0.3.2.md).
+> **Acesso atual:** [KYNEX 0.4 no navegador](https://kynex-04.snowypause64.chatgpt.site/). Consulte [PWA 0.4](PWA_0.4.md) para o fluxo atual, limites e validação. As instruções e resultados abaixo registram a versão anterior; não exigem Expo Go para testar a PWA.
+
+Base 3390cae, SDK 58. The release adds phone-only Codespaces setup to the existing local Expo Go demonstration. Distribution and standalone iOS sign-in remain outside this change. See the [phone instructions archived at the 0.4 baseline](https://github.com/Rickk-mpeg/Kynex/blob/e6b86194e518350da8c91e080ae80387a5fd2816/README.md) and [previous data and feature report](MASTER_0.3.2.md).
 
 ## Changes
 

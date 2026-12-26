@@ -1,4 +1,6 @@
-# Personal — offline planning in 0.3.2
+# Personal — offline planning in 0.3.2 and 0.4
+
+The [0.4 PWA](PWA_0.4.md) reuses the local Personal module and exercise catalog. Its workout data stays in browser storage; Social does not receive training preferences, restrictions or generated plans. AI and remote recommendations remain deferred.
 
 > [Master 0.3.2 update](MASTER_0.3.2.md) takes precedence for schema 6, activity photos, planning, protected days and rewards. Earlier test reports describe their respective snapshots.
 
