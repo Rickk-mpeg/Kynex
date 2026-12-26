@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { StatusBar, ScrollView, Text, View, Pressable, Alert } from 'react-native';
+import { Platform, StatusBar, ScrollView, Text, View, Pressable, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { wallet } from '../src/journey/wallet';
 import { continuity, rules } from '../src/journey/continuity';
@@ -52,7 +52,9 @@ export default function Streak() {
                 key={v}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
-                onPress={() => open(!!i)}
+                onPress={() =>
+                  i && Platform.OS === 'web' ? router.navigate('/social') : open(!!i)
+                }
                 style={{
                   flex: 1,
                   alignItems: 'center',

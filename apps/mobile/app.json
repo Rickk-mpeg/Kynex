@@ -3,8 +3,12 @@
     "name": "KYNEX",
     "slug": "kynex",
     "scheme": "kynex",
-    "version": "0.3.3",
-    "platforms": ["android", "ios"],
+    "version": "0.4.0",
+    "platforms": [
+      "android",
+      "ios",
+      "web"
+    ],
     "ios": {
       "bundleIdentifier": "app.kynex.mobile",
       "supportsTablet": false
@@ -19,7 +23,10 @@
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
-      "permissions": ["android.permission.CAMERA", "android.permission.VIBRATE"]
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.VIBRATE"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -43,6 +50,10 @@
         }
       ],
       "expo-notifications"
-    ]
+    ],
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    }
   }
 }

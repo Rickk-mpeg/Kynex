@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { AppState, Linking } from 'react-native';
 import * as Network from 'expo-network';
 import * as SecureStore from 'expo-secure-store';
-import { openDatabaseSync } from 'expo-sqlite';
+import { openLocal } from '../data/openLocal';
 import { localStore, migrate, type Account, type Theme, type BodyStyle } from '../data/local';
 import { callback, matchesSession, networkAvailable, parseCallback } from '../data/protocol';
 import { configured, ownerKey, recoveryKey, remote, sessionKey } from '../data/remote';
@@ -154,7 +154,7 @@ async function openLink(link: string) {
 
 export function initialize() {
   return run(async () => {
-    const db = openDatabaseSync(demo ? 'kynex-demo.db' : 'kynex.db');
+    const db = await openLocal(demo ? 'kynex-demo.db' : 'kynex.db');
     migrate(db);
     store = localStore(db);
     if (demo) {

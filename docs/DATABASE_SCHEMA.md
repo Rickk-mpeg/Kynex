@@ -1,5 +1,7 @@
 > O SQLite local chegou à versão 4. [Journey](JOURNEY.md#032) detalha a migração, o extrato e as preferências. A estrutura abaixo é o modelo de referência para etapas futuras.
 
+> [0.4 web pilot](PWA_0.4.md) supersedes older platform and Social plans. Public PWA, local workouts and optional open Social registration. No APK or workout synchronization in this milestone.
+
 > [Master 0.3.2 update](MASTER_0.3.2.md) takes precedence for schema 6, activity photos, planning, protected days and rewards. Earlier test reports describe their respective snapshots.
 
 > Current Android schema is v5. Earlier definitions below remain migration references. No server migration is required.

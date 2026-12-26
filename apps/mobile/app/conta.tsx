@@ -1,7 +1,7 @@
 import { BodyPicker } from '../src/journey/BodyPicker';
 import { demo } from '../src/features/demo';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import { configured } from '../src/data/remote';
 import {
   authenticate,
@@ -24,7 +24,7 @@ import {
 } from '../src/ui/kit';
 
 function Onboarding() {
-  const [name, setName] = useState(demo ? 'Alex' : '');
+  const [name, setName] = useState(demo && Platform.OS !== 'web' ? 'Alex' : '');
   const { busy } = useSession();
   return (
     <Screen>
@@ -41,11 +41,11 @@ function Onboarding() {
       <BodyPicker />
       <Body>
         {demo
-          ? 'Use um nome fictício. O perfil e o tema ficam só no Expo Go deste aparelho.'
+          ? 'Use um apelido. Seu perfil, fotos e treinos ficam neste dispositivo. Evite aparelhos compartilhados.'
           : 'Seu nome e fuso horário ficam no seu perfil privado e neste aparelho. O tema é salvo só aqui. Ao sair, o app limpa a cópia local.'}
       </Body>
       <Button
-        label={demo ? 'Iniciar demonstração' : 'Concluir'}
+        label={Platform.OS === 'web' ? 'Começar' : demo ? 'Iniciar demonstração' : 'Concluir'}
         disabled={busy || !name.trim()}
         onPress={() => finishProfile(name)}
       />

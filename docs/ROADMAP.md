@@ -1,8 +1,10 @@
 # Roadmap revisado — sem IA
 
+> [0.4 web pilot](PWA_0.4.md) supersedes older platform and Social plans. Public PWA, local workouts and optional open Social registration. No APK or workout synchronization in this milestone.
+
 > [Master 0.3.2 update](MASTER_0.3.2.md) takes precedence for schema 6, activity photos, planning, protected days and rewards. Earlier test reports describe their respective snapshots.
 
-> The earlier [0.3.2 candidate](RELEASE_0.3.2.md) extends the progression baseline with schema 5, local Personal, daily streaks and execution fixes. The physical Android gate is open. Work on 0.4 has not started.
+> The earlier [0.3.2 candidate](RELEASE_0.3.2.md) extends the progression baseline with schema 5, local Personal, daily streaks and execution fixes. The physical Android gate is open. This describes the previous baseline.
 
 | Versão | Entrega e condição de saída |
 |---|---|

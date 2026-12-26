@@ -1,0 +1,113 @@
+export type Pair = {
+  id: string;
+  name: string;
+  status: 'pending' | 'accepted';
+  incoming: boolean;
+  duo: boolean;
+  asked: 'sent' | 'received' | null;
+  days: number;
+  mine: boolean | null;
+  theirs: boolean | null;
+};
+export type SocialState = {
+  me: { code: string; name: string };
+  friends: Pair[];
+  messages: { id: number; at: string; body: string; mine: boolean }[];
+};
+export type Action =
+  | 'state'
+  | 'join'
+  | 'login'
+  | 'request'
+  | 'accept'
+  | 'block'
+  | 'report'
+  | 'remove'
+  | 'propose'
+  | 'agree'
+  | 'stop'
+  | 'check'
+  | 'send'
+  | 'delete';
+const key = 'kynex.social.session.v1';
+const url = process.env.EXPO_PUBLIC_SOCIAL_URL;
+const publicKey = process.env.EXPO_PUBLIC_SOCIAL_KEY;
+export const enabled = !!(url && publicKey);
+const errors: Record<string, string> = {
+  invalid_session: 'Chave inválida. Confira a chave pessoal, diferente do código de amizade.',
+  pending_limit: 'Você já tem dez pedidos em aberto.',
+  registration_limit: 'Muitos cadastros agora. Tente novamente em um minuto.',
+  invalid_request: 'Confira o código de amizade e as solicitações existentes.',
+  unavailable: 'Esta ação não está mais disponível. Atualize a conversa.',
+  rate_limit: 'Muitas mensagens. Aguarde um minuto.',
+};
+export async function copyPrivateKey() {
+  const secret = localStorage.getItem(key);
+  if (!secret) throw Error('unavailable');
+  await navigator.clipboard.writeText(secret);
+}
+export function forget() {
+  localStorage.removeItem(key);
+}
+export async function request(
+  action: Action,
+  peer?: string,
+  value?: string,
+  nonce?: string,
+): Promise<SocialState | null> {
+  if (!url || !publicKey) throw Error('Social indisponível nesta versão.');
+  let token = localStorage.getItem(key);
+  if (action === 'login') {
+    token = value?.trim().toLowerCase() ?? '';
+    if (!/^[a-f0-9]{64}$/.test(token)) throw Error(errors.invalid_session);
+  }
+  if (action === 'request') {
+    if (!peer || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(peer))
+      throw Error('Cole o código completo, com os traços.');
+  }
+  if (!token && action === 'join') {
+    token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (v) =>
+      v.toString(16).padStart(2, '0'),
+    ).join('');
+    localStorage.setItem(key, token);
+  }
+  if (!token) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(url + '/rest/v1/rpc/kynex_social', {
+      method: 'POST',
+      headers: { apikey: publicKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        token,
+        action: action === 'login' ? 'state' : action,
+        peer,
+        value: action === 'login' ? undefined : value,
+        nonce,
+      }),
+      cache: 'no-store',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      signal: controller.signal,
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      if (result.message === 'invalid_session' && action === 'state') {
+        forget();
+        return null;
+      }
+      if (action === 'join' && result.message === 'registration_limit') forget();
+      throw Error(
+        errors[result.message] ?? 'Não foi possível concluir. Confira os dados e tente novamente.',
+      );
+    }
+    if (action === 'login') localStorage.setItem(key, token);
+    if (action === 'delete') {
+      forget();
+      return null;
+    }
+    return result;
+  } finally {
+    clearTimeout(timer);
+  }
+}

@@ -10,7 +10,7 @@ const app = readJson('../app.json');
 const pkg = readJson('../package.json');
 
 test('the same SDK project targets both phones and keeps a consistent version', () => {
-  assert.deepEqual(app.expo.platforms, ['android', 'ios']);
+  assert.deepEqual(app.expo.platforms, ['android', 'ios', 'web']);
   assert.equal(app.expo.version, pkg.version);
   assert.equal(app.expo.ios.bundleIdentifier, app.expo.android.package);
   const plugins = Object.fromEntries(app.expo.plugins.filter(Array.isArray));

@@ -1,4 +1,6 @@
 # Arquitetura
+
+> [0.4 web pilot](PWA_0.4.md) supersedes older platform and Social plans. Public PWA, local workouts and optional open Social registration. No APK or workout synchronization in this milestone.
 Monorepo proposto: apps/mobile, packages/core, packages/types, packages/ui, supabase/migrations; wear e web somente quando aprovados. React Native + Expo Development Builds, TypeScript, Expo Router, Zustand para estado efêmero, TanStack Query para remoto, SQLite para persistência, Supabase Free/PostgreSQL/Auth/Storage. Zod e React Hook Form; SVG para mapa muscular e gráficos, expo-image para GIFs, Reanimated opcional. Node LTS compatível com Expo, versões fixadas em lockfile; npm workspaces inicialmente. Jest e Maestro quando ambiente permitir.
 ## Offline-first
 UI → serviços de domínio → repositórios locais → fila outbox → sincronizador → Supabase. UUID gerado localmente, transação atômica para gravação e fila, idempotência no servidor, retry com backoff, tombstones para exclusões. Conflitos de ficha por versão e confirmação; sessões finalizadas preservadas. Fotos enviadas separadamente com retry e compressão. Isolar cache por conta; limpar no logout conforme confirmação de dados pendentes.

@@ -47,7 +47,7 @@ export function WorkoutPhoto({ target, refresh }: { target: string; refresh?: ()
           owner,
           (next) => {
             if (!alive.current || repo.uri(target) !== uri) throw Error('stale');
-            return repo.replace(target, next, true);
+            return repo.replace(target, next, !next.path.startsWith('data:'));
           },
           crop,
           (next) => {

@@ -1,8 +1,10 @@
 # Requisitos do produto
 
+> [0.4 web pilot](PWA_0.4.md) supersedes older platform and Social plans. Public PWA, local workouts and optional open Social registration. No APK or workout synchronization in this milestone.
+
 > [Master 0.3.2 update](MASTER_0.3.2.md) takes precedence for schema 6, activity photos, planning, protected days and rewards. Earlier test reports describe their respective snapshots.
 
-> The [0.3.2 release specification](RELEASE_0.3.2.md) supersedes earlier placeholder, activity eligibility, photo and timer rules. [Personal](PERSONAL.md) uses explicit local rules. [Streaks](STREAKS.md) respect recovery days. Social remains reserved.
+> The [0.3.2 release specification](RELEASE_0.3.2.md) supersedes earlier placeholder, activity eligibility, photo and timer rules. [Personal](PERSONAL.md) uses explicit local rules. [Streaks](STREAKS.md) respect recovery days. Social was reserved in that version.
 
 KYNEX — Your way to be healthy. Aplicativo individual Android primeiro, demonstração iOS pelo Expo Go na 0.3.3, português brasileiro, tema do sistema com opção manual, identidade minimalista roxa. Conta obrigatória no primeiro acesso; funcionamento offline após autenticação. Monetização indefinida; custo adicional inicial zero.
 ## Escopo
