@@ -26,6 +26,7 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run test:ios
+      - run: node scripts/test-db.mjs
       - name: Build preview or production candidate
         env:
           EXPO_PUBLIC_BUILD_ID: ${{ github.sha }}
