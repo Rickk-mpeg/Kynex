@@ -44,4 +44,3 @@ begin
 end$$;
 revoke all on function kynex_private.protect_contact() from public,anon,authenticated;
 create trigger restrict_requests before insert on kynex_private.pairs for each row execute function kynex_private.protect_contact();
-

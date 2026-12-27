@@ -154,4 +154,3 @@ begin
 end$$;
 revoke all on function kynex_private.on_activity(),kynex_private.refresh_duo(uuid),kynex_private.on_duo() from public,anon,authenticated;
 create trigger completed_activity after insert on kynex_private.records for each row execute function kynex_private.on_activity();
-
