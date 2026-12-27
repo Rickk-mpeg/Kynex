@@ -42,14 +42,16 @@ if ('serviceWorker' in navigator) {
         box.append(dismiss);
         document.body.append(box);
       }
+      let lastCheck = 0;
       function watch() {
         registration.installing?.addEventListener('statechange', () => setTimeout(notice, 100));
         notice();
       }
       registration.addEventListener('updatefound', watch);
       const check = () => {
-        if (!document.hidden && navigator.onLine)
-          registration.update().catch(() => recordFailure('update'));
+        if (document.hidden || !navigator.onLine || Date.now() - lastCheck < 60000) return;
+        lastCheck = Date.now();
+        registration.update().catch(() => recordFailure('update'));
       };
       addEventListener('online', check);
       document.addEventListener('visibilitychange', check);

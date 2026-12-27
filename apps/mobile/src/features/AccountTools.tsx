@@ -1,9 +1,12 @@
+import { renameProfile, useSession } from './session';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 import { remote } from '../data/remote';
 import { Card, Button, Body, Field } from '../ui/kit';
 
 export function AccountTools({ owner, disabled }: { owner: string; disabled: boolean }) {
+  const profile = useSession().account?.profile;
+  const [name, setName] = useState(profile?.display_name ?? '');
   const [editing, edit] = useState(false),
     [current, old] = useState(''),
     [next, set] = useState(''),
@@ -30,6 +33,13 @@ export function AccountTools({ owner, disabled }: { owner: string; disabled: boo
   }
   return (
     <Card>
+      <Body strong>Perfil privado</Body>
+      <Field label="Nome de exibição" value={name} onChangeText={setName} maxLength={60} />
+      <Button
+        label="Salvar nome"
+        disabled={busy || disabled || !name.trim() || name.trim() === profile?.display_name}
+        onPress={() => renameProfile(owner, name)}
+      />
       <Body strong>Segurança da conta</Body>
       {editing ? (
         <>

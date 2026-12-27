@@ -1,7 +1,8 @@
 import { expect, jest, test } from '@jest/globals';
 import { Alert } from 'react-native';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { initialize } from '../src/features/session';
+import { localStore } from '../src/data/local';
+import { initialize, trainingDatabase } from '../src/features/session';
 import { syncProfile } from '../src/data/profile';
 
 jest.setTimeout(60000);
@@ -36,14 +37,25 @@ jest.mock('../src/data/remote', () => {
     ownerKey: 'owner',
     recoveryKey: 'recovery',
     remote: () => ({
-      rpc: async (name, { op, candidate }) => {
+      rpc: async (name, { op, candidate, expected, display_label, zone }) => {
+        if (
+          name === 'finish_profile' &&
+          expected === user.id &&
+          display_label === 'Teste' &&
+          zone
+        ) {
+          if (candidate === 'em_uso') return { data: { error: 'taken' } };
+          if (candidate === 'teste_1')
+            return { data: { id: expected, display_name: display_label, timezone: zone } };
+        }
         if (name !== 'account_identity' || op !== 'claim' || candidate !== 'teste_1')
           throw Error('unexpected RPC');
         return { data: { handle: candidate } };
       },
       auth: {
         onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
-        async signInWithPassword() {
+        async signInWithPassword({ email }) {
+          user.id = email === 'outra@example.com' ? 'b' : 'a';
           await require('expo-secure-store').setItemAsync('session', JSON.stringify(session));
           return { data: { session } };
         },
@@ -71,13 +83,24 @@ test('protege rotas, reserva usuário online e retoma perfil pendente offline, s
   await fireEvent.press(screen.getByText('Concluir'));
   expect(screen.queryByText(/Perfil salvo neste aparelho/)).toBeNull();
   await act(() => mockChangeNetwork({ isConnected: true }));
-  syncProfile.mockRejectedValueOnce(new Error('Falha após reservar o usuário'));
+  await fireEvent.changeText(screen.getByLabelText('Usuário único'), 'Em_uso');
   await fireEvent.press(screen.getByText('Concluir'));
+  expect(await screen.findByText(/já está em uso/)).toBeVisible();
+  expect(localStore(trainingDatabase()).read('a').profile).toBeFalsy();
+  await fireEvent.changeText(screen.getByLabelText('Usuário único'), 'Teste_1');
+  await fireEvent.press(screen.getByText('Concluir'));
+  expect(await screen.findByLabelText('Atividades')).toBeVisible();
+  // A nova transação já confirmou o perfil. Simular também uma fila legada da 0.5.5.
+  const cache = localStore(trainingDatabase());
+  const created = cache.read('a');
+  expect(created.pending).toBe(false);
+  expect(created.profile.display_name).toBe('Teste');
+  cache.save(created.profile, true);
   await act(() => mockChangeNetwork({ isConnected: false }));
-  expect(await screen.findByText(/Perfil salvo neste aparelho/)).toBeVisible();
   await act(async () => {
     await initialize();
   });
+  expect(await screen.findByText(/Perfil salvo neste aparelho/)).toBeVisible();
   expect(screen.getByText(/Perfil salvo neste aparelho/)).toBeVisible();
   syncProfile.mockRejectedValueOnce(new Error('Interrupção simulada'));
   await act(() => mockChangeNetwork({ isConnected: true }));

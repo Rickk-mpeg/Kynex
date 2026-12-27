@@ -1,10 +1,12 @@
 import { BodyPicker } from '../src/journey/BodyPicker';
 import { demo } from '../src/features/demo';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform, Text, View } from 'react-native';
-import { configured, remote } from '../src/data/remote';
+import { accessError, availability, validHandle, normalizeHandle } from '../src/data/access';
+import { canUseGoogle, configured, remote } from '../src/data/remote';
 import {
   authenticate,
+  googleLogin,
   dismissMessage,
   finishProfile,
   logout,
@@ -23,9 +25,42 @@ import {
   useColors,
 } from '../src/ui/kit';
 
+function openLocalProfile() {
+  localStorage.setItem('kynex.email', 'local');
+  location.replace('/');
+}
+
+function GoogleButton({ disabled }: { disabled: boolean }) {
+  const [available, setAvailable] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      if (disabled || !configured || document.hidden) return;
+      const ok = await canUseGoogle();
+      if (active) setAvailable(ok);
+    };
+    void refresh();
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [disabled]);
+  return (
+    <Button
+      quiet
+      label={available ? 'Entrar com Google' : 'Entrar com Google — Em breve'}
+      disabled={disabled || !available}
+      onPress={googleLogin}
+    />
+  );
+}
+
 function Onboarding() {
   const [name, setName] = useState(demo && Platform.OS !== 'web' ? 'Alex' : '');
-  const { busy } = useSession();
+  const { busy, online } = useSession();
+  const [checking, check] = useState(false);
+  const generation = useRef(0);
   const [handle, setHandle] = useState(''),
     [result, show] = useState('');
 
@@ -46,7 +81,8 @@ function Onboarding() {
             label="Usuário único"
             value={handle}
             onChangeText={(v) => {
-              setHandle(v.toLowerCase());
+              generation.current++;
+              setHandle(normalizeHandle(v));
               show('');
             }}
             maxLength={24}
@@ -59,24 +95,27 @@ function Onboarding() {
           <Button
             quiet
             label="Verificar disponibilidade"
+            disabled={busy || checking || !online || !validHandle(handle)}
             onPress={async () => {
+              const attempt = ++generation.current;
+              check(true);
               try {
                 const { data, error } = await remote().rpc('account_identity', {
                   op: 'available',
                   candidate: handle,
                 });
-                show(
-                  error
-                    ? 'Tente novamente.'
-                    : data?.available
-                      ? 'Disponível no momento.'
-                      : 'Usuário inválido, reservado ou já em uso.',
-                );
-              } catch {
-                show('Sem conexão. Tente novamente.');
+                if (generation.current === attempt)
+                  show(error ? accessError(error) : availability(data));
+              } catch (error) {
+                if (generation.current === attempt) show(accessError(error));
+              } finally {
+                check(false);
               }
             }}
           />
+          {!!handle && !validHandle(handle) && (
+            <Body>Usuário inválido. Confira as regras acima.</Body>
+          )}
           {!!result && <Body>{result}</Body>}
         </>
       )}
@@ -89,9 +128,20 @@ function Onboarding() {
       </Body>
       <Button
         label={Platform.OS === 'web' ? 'Começar' : demo ? 'Iniciar demonstração' : 'Concluir'}
-        disabled={busy || !name.trim() || (!demo && !/^[a-z][a-z0-9_]{2,23}$/.test(handle))}
+        disabled={busy || !name.trim() || (!demo && (!online || !validHandle(handle)))}
         onPress={() => finishProfile(name, handle)}
       />
+      {!demo && Platform.OS === 'web' && (
+        <Button
+          quiet
+          label="Continuar com o perfil local"
+          disabled={busy}
+          onPress={async () => {
+            await logout();
+            openLocalProfile();
+          }}
+        />
+      )}
       {!demo && <Button quiet label="Sair" onPress={logout} disabled={busy} />}
     </Screen>
   );
@@ -148,12 +198,10 @@ function Credentials() {
           quiet
           disabled={busy}
           label="Abrir perfil local ou continuar offline"
-          onPress={() => {
-            localStorage.setItem('kynex.email', 'local');
-            location.assign('/');
-          }}
+          onPress={openLocalProfile}
         />
       )}
+      {Platform.OS === 'web' && mode === 'login' && <GoogleButton disabled={!online || busy} />}
       {!configured ? (
         <Card>
           <Body>

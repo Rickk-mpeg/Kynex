@@ -173,3 +173,23 @@ export async function request(
     clearTimeout(timer);
   }
 }
+
+export type PageMessage = SocialState['messages'][number] & { photo?: boolean };
+export async function inbox(
+  expected: string,
+  conversation?: string,
+  older?: number,
+  through?: number,
+) {
+  if (!expected || expected !== accountScope()) throw Error('Entre novamente.');
+  const { remote } = await import('../data/remote');
+  const { data, error } = await remote().rpc('social_inbox', {
+    expected,
+    conversation,
+    older_than: older,
+    through_id: through,
+  });
+  if (error || accountScope() !== expected || !Array.isArray(data?.messages) || !data.unread)
+    throw Error('Não foi possível atualizar a conversa.');
+  return data as { unread: Record<string, number>; messages: PageMessage[] };
+}

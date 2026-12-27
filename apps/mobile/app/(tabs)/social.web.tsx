@@ -1,9 +1,8 @@
 import { Connect } from '../../src/social/Connect.web';
 import { demo } from '../../src/features/demo';
-import { remote,configured } from '../../src/data/remote';
+import { remote, configured } from '../../src/data/remote';
 import { Feed, Search, Pixels, SendImage, Photo } from '../../src/social/Community.web';
 import { Choices, Expand } from '../../src/strength/parts';
-import { invitation } from '../../src/social/client.web';
 import { trainingDatabase, useSession } from '../../src/features/session';
 import { streakStore } from '../../src/journey/streak';
 import { useCallback, useRef, useState } from 'react';
@@ -12,6 +11,9 @@ import { Alert, Text, View } from 'react-native';
 import { Flame, UsersRound } from 'lucide-react-native';
 import { Body, Button, Card, Field, Screen, Title, useColors, row } from '../../src/ui/kit';
 import {
+  inbox,
+  invitation,
+  type PageMessage,
   request,
   enabled,
   forget,
@@ -67,6 +69,9 @@ export default function Social() {
     [adding, add] = useState(!!invite);
   const [login, toggle] = useState(false);
   const [secret, input] = useState('');
+  const [unread, setUnread] = useState<Record<string, number>>({});
+  const [history, setHistory] = useState<PageMessage[]>([]);
+  const [more, setMore] = useState(true);
   const [thread, open] = useState<string>();
   const [retryId, retry] = useState<string>();
   const lock = useRef(false),
@@ -86,6 +91,24 @@ export default function Social() {
         if (seq.current !== id) return;
         set(result);
         fail('');
+        if (
+          owner &&
+          !demo &&
+          result?.me &&
+          !document.hidden &&
+          (action === 'state' || action === 'send' || action === 'photo')
+        ) {
+          const accepted =
+            thread && result.friends.some((f) => f.id === thread && f.status === 'accepted');
+          const visible = accepted && peer === thread ? thread : undefined;
+          void inbox(owner, visible, undefined, visible ? result.messages.at(-1)?.id : undefined)
+            .then((page) => {
+              if (id === seq.current) setUnread(page.unread);
+            })
+            .catch(() => {
+              if (id === seq.current) fail('Não foi possível atualizar as leituras.');
+            });
+        }
         if (action === 'join')
           Alert.alert(
             'Acesso criado',
@@ -129,21 +152,47 @@ export default function Social() {
         }
       }
     },
-    [thread],
+    [thread, owner],
   );
   const signedIn = !!data?.me;
   useFocusEffect(
     useCallback(() => {
       void run('state', thread);
-      const channel= !demo && signedIn && owner ? remote().channel('social-'+owner).on('postgres_changes',{event:'*',schema:'public',table:'social_signal',filter:'owner=eq.'+owner},()=>{if(!document.hidden)void run('state',thread)}).subscribe():null;
-      const timer = setInterval(() => {
+      const channel =
+        !demo && signedIn && owner
+          ? remote()
+              .channel('social-' + owner)
+              .on(
+                'postgres_changes',
+                {
+                  event: '*',
+                  schema: 'public',
+                  table: 'social_signal',
+                  filter: 'owner=eq.' + owner,
+                },
+                () => {
+                  if (!document.hidden) void run('state', thread);
+                },
+              )
+              .subscribe()
+          : null;
+      const onVisible = () => {
         if (!document.hidden && signedIn) void run('state', thread);
-      }, demo?8000:30000);
+      };
+      document.addEventListener('visibilitychange', onVisible);
+      const timer = setInterval(
+        () => {
+          if (!document.hidden && signedIn) void run('state', thread);
+        },
+        demo ? 8000 : 30000,
+      );
       return () => {
-        clearInterval(timer);if(channel)void remote().removeChannel(channel);
+        document.removeEventListener('visibilitychange', onVisible);
+        clearInterval(timer);
+        if (channel) void remote().removeChannel(channel);
         if (!lock.current) seq.current++;
       };
-    }, [run, thread, signedIn,owner]),
+    }, [run, thread, signedIn, owner]),
   );
   function button(label: string, action: Action, peer?: string, quiet = false) {
     return <Button label={label} disabled={busy} quiet={quiet} onPress={() => run(action, peer)} />;
@@ -170,7 +219,16 @@ export default function Social() {
         {notice}
         {data === undefined ? (
           !error && <Body>Carregando…</Body>
-        ) : !demo ? <Connect refresh={()=>void run()}/> : configured ? <Card><Body>Use sua conta KYNEX para ativar o Social ou vincular uma chave antiga. Abra Meu perfil e escolha Usar conta por e-mail.</Body></Card> : (
+        ) : !demo ? (
+          <Connect refresh={() => void run()} />
+        ) : configured ? (
+          <Card>
+            <Body>
+              Use sua conta KYNEX para ativar o Social ou vincular uma chave antiga. Abra Meu perfil
+              e escolha Usar conta por e-mail.
+            </Body>
+          </Card>
+        ) : (
           <>
             <Card style={{ backgroundColor: c.soft }}>
               <UsersRound color={c.accent} size={32} />
@@ -241,6 +299,28 @@ export default function Social() {
     );
   if (friend) {
     const id = friend.id;
+    const seen = new Set(data.messages.map((m) => m.id));
+    const messages: PageMessage[] = [...data.messages]
+      .reverse()
+      .concat(history.filter((m) => !seen.has(m.id)));
+    async function previous() {
+      if (!owner || lock.current || !messages.length) return;
+      lock.current = true;
+      wait(true);
+      const attempt = ++seq.current;
+      try {
+        const page = await inbox(owner, id, messages.at(-1)!.id);
+        if (seq.current !== attempt) return;
+        setHistory((old) => [...old, ...page.messages]);
+        setMore(page.messages.length === 50);
+        fail('');
+      } catch {
+        fail('Não foi possível carregar as mensagens anteriores.');
+      } finally {
+        lock.current = false;
+        wait(false);
+      }
+    }
     return (
       <Screen tab>
         <Button
@@ -277,10 +357,18 @@ export default function Social() {
                 : 'Ofensiva em dupla'}
             </Body>
           </View>
-          {!demo?<Body>Após o aceite dos dois, a dupla conta automaticamente uma vez por dia de Brasília quando ambos sincronizam uma atividade válida. Descanse quando precisar.</Body>:<Body>
-            Cada um confirma o dia, inclusive no descanso. Se faltar uma confirmação até meia-noite
-            de Brasília, a dupla recomeça do zero. Seu XP e sua ofensiva pessoal não mudam.
-          </Body>}
+          {!demo ? (
+            <Body>
+              Após o aceite dos dois, a dupla conta automaticamente uma vez por dia de Brasília
+              quando ambos sincronizam uma atividade válida. Descanse quando precisar.
+            </Body>
+          ) : (
+            <Body>
+              Cada um confirma o dia, inclusive no descanso. Se faltar uma confirmação até
+              meia-noite de Brasília, a dupla recomeça do zero. Seu XP e sua ofensiva pessoal não
+              mudam.
+            </Body>
+          )}
           {friend.duo ? (
             <>
               <Body>
@@ -288,8 +376,10 @@ export default function Social() {
               </Body>
               {friend.mine ? (
                 <Body strong>Você já confirmou hoje ✓</Body>
+              ) : demo ? (
+                button('Confirmar meu dia', 'check', id)
               ) : (
-                demo?button('Confirmar meu dia', 'check', id):<Body>Aguardando atividade sincronizada.</Body>
+                <Body>Aguardando atividade sincronizada.</Body>
               )}
               <Button
                 label="Encerrar ofensiva"
@@ -316,7 +406,7 @@ export default function Social() {
           )}
         </Card>
         <Card>
-          <Body strong>Conversa · últimas 50 mensagens</Body>
+          <Body strong>Conversa privada</Body>
           {!data.messages.length && <Body>Envie a primeira mensagem.</Body>}
           <Field
             label="Mensagem"
@@ -338,7 +428,7 @@ export default function Social() {
             }}
           />
           {data.community && <SendImage key={id} peer={id} run={run} busy={busy} />}
-          {[...data.messages].reverse().map((m) => (
+          {messages.map((m) => (
             <View
               key={m.id}
               style={{
@@ -349,7 +439,7 @@ export default function Social() {
                 maxWidth: '92%',
               }}
             >
-              {data.pictures?.includes(m.id) ? (
+              {m.photo || data.pictures?.includes(m.id) ? (
                 <Photo peer={id} id={m.id} />
               ) : (
                 <Body strong>{m.body}</Body>
@@ -360,6 +450,14 @@ export default function Social() {
               </Text>
             </View>
           ))}
+          {!demo && more && messages.length >= 50 && (
+            <Button
+              quiet
+              disabled={busy}
+              label="Carregar mensagens anteriores"
+              onPress={previous}
+            />
+          )}
         </Card>
         <Card>
           <Button
@@ -478,6 +576,9 @@ export default function Social() {
             <Card key={f.id}>
               {data.portraits?.[f.id] && <Pixels data={data.portraits[f.id]!} size={48} />}
               <Body strong>{f.name}</Body>
+              {!!unread[f.id] && (
+                <Body>{unread[f.id] === 100 ? '99+' : unread[f.id]} não lidas</Body>
+              )}
               {data.streaks?.[f.id] != null && (
                 <Body>Ofensiva informada · {data.streaks[f.id]} dias</Body>
               )}
@@ -495,6 +596,8 @@ export default function Social() {
                     disabled={busy}
                     onPress={() => {
                       set({ ...data, messages: [] });
+                      setHistory([]);
+                      setMore(true);
                       open(f.id);
                     }}
                   />
@@ -582,24 +685,26 @@ export default function Social() {
               </>
             )}
           </Card>
-          {demo&&<Card>
-            <Body strong>Acesso em outro aparelho</Body>
-            <Body>
-              Guarde sua chave pessoal em um gerenciador de senhas. Ela dá acesso às conversas.
-              Nunca envie a amigos.
-            </Body>
-            <Button
-              quiet
-              label="Copiar minha chave privada"
-              onPress={() =>
-                copyPrivateKey()
-                  .then(() =>
-                    Alert.alert('Chave copiada', 'Guarde em segurança. Nunca compartilhe.'),
-                  )
-                  .catch(() => Alert.alert('Permita copiar no navegador e tente de novo.'))
-              }
-            />
-          </Card>}
+          {demo && (
+            <Card>
+              <Body strong>Acesso em outro aparelho</Body>
+              <Body>
+                Guarde sua chave pessoal em um gerenciador de senhas. Ela dá acesso às conversas.
+                Nunca envie a amigos.
+              </Body>
+              <Button
+                quiet
+                label="Copiar minha chave privada"
+                onPress={() =>
+                  copyPrivateKey()
+                    .then(() =>
+                      Alert.alert('Chave copiada', 'Guarde em segurança. Nunca compartilhe.'),
+                    )
+                    .catch(() => Alert.alert('Permita copiar no navegador e tente de novo.'))
+                }
+              />
+            </Card>
+          )}
           <Button
             quiet
             label="Excluir perfil social"
@@ -615,26 +720,28 @@ export default function Social() {
               )
             }
           />
-          {demo&&<Button
-            quiet
-            label="Sair do Social"
-            disabled={busy}
-            onPress={() =>
-              confirm(
-                'Sair do Social',
-                'Guarde sua chave privada antes de sair. Ela é necessária para entrar novamente.',
-                () => {
-                  seq.current++;
-                  select('Amigos');
-                  forget();
-                  set(null);
-                  setCode('');
-                  setName('');
-                  add(false);
-                },
-              )
-            }
-          />}
+          {demo && (
+            <Button
+              quiet
+              label="Sair do Social"
+              disabled={busy}
+              onPress={() =>
+                confirm(
+                  'Sair do Social',
+                  'Guarde sua chave privada antes de sair. Ela é necessária para entrar novamente.',
+                  () => {
+                    seq.current++;
+                    select('Amigos');
+                    forget();
+                    set(null);
+                    setCode('');
+                    setName('');
+                    add(false);
+                  },
+                )
+              }
+            />
+          )}
         </>
       )}
     </Screen>

@@ -1,3 +1,5 @@
+import { boundedFetch, googleAvailable, googleTarget } from './access';
+import { Platform } from 'react-native';
 import { createClient } from '@supabase/supabase-js';
 import * as SecureStore from './credentials';
 import * as Crypto from 'expo-crypto';
@@ -31,9 +33,11 @@ function connect() {
   if (!configured) throw new Error('Configuração ausente');
   supportPKCE();
   return createClient(url, key, {
+    global: { fetch: boundedFetch },
     auth: {
       storageKey: sessionKey,
       flowType: 'pkce',
+      experimental: { appendPkceFlowIdToRedirects: Platform.OS === 'web' },
       detectSessionInUrl: false,
       autoRefreshToken: true,
       persistSession: true,
@@ -50,4 +54,19 @@ let client: ReturnType<typeof connect> | undefined;
 export function remote() {
   client ??= connect();
   return client;
+}
+
+export const oauthKey = sessionKey + '-google';
+export const canUseGoogle = () => googleAvailable(url, key);
+export async function startGoogle() {
+  if (Platform.OS !== 'web' || !configured || !(await canUseGoogle())) return false;
+  const { data, error } = await remote().auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: location.origin + '/conta/', skipBrowserRedirect: true },
+  });
+  if (error) throw error;
+  const target = googleTarget(data.url, url, location.origin, data.flowId ?? null);
+  localStorage.setItem(oauthKey, data.flowId + '.' + Date.now());
+  location.assign(target);
+  return true;
 }
