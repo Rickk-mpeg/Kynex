@@ -349,6 +349,8 @@ export function chooseBody(body: BodyStyle) {
   }
 }
 
+export function refreshLocal(owner: string) {
+  if (state.account?.id === owner) patch({ account: store.read(owner) });
 export function deleteAccount(owner: string) {
   return run(async () => {
     if (!state.online || state.account?.id !== owner || demo || state.recovery) return;

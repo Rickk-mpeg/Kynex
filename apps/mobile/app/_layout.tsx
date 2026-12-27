@@ -2,8 +2,14 @@ import { useBackgroundCloud } from '../src/features/cloudSession';
 import { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { ActivityIndicator, StatusBar, View } from 'react-native';
-import { useSession, initialize, observe, trainingDatabase } from '../src/features/session';
-import { subscribeTraining } from '../src/data/trainingChanges';
+import {
+  refreshLocal,
+  useSession,
+  initialize,
+  observe,
+  trainingDatabase,
+} from '../src/features/session';
+import { changed, subscribeTraining } from '../src/data/trainingChanges';
 import { useRestAlerts } from '../src/strength/restAlerts';
 import { Button, Body, useColors } from '../src/ui/kit';
 
@@ -13,6 +19,37 @@ export default function Layout() {
   const owner = ready && account?.profile && !recovery ? account.id : undefined;
   useRestAlerts(owner);
   useBackgroundCloud(owner, online);
+  useEffect(() => {
+    if (!owner || demo || !online) return;
+    let alive = true;
+    const db = trainingDatabase();
+    async function run() {
+      if (!owner || !alive) return;
+      try {
+        if (!status(db, owner).enabled) return;
+        const n = await synchronize(db, owner, remote(), false, () => alive);
+        if (n && alive) {
+          refreshLocal(owner);
+          changed(owner);
+        }
+      } catch {
+        /* retry and failure status persist in SQLite */
+      }
+    }
+    let task = setTimeout(run, 1000);
+    const unsubscribe = subscribeTraining((key) => {
+      if (key !== owner) return;
+      clearTimeout(task);
+      task = setTimeout(run, 2000);
+    });
+    const timer = setInterval(run, 60000);
+    return () => {
+      alive = false;
+      clearTimeout(task);
+      clearInterval(timer);
+      unsubscribe();
+    };
+  }, [owner, online]);
   useEffect(() => {
     if (!owner) return;
     let disposed = false;

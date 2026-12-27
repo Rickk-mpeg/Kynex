@@ -1,4 +1,4 @@
-import { version } from '../../package.json';
+import { expo } from '../../app.json';
 import { layout } from './layout';
 import { demo } from '../features/demo';
 import { type ReactNode } from 'react';

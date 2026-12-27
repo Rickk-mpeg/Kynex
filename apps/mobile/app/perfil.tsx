@@ -44,6 +44,7 @@ export default function Profile() {
       {!demo && configured && account && (
         <AccountTools owner={account.id} disabled={busy || !online} />
       )}
+      {account && <Portable owner={account.id} />}
       <ThemePicker />
       {Platform.OS === 'web' && demo && configured && (
         <Button
