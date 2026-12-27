@@ -1,6 +1,8 @@
 import { Feed, Search, Pixels, SendImage, Photo } from '../../src/social/Community.web';
 import { Choices, Expand } from '../../src/strength/parts';
 import { invitation } from '../../src/social/client.web';
+import { trainingDatabase, useSession } from '../../src/features/session';
+import { streakStore } from '../../src/journey/streak';
 import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Alert, Text, View } from 'react-native';
@@ -44,6 +46,7 @@ function confirm(label: string, detail: string, job: () => void) {
 }
 export default function Social() {
   const c = useColors();
+  const owner = useSession().account?.id;
   const [section, select] = useState('Amigos');
   const [invite] = useState(() => {
     try {
@@ -199,7 +202,8 @@ export default function Social() {
                   />
                   <Body>
                     O Social é opcional. Apelido, amizades, conversas e confirmações ficam no
-                    Supabase até a exclusão. Os treinos e as fotos ficam neste navegador.
+                    Supabase até a exclusão. Somente fotos e atividades que você compartilhar vão
+                    para o Social. Rotas e notas permanecem neste aparelho.
                   </Body>
                   <Body>
                     Conecte-se só com quem você conhece. Não compartilhe informações pessoais ou de
@@ -246,6 +250,18 @@ export default function Social() {
           }}
         />
         <Title>{friend.name}</Title>
+        {data.streaks?.[id] != null && (
+          <Body>Ofensiva informada hoje · {data.streaks[id]} dias</Body>
+        )}
+        {data.challenge?.[id] && (
+          <Card>
+            <Body strong>Desafio da semana · {data.challenge[id].people}/2</Body>
+            <Body>
+              Cada pessoa compartilha uma atividade no Feed até domingo. Conta a semana da
+              publicação, no horário de Brasília. Sem XP individual.
+            </Body>
+          </Card>
+        )}
         {data.portraits?.[id] && <Pixels data={data.portraits[id]} size={48} />}
         {notice}
         <Card style={{ backgroundColor: c.soft }}>
@@ -458,6 +474,9 @@ export default function Social() {
             <Card key={f.id}>
               {data.portraits?.[f.id] && <Pixels data={data.portraits[f.id]!} size={48} />}
               <Body strong>{f.name}</Body>
+              {data.streaks?.[f.id] != null && (
+                <Body>Ofensiva informada · {data.streaks[f.id]} dias</Body>
+              )}
               {f.status === 'accepted' ? (
                 <>
                   <Body>
@@ -511,6 +530,30 @@ export default function Social() {
               <>
                 {data.portrait && <Pixels data={data.portrait} size={48} />}
                 <SendImage run={run} busy={busy} />
+                {owner && (
+                  <Button
+                    quiet
+                    disabled={busy}
+                    label={
+                      data.sharedStreak != null
+                        ? 'Ocultar ofensiva de hoje'
+                        : 'Mostrar ofensiva aos amigos hoje'
+                    }
+                    onPress={() => {
+                      if (data.sharedStreak != null) {
+                        void run('streak', undefined, '');
+                        return;
+                      }
+                      const n = streakStore(trainingDatabase(), owner).read().count;
+                      confirm(
+                        'Compartilhar ofensiva?',
+                        n +
+                          ' dias. Seus amigos verão apenas esse número até meia-noite em Brasília.',
+                        () => void run('streak', undefined, String(n)),
+                      );
+                    }}
+                  />
+                )}
                 {data.portrait && (
                   <Button
                     quiet

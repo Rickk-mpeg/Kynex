@@ -3,6 +3,7 @@ alter function public.kynex_social(text,text,uuid,text,uuid) set schema kynex_pr
 revoke all on function kynex_private.kynex_social(text,text,uuid,text,uuid) from public,anon,authenticated;
 alter table kynex_private.members add column discoverable boolean not null default false,
  add column portrait bytea check(octet_length(portrait)=6912);
+alter table kynex_private.members add column streak_count integer check(streak_count between 0 and 100000), add column streak_on date;
 alter table kynex_private.messages add column picture bytea check(octet_length(picture)=172800);
 create table kynex_private.posts (
  id uuid primary key default gen_random_uuid(), author uuid not null references kynex_private.members on delete cascade,
@@ -27,16 +28,18 @@ language plpgsql security definer set search_path='' as $$
 declare
  me uuid;
  result jsonb;
- friend uuid;
+ today date := (now() at time zone 'America/Sao_Paulo')::date;
  link uuid;
  picture_data bytea;
  target uuid;
 begin
  if token is null or token !~ '^[a-f0-9]{64}$' then raise exception 'invalid_session'; end if;
- if action in ('directory','search','avatar','photo','read_photo','post','unpost','like','comment') then
+ if action in ('streak','directory','search','avatar','photo','read_photo','post','unpost','like','comment') then
    select id into me from kynex_private.members where digest=sha256(convert_to(token,'UTF8')) for update;
    if me is null then raise exception 'invalid_session'; end if;
-   if action='directory' then
+   if action='streak' then
+     update kynex_private.members set streak_count=nullif(value,'')::integer,streak_on=today where id=me;
+   elsif action='directory' then
      update kynex_private.members set discoverable=(value='yes') where id=me;
    elsif action='search' and length(btrim(value)) between 3 and 24 then
      return jsonb_build_object('matches',coalesce((select jsonb_agg(jsonb_build_object('code',m.code,'name',m.alias))
@@ -78,6 +81,13 @@ begin
  end if;
  return result || jsonb_build_object(
  'community',true,
+ 'sharedStreak',(select streak_count from kynex_private.members where id=me and streak_on=today),
+ 'streaks',coalesce((select jsonb_object_agg(p.id,m.streak_count) from kynex_private.pairs p join kynex_private.members m on m.id=case when p.a=me then p.b else p.a end where me in(p.a,p.b) and p.status='accepted' and m.streak_on=today and m.streak_count is not null),'{}'),
+ 'challenge',coalesce((select jsonb_object_agg(p.id,jsonb_build_object(
+ 'from',today-(extract(isodow from today)::int-1),'until',today+(7-extract(isodow from today)::int),
+ 'people',(select count(distinct t.author) from kynex_private.posts t where t.author in(p.a,p.b)
+ and (t.created at time zone 'America/Sao_Paulo')::date>=today-(extract(isodow from today)::int-1))))
+ from kynex_private.pairs p where me in(p.a,p.b) and p.status='accepted' and p.duo),'{}'),
  'directory',(select discoverable from kynex_private.members where id=me),
  'portrait',(select encode(portrait,'base64') from kynex_private.members where id=me),
  'portraits',coalesce((select jsonb_object_agg(p.id,encode(m.portrait,'base64')) from kynex_private.pairs p join kynex_private.members m on m.id=case when p.a=me then p.b else p.a end where me in(p.a,p.b) and p.status='accepted' and m.portrait is not null),'{}'),

@@ -1,9 +1,10 @@
+import { Challenge } from '../../src/social/Challenge';
 import { streakStore } from '../../src/journey/streak';
 import { layout } from '../../src/ui/layout';
 import { StreakCard } from '../../src/journey/StreakCard';
 import { useJourney } from '../../src/journey/useJourney';
 
-import { groupByDay } from '../../src/journey/dates';
+import { shiftDay, groupByDay } from '../../src/journey/dates';
 import { changed } from '../../src/data/trainingChanges';
 import { WorkoutPhoto } from '../../src/photos/WorkoutPhoto';
 import { formatSets } from '../../src/strength/formatSets';
@@ -221,6 +222,44 @@ function Calendar({ owner }: { owner: string }) {
                 }
               />
             )}
+            {e.templateId && e.date >= today && (
+              <View style={[row, { flexWrap: 'wrap' }]}>
+                {[-1, 1].map((delta) => {
+                  const dest = shiftDay(e.date, delta);
+                  return dest < today ? null : (
+                    <Button
+                      quiet
+                      key={delta}
+                      label={delta === 1 ? 'Adiar um dia' : 'Antecipar um dia'}
+                      onPress={() =>
+                        Alert.alert(
+                          'Mover apenas este treino?',
+                          e.title + ' · ' + dest.split('-').reverse().join('/'),
+                          [
+                            { text: 'Cancelar' },
+                            {
+                              text: 'Mover',
+                              onPress: () => {
+                                try {
+                                  repo.move(e.id, dest);
+                                  browse(dest);
+                                  refresh();
+                                } catch (err) {
+                                  Alert.alert(
+                                    'Não foi possível mover',
+                                    err instanceof Error ? err.message : 'Revise a data.',
+                                  );
+                                }
+                              },
+                            },
+                          ],
+                        )
+                      }
+                    />
+                  );
+                })}
+              </View>
+            )}
             {e.templateId && (
               <Button
                 label="Visualizar treino"
@@ -265,6 +304,7 @@ function Calendar({ owner }: { owner: string }) {
           );
         })}
       </Card>
+      <Challenge day={selected} />
       <Card>
         <Body strong>Organizar a semana</Body>
         {daily &&

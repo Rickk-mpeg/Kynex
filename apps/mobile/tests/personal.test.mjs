@@ -337,3 +337,19 @@ test('perfil incompleto só como rascunho, promoção preserva os outros objetiv
   assert.deepEqual(updated.secondary, ['Hipertrofia', 'Manutenção']);
   assert.deepEqual(choosePrimary(updated, 'Condicionamento físico').secondary, updated.secondary);
 });
+
+test('mover uma ocorrência mantém a identidade após edição e renovação', () => {
+  const { r, j } = setup(),
+    now = +new Date(2026, 11, 21, 10);
+  r.save({ ...generate({ ...p, days: ['Segunda'] }, []).plan, active: true }, now);
+  const e = j.events().find((e) => e.date === '2026-12-21');
+  j.move(e.id, '2026-12-23', now);
+  r.save({ ...r.list()[0], name: 'Versão nova' }, now);
+  assert.equal(j.events().length, 4);
+  r.extend(now + 86400000);
+  const moved = j.events().filter((x) => x.id === e.id);
+  assert.equal(moved.length, 1);
+  assert.equal(moved[0].date, '2026-12-23');
+  assert.equal(moved[0].planRevision, 2);
+  assert.throws(() => j.move(e.id, '2026-12-28', now));
+});

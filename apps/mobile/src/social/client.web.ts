@@ -11,6 +11,9 @@ export type Pair = {
 };
 export type SocialState = {
   community?: boolean;
+  sharedStreak?: number | null;
+  streaks?: Record<string, number>;
+  challenge?: Record<string, { from: string; until: string; people: number }>;
   directory?: boolean;
   portrait?: string;
   portraits?: Record<string, string>;
@@ -45,6 +48,7 @@ export type Action =
   | 'unpost'
   | 'comment'
   | 'like'
+  | 'streak'
   | 'directory'
   | 'avatar'
   | 'photo'

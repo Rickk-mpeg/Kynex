@@ -38,8 +38,18 @@ begin
  begin
  perform public.kynex_social(z,'read_photo',pr,img);assert false;
  exception when raise_exception then assert sqlerrm='unavailable';end;
+ perform public.kynex_social(x,'streak',null,'8');
+ assert public.kynex_social(y)->'streaks'->>pr::text='8';
+ assert public.kynex_social(z)->'streaks'='{}'::jsonb;
+ perform public.kynex_social(x,'propose',pr);
+ perform public.kynex_social(y,'agree',pr);
+ assert public.kynex_social(y)->'challenge'->pr::text->>'people'='1';
+ perform public.kynex_social(y,'post',null,'Musculação',gen_random_uuid());
+ assert public.kynex_social(x)->'challenge'->pr::text->>'people'='2';
  perform public.kynex_social(y,'block',pr);
- assert public.kynex_social(y)->'feed'='[]'::jsonb;
+ assert public.kynex_social(y)->'challenge'='{}'::jsonb;
+ assert public.kynex_social(y)->'streaks'='{}'::jsonb;
+ assert jsonb_array_length(public.kynex_social(y)->'feed')=1;
  begin
  perform public.kynex_social(x,'read_photo',pr,img);assert false;
  exception when raise_exception then assert sqlerrm='unavailable';end;
