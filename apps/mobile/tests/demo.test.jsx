@@ -81,7 +81,14 @@ test('cria ficha pela pesquisa, registra uma série, pausa e fecha no histórico
   expect(repo.active().entries[0].logs[0].done).toBe(true);
   expect(repo.active().entries[0].logs[0].reps).toBe('');
   expect(repo.active().restUntil).not.toBeNull();
+  const deadline = repo.active().restUntil;
+  const confirmation = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await press('Pausar');
+  expect(repo.active().restUntil).toBe(deadline);
+  expect(confirmation.mock.calls.at(-1)[0]).toBe('Pausar o treino?');
+  await act(async () => {
+    confirmation.mock.calls.at(-1)[2][1].onPress();
+  });
   expect(repo.active().restUntil).toBeNull();
   await press('Retomar');
   const clock = jest.spyOn(Date, 'now').mockReturnValue(repo.active().lastCompletion.at + 400);
@@ -108,7 +115,7 @@ test('cria ficha pela pesquisa, registra uma série, pausa e fecha no histórico
   await fireEvent.press(await screen.findByLabelText(/Ofensiva · 1 dia · ativa hoje/));
   expect(await screen.findByText('1/7 dias · 14%')).toBeVisible();
   await press('AMIGOS');
-  expect(await screen.findByText('Em breve')).toBeVisible();
+  expect(await screen.findByText('Ofensivas de amigos disponíveis na versão web.')).toBeVisible();
   await press('PESSOAL');
   await press('‹ Voltar');
   await press('Ver semana');

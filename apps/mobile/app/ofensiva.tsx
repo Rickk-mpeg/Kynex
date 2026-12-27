@@ -1,3 +1,4 @@
+import { Friends } from '../src/social/Friends';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Platform, StatusBar, ScrollView, Text, View, Pressable, Alert } from 'react-native';
@@ -71,7 +72,7 @@ export default function Streak() {
           })}
         </View>
         {friends ? (
-          <Text style={{ color: ink }}>Em breve</Text>
+          <Friends />
         ) : (
           <>
             <View style={{ alignItems: 'center', gap: 8 }}>

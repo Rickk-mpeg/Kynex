@@ -1,3 +1,4 @@
+import { socialKey } from '../src/social/identity';
 import { BodyPicker } from '../src/journey/BodyPicker';
 import { Archive } from '../src/activity/ArchivePanel';
 import { configured } from '../src/data/remote';
@@ -43,7 +44,7 @@ export default function Profile() {
           label="Usar conta por e-mail"
           quiet
           onPress={() => {
-            if (localStorage.getItem('kynex.social.session.v1'))
+            if (localStorage.getItem(socialKey()))
               return Alert.alert(
                 'Saia do Social primeiro',
                 'Guarde sua chave pessoal antes de sair.',
@@ -89,7 +90,7 @@ export default function Profile() {
         }
         disabled={busy}
         onPress={() =>
-          Platform.OS === 'web' && localStorage.getItem('kynex.social.session.v1')
+          Platform.OS === 'web' && localStorage.getItem(socialKey())
             ? Alert.alert('Abra o Social', 'Guarde sua chave e saia do Social antes de continuar.')
             : Alert.alert(
                 Platform.OS === 'web' && demo

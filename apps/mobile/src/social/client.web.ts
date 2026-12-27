@@ -1,3 +1,4 @@
+import { socialKey } from './identity.ts';
 export type Pair = {
   id: string;
   name: string;
@@ -53,7 +54,6 @@ export type Action =
   | 'avatar'
   | 'photo'
   | 'delete';
-const key = 'kynex.social.session.v1';
 const url = process.env.EXPO_PUBLIC_SOCIAL_URL;
 const publicKey = process.env.EXPO_PUBLIC_SOCIAL_KEY;
 export const enabled = !!(url && publicKey);
@@ -67,12 +67,12 @@ const errors: Record<string, string> = {
   invalid_image: 'Imagem inválida.',
 };
 export async function copyPrivateKey() {
-  const secret = localStorage.getItem(key);
+  const secret = localStorage.getItem(socialKey());
   if (!secret) throw Error('unavailable');
   await navigator.clipboard.writeText(secret);
 }
 export function forget() {
-  localStorage.removeItem(key);
+  localStorage.removeItem(socialKey());
 }
 export function invitation(input: string) {
   const match = /^#convite=([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.exec(input);
@@ -101,6 +101,7 @@ export async function request(
   nonce?: string,
 ) {
   if (!url || !publicKey) throw Error('Social indisponível nesta versão.');
+  const key = socialKey();
   let token = localStorage.getItem(key);
   if (action === 'login') {
     token = value?.trim().toLowerCase() ?? '';
@@ -136,6 +137,7 @@ export async function request(
       signal: controller.signal,
     });
     const result = await response.json();
+    if (key !== socialKey()) throw Error('Conta alterada.');
     if (!response.ok) {
       if (result.message === 'invalid_session' && action === 'state') {
         forget();

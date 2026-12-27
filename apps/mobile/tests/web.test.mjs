@@ -106,6 +106,10 @@ test('Social registration uses no invitation or workout data, login is distinct 
   await request('login', undefined, sent[0].token);
   assert.equal(sent[1].action, 'state');
   assert.equal(sent[1].value, undefined);
+  const { socialOwner } = await import('../src/social/identity.ts');
+  socialOwner('other');
+  assert.equal(await request('state'), null);
+  socialOwner('demo-local');
   await request('delete');
   assert.equal(memory.size, 0);
 });

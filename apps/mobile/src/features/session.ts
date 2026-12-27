@@ -1,3 +1,4 @@
+import { socialOwner } from '../social/identity';
 import { demo } from './demo';
 import { syncProfile } from '../data/profile';
 import { useSyncExternalStore } from 'react';
@@ -55,6 +56,7 @@ export function useSession() {
 }
 function patch(changes: Partial<State>) {
   state = { ...state, ...changes };
+  socialOwner(state.account?.id);
   listeners.forEach((listener) => listener());
 }
 
