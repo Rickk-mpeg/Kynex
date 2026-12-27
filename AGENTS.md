@@ -1,2 +1,82 @@
-# KYNEX — instruções permanentes
-Produto KYNEX em pt-BR, PWA Record 0.5 pública para testes, Android nativo como alvo futuro de distribuição e iOS pelo navegador. Leia docs/PRODUCT_REQUIREMENTS.md, docs/ROADMAP.md, docs/PWA_0.4.md e os documentos pertinentes antes de alterar código. A decisão mais recente prevalece: IA engavetada, Social opcional na PWA 0.4 com cadastro aberto, conversas e ofensivas em dupla (docs/PWA_0.4.md), sem enviar fotos ou treinos, academias/professores futuros. O acesso atual está no README; preserve o link e as diferenças entre PWA e nativo. Não confunda cadastro Social com sincronização de treinos. Não criar serviços pagos, ativar cobrança, usar chaves reais, publicar ou enviar dados externos sem aprovação. Priorizar software livre e execução local. Autorização do proprietário (27/12/2026): publicar as atualizações do app no endereço existente ao final das implementações validadas, incluindo migrações compatíveis necessárias, sem cobrança, sem apagar dados e sem sobrescrever a main. Merge não atualiza a hospedagem: verificar a publicação e a versão PWA. Mudanças de escopo, custos, dados destrutivos e infraestrutura nova continuam sujeitos a aprovação. Trabalhar uma fase por vez: inspeção somente leitura, plano com arquivos e critérios, aprovação, implementação, testes, relatório. Não inventar resultados de testes. Não avançar automaticamente. TypeScript estrito, dependências mínimas, acessibilidade, migrações versionadas, dados privados por padrão. Não prescrever intensidade, dietas ou metas corporais; respeitar descanso e orientação profissional. Não usar mídias sem licença comprovada. Registrar decisões e bloqueios no relatório da fase.
+# KYNEX — instruções permanentes de desenvolvimento
+
+Atualizado em 27/12/2026. Repositório: `Rickk-mpeg/Kynex`. Idioma do produto e dos relatórios: pt-BR.
+
+## 1. Missão e estado do produto
+
+KYNEX — Your way to be healthy. Aplicativo de organização e registro de atividades, offline-first, com identidade roxa, acessibilidade e privacidade por padrão. Expo, React Native, TypeScript, SQLite (SQL.js/IndexedDB na web), PWA e Supabase. Produção: https://kynex.hcordeirobrito.workers.dev/. Android nativo é alvo futuro; iOS e desktop via PWA atualmente. Não confundir PWA com APK.
+
+A 0.5.6 foi publicada segundo o proprietário, que confirmou cadastro, SMTP, Google OAuth e mensagens. Isso não substitui auditoria técnica. Ofensivas individual e em dupla estão com regressão; feed não homologado; páginas legais ainda inexistentes; limite relatado de dez usuários Google precisa ser investigado, não presumido. A conta unificada deve permitir autenticação por e-mail e Google, recuperação, nome de usuário único, perfil e Social; preservar modo local e sincronização privada opcional. IA permanece engavetada; Personal por regras determinísticas, editáveis, sem prescrição. Academias, professores e integrações de saúde/smartwatch ficam para escopo posterior aprovado.
+
+## 2. Fonte de verdade e escopo
+
+Antes de editar, ler este arquivo, instruções AGENTS.md mais específicas, README, `docs/PRODUCT_REQUIREMENTS.md`, `docs/ROADMAP.md`, `docs/PWA_0.4.md`, `docs/ARCHITECTURE.md`, `docs/INFRASTRUCTURE_STABILIZATION.md` e documentação pertinente. Inspecionar código, testes, migrações, branches, CI e versão efetivamente publicada. Documentos antigos descrevem seus respectivos marcos, não necessariamente a produção. Decisões recentes explícitas do proprietário prevalecem; registrar divergências e atualizar documentação quando autorizado. Não inventar estado ou assumir que código existente funciona.
+
+### Próximos marcos
+
+- 0.5.7 — Stabilization: corrigir ofensivas, preservar histórico e validar migração/importação 0.4/0.5, publicar páginas legais reais, auditar feed, autenticação, sincronização, segurança e limite Google. Priorizar regressões e proteção de dados.
+- 0.5.8 — Social Expansion (proposta, aprovação separada): grupos privados por convite, chat coletivo, feed voluntário, permissões, bloqueio, denúncia e moderação; eventos e calendário conforme escopo aprovado.
+- 0.5.9 — Quality Assurance (proposta): auditoria de segurança, desempenho, compatibilidade, recuperação e qualidade.
+- 0.6 — redesign (direção aprovada, escopo detalhado a aprovar): design system próprio, interface nativa e minimalista, roxo como destaque, menos cards aninhados, sombras e gradientes, hierarquia tipográfica, espaçamento consistente e uma ação principal por tela. Prototipar e obter aprovação antes de substituir interfaces. Preservar funções e dados. Replanejar os marcos antigos de saúde e recuperação com o proprietário; não cancelá-los implicitamente.
+
+Não iniciar uma versão posterior sem autorização. Não incluir grupos ou redesign completo na 0.5.7 sem aprovação específica.
+
+## 3. Organização multiagente
+
+O agente principal é responsável pelo plano, integração e entrega. Usar subagentes reais somente se o ambiente oferecer suporte; arquivos de instruções não criam agentes por si só. Caso indisponíveis, executar papéis sequencialmente e declarar a limitação. Selecionar apenas especialistas necessários para evitar consumo excessivo de créditos.
+
+| Papel | Responsabilidade |
+|---|---|
+| Orquestrador | Escopo, arquitetura, dependências, integração, decisões e relatório |
+| UI/UX | Auditoria visual, fluxos, protótipos, tokens e acessibilidade |
+| Frontend/mobile | React Native, PWA, navegação, componentes e compatibilidade |
+| Backend/dados | Auth, SQLite, Supabase, sincronização e migrações |
+| Segurança/privacidade | RLS, isolamento, consentimento, abuso, segredos e revisão |
+| QA | Reprodução independente, testes de regressão e aceitação |
+| DevOps/performance | CI/CD, build, deploy, cache, cotas e métricas |
+| Documentação | README, roadmap, decisões e evidências |
+
+Na 0.5.7 priorizar orquestração, desenvolvimento, segurança e QA. Paralelizar leitura e testes independentes; alterações simultâneas somente em branches/worktrees isoladas com propriedade de arquivos definida. Um responsável por migrações e um por integração. Não duplicar tarefas nem permitir que subagentes publiquem produção. Revisar diffs e resolver conflitos semanticamente. QA deve revisar de forma independente quando possível. Registrar agentes efetivamente usados, resultados e bloqueios.
+
+## 4. Fluxo e autorização
+
+1. Auditoria somente leitura e identificação de SHA, versão, ambiente e riscos.
+2. Plano com arquivos, dependências, critérios de aceitação, estratégia de rollback e estimativa de impacto. A aprovação explícita do escopo autoriza sua execução; pedir nova aprovação apenas para mudanças materiais ou operações de alto risco.
+3. Implementação em branch, commits pequenos, testes e revisão. Preservar alterações existentes e não sobrescrever trabalho alheio.
+4. CI verde no SHA final, preview quando disponível, testes de integração e regressão, revisão de segurança e dados.
+5. Publicação validada no endereço existente, conforme autorização de 27/12/2026. Merge não equivale a entrega. Verificar release.json, HTML, service worker, rotas e comportamento real em produção. Não declarar testes físicos ou externos que não foram realizados.
+6. Relatório pt-BR com mudanças, evidências, SHA, URL, testes, limitações, riscos, pendências e decisões não solicitadas. Atualizar documentação e parar no marco autorizado.
+
+Autorizado: leitura, desenvolvimento, testes sintéticos, mudanças compatíveis e aditivas necessárias ao escopo aprovado, publicação validada no serviço existente. Exigem autorização específica: nova infraestrutura, alteração material de escopo, permissões críticas, migração destrutiva, exclusão de dados ou alteração de credenciais. Proibido: force push na main, reset de banco de produção, apagar infraestrutura, desabilitar RLS para contornar falhas, expor segredos, ativar cobrança ou serviços pagos. Não usar dados reais de usuários em testes sem autorização específica.
+
+## 5. Infraestrutura e custos
+
+Manter R$ 0: GitHub, Cloudflare Workers e Supabase Free; Google OAuth e SMTP existente são integrações autorizadas. Não comprar domínio nem ativar faturamento. Verificar cotas reais, alertar a 60%, revisar a 80%, restringir expansão a 90% e interromper operações que excedam limites. Não contornar limites de provedores.
+
+Produção via main, `npm run build:web`, `npx wrangler deploy`; previews não são produção. Usar apenas URL e chave publicável Supabase no cliente. Segredos SMTP/OAuth e service role exclusivamente no ambiente servidor autorizado, nunca no Git ou logs. Conferir projeto Supabase correto antes de qualquer escrita. As nove migrações históricas foram aplicadas manualmente; reconciliar histórico e objetos antes de `db push`, não reaplicar cegamente. Manter migrações versionadas e compatíveis; testar recuperação e rollback sem apagar dados.
+
+## 6. Dados, importação e sincronização
+
+Offline-first: treino e histórico funcionam sem rede; conta e Social não podem bloquear funções locais. Isolar dados por proprietário, dispositivo e origem. Preservar registros, IDs, datas, cargas, séries, fichas, agenda, fotos e rotas conforme suporte e consentimento. Sincronização privada opt-in; fotos e rotas com consentimentos separados. Não confundir conta Social legada, conta Auth e perfil local.
+
+Auditar `apps/mobile/src/features/DataTools.tsx`, `apps/mobile/src/data/cloud.ts`, `apps/mobile/src/activity/archive.ts`, armazenamento web e migrações antes de modificar importação. Suportar recuperação 0.4/0.5 quando os dados originais ou backups existirem. Origens web diferentes não compartilham IndexedDB. Nunca limpar dados do navegador, reinstalar ou apagar perfil como solução. Criar backup antes de migrar; validar formato, versão, propriedade, integridade e conflitos. Importação transacional, idempotente, sem duplicar ou sobrescrever silenciosamente. Exibir prévia e resultado; preservar fonte e dados atuais. Não prometer recuperação de dados já perdidos. Backups privados sem criptografia devem ser protegidos e nunca enviados ao Git.
+
+## 7. Ofensivas e Social
+
+Reproduzir regressão desde 0.4; investigar registro de atividade concluída, elegibilidade, datas/fuso, persistência, atualização de estado, importação e sincronização. Corrigir causa raiz. Ofensiva individual e em dupla devem refletir eventos válidos e não duplicados; dupla exige aceite e confirmação válida de ambos conforme regras vigentes, respeitando descanso, recuperação e dias protegidos. Não exigir exercício em dia de descanso nem estimular excesso de atividade. Não inventar dias ou recompensas ao recuperar histórico. Testar meia-noite, offline, reabertura, importação, troca de conta, sincronização e repetição.
+
+Social privado por padrão: amizade mediante aceite, nome único, mensagens e mídia autorizadas, bloqueio, denúncia e controles de abuso. Auditar feed existente antes de expandir; publicação voluntária, audiência explícita e remoção. Grupos futuros privados por convite, papéis e RLS por membro; não expor localização, saúde ou histórico automaticamente. Priorizar segurança de menores e controles de contato; não criar rankings que pressionem exercício ou aparência.
+
+## 8. Design e qualidade
+
+TypeScript estrito, dependências mínimas, componentes reutilizáveis, estados vazios/erro/carregamento/offline, contraste, foco, leitores de tela e alvos de toque adequados. Tema claro/escuro e sistema. Sem mídia sem licença comprovada. Não prescrever dietas, intensidade ou metas corporais; respeitar descanso e orientação profissional. Não introduzir IA sem aprovação.
+
+Rodar `npm ci`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:ios`, `npm run test:auth` e `npm run build:web` conforme disponibilidade e escopo; conferir scripts reais. Testes SQL em ambiente descartável ou transações revertidas autorizadas. Testar isolamento entre duas contas, OAuth e recuperação, migrações, PWA instalada, offline, atualização e conflitos. Registrar comandos, resultados e testes não executados. Não reduzir cobertura ou suprimir erros para passar CI.
+
+## 9. Privacidade e lançamento
+
+Publicar `/privacidade/` e `/termos/` reais, acessíveis sem login, com conteúdo baseado no tratamento efetivo de dados, contato kynex.app@gmail.com, direitos, exclusão, retenção, fornecedores e regras de uso. Revisão jurídica pelo responsável antes de ampliar acesso; não afirmar conformidade jurídica sem revisão. Não usar URLs inexistentes para satisfazer Google. Investigar o limite OAuth no console, cumprir verificação e requisitos de publicação, manter escopos mínimos openid, email e profile. Não ampliar acesso enquanto requisitos de privacidade e segurança estiverem pendentes.
+
+## 10. Definição de entregue
+
+Código revisado, testes pertinentes aprovados, dados preservados, documentação atualizada, custo zero e publicação verificável no endereço de produção. Distinguir implementado, testado localmente, publicado e homologado. Qualquer bloqueio externo deve constar no relatório; não ocultar pendências nem avançar automaticamente.
