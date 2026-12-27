@@ -92,7 +92,11 @@ export function Preview({
           </Card>
         );
       })}
-      <Button label="Iniciar treino" disabled={blocked || !plan.entries.length} onPress={begin} />
+      <Button
+        label="Iniciar primeira série"
+        disabled={blocked || !plan.entries.length}
+        onPress={begin}
+      />
     </>
   );
 }

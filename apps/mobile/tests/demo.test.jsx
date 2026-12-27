@@ -72,7 +72,7 @@ test('cria ficha pela pesquisa, registra uma série, pausa e fecha no histórico
   const repo = repository(trainingDatabase(), 'demo-local');
   expect(repo.active()).toBeUndefined();
   expect(await screen.findByText(/2 séries · 10–12/)).toBeVisible();
-  await press('Iniciar treino');
+  await press('Iniciar primeira série');
   await fireEvent.press(screen.getByLabelText('Início'));
   expect(screen.queryByText('Começar com Personal')).toBeNull();
   await fireEvent.press(screen.getByLabelText('Atividades'));

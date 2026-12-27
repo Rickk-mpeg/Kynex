@@ -13,7 +13,7 @@ export default function Profile() {
   const journey = useJourney(account?.id);
   const message = [
     Platform.OS === 'web'
-      ? 'Apaga perfil, fichas, fotos e histórico locais. Exclua primeiro o perfil social na aba Social.'
+      ? 'Apaga definitivamente deste navegador o perfil, planos, Agenda, fotos, treinos em andamento, rotas, histórico, diário, XP e itens. O Social é separado.'
       : demo
         ? 'O perfil, as fichas e todo o histórico de demonstração serão apagados.'
         : 'Seu perfil e tema serão apagados. Os treinos ficam neste aparelho, vinculados à sua conta.',
@@ -39,7 +39,7 @@ export default function Profile() {
       <BodyPicker />
       <Body>
         {Platform.OS === 'web'
-          ? 'Seus treinos ficam neste navegador. Exclua o perfil social separadamente antes de apagar os dados locais.'
+          ? 'Seus treinos ficam neste navegador. Saia do Social antes de apagar dados locais. Guarde sua chave privada.'
           : demo
             ? 'Seus treinos ficam neste aparelho. Reiniciar apaga todos os dados da demonstração.'
             : 'Seu perfil é privado. Fichas e treinos ficam apenas neste aparelho, sem cópia na nuvem.'}
@@ -73,7 +73,16 @@ export default function Profile() {
                 message,
                 [
                   { text: 'Cancelar', style: 'cancel' },
-                  { text: demo ? 'Reiniciar' : 'Sair', style: 'destructive', onPress: logout },
+                  {
+                    text:
+                      Platform.OS === 'web'
+                        ? 'Apagar definitivamente'
+                        : demo
+                          ? 'Reiniciar'
+                          : 'Sair',
+                    style: 'destructive',
+                    onPress: logout,
+                  },
                 ],
               )
         }

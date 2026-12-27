@@ -1,10 +1,20 @@
 import { modalities } from '../strength/modality';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { Body, Button, Card, Field, Title } from '../ui/kit';
 import { Actions, Choice, Expand } from '../strength/parts';
 import type { Exercise } from '../strength/model';
-import { objectives, levels, weekdays, groups, equipment, type Preferences } from './profile';
+import {
+  validate,
+  blankProfile,
+  choosePrimary,
+  objectives,
+  levels,
+  weekdays,
+  groups,
+  equipment,
+  type Preferences,
+} from './profile';
 import { categories, movements } from './metadata';
 
 function Select({
@@ -52,14 +62,15 @@ export function ProfileEditor({
     <>
       <Title>Perfil de treino</Title>
       <Body>
-        Preencha aos poucos. As mudanças valem para novas sugestões e ficam neste aparelho.
+        Informe objetivo principal, experiência, dias, duração e equipamentos. Os outros campos são
+        opcionais. Rascunhos ficam neste aparelho.
       </Body>
       <Card>
         <Select
           title="Objetivo principal"
           options={objectives}
           values={[p.primary]}
-          pick={([v]) => patch({ primary: v!, secondary: p.secondary.filter((g) => g !== v) })}
+          pick={([v]) => set(choosePrimary(p, v!))}
         />
         <Select
           title="Objetivos secundários"
@@ -68,6 +79,9 @@ export function ProfileEditor({
           multi
           pick={(secondary) => patch({ secondary })}
         />
+        <Body>
+          Ao promover um objetivo secundário, o principal anterior passa para os secundários.
+        </Body>
         <Select
           title="Experiência"
           options={levels}
@@ -189,7 +203,29 @@ export function ProfileEditor({
           />
         )}
       </Card>
-      <Button label="Salvar perfil de treino" onPress={() => save(p)} />
+      {!!validate(p) && <Body>{validate(p)}</Body>}
+      <Button
+        label={validate(p) ? 'Salvar rascunho' : 'Salvar perfil de treino'}
+        onPress={() => save(p)}
+      />
+      <Button
+        quiet
+        label="Redefinir preferências"
+        onPress={() =>
+          Alert.alert(
+            'Limpar preferências do Personal?',
+            'Objetivos, disponibilidade, favoritos e restrições serão limpos neste formulário. Os planos, o histórico e a Agenda serão mantidos. Salve para confirmar a mudança.',
+            [
+              { text: 'Cancelar', style: 'cancel' },
+              {
+                text: 'Limpar formulário',
+                style: 'destructive',
+                onPress: () => set(blankProfile()),
+              },
+            ],
+          )
+        }
+      />
     </>
   );
 }

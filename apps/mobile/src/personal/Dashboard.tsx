@@ -99,6 +99,16 @@ export function Dashboard({ owner }: { owner: string }) {
       return;
     }
     const result = generate(p, history, split);
+    if (
+      !result.plan.sessions.length ||
+      result.plan.sessions.some((s) => !s.template.entries.length)
+    ) {
+      Alert.alert(
+        'Sem ficha compatível',
+        'Revise tempo, equipamentos ou divisão. Suas restrições foram mantidas.',
+      );
+      return;
+    }
     if (draft)
       result.plan.sessions.forEach((s) => {
         const previous = draft.sessions.find((x) => x.day === s.day);
@@ -111,6 +121,7 @@ export function Dashboard({ owner }: { owner: string }) {
       });
     set({
       ...result.plan,
+      active: true,
       ...(draft
         ? { name: draft.name, id: draft.id, revision: draft.revision, active: draft.active }
         : {}),
@@ -156,10 +167,15 @@ export function Dashboard({ owner }: { owner: string }) {
           initial={p}
           library={library}
           save={(next) =>
-            attempt(() => {
-              settings.save(next);
-              edit(false);
-            }, 'Perfil salvo neste aparelho.')
+            attempt(
+              () => {
+                settings.save(next, !!validate(next));
+                edit(false);
+              },
+              validate(next)
+                ? 'Rascunho salvo. Complete o perfil para gerar um plano.'
+                : 'Perfil salvo neste aparelho.',
+            )
           }
         />
       </Screen>
@@ -187,16 +203,24 @@ export function Dashboard({ owner }: { owner: string }) {
       </Screen>
     );
   if (draft) {
-    const invalid = draft.sessions.some(
-      (s) =>
-        !validTemplate(s.template) || s.template.entries.some((e) => needsReview(e.exercise, p)),
-    );
+    const invalid =
+      !draft.sessions.length ||
+      new Set(draft.sessions.map((s) => s.day)).size !== draft.sessions.length ||
+      draft.sessions.some(
+        (s) =>
+          !validTemplate(s.template) || s.template.entries.some((e) => needsReview(e.exercise, p)),
+      );
     const persist = () =>
-      attempt(() => {
-        store.save(draft);
-        set(undefined);
-        explain([]);
-      }, 'Plano salvo. Abra Atividades para visualizar as fichas.');
+      attempt(
+        () => {
+          store.save(draft);
+          set(undefined);
+          explain([]);
+        },
+        draft.active
+          ? 'Plano salvo e Agenda atualizada.'
+          : 'Plano inativo salvo. Ative para incluir na Agenda.',
+      );
     const original = all.find((plan) => plan.id === draft.id);
     return (
       <Screen tab key="preview">
@@ -319,6 +343,8 @@ export function Dashboard({ owner }: { owner: string }) {
       {!!message && <Body strong>{message}</Body>}
       <Card>
         <Body strong>Meu perfil de treino</Body>
+        {!!missing && <Body>Perfil incompleto</Body>}
+        {!!p.secondary.length && <Body>Secundários · {p.secondary.join(' · ')}</Body>}
         <Body>
           {[
             p.primary,
@@ -346,7 +372,7 @@ export function Dashboard({ owner }: { owner: string }) {
         <Body>
           As sugestões organizam sua rotina. Revise cada exercício e respeite os dias de descanso.
         </Body>
-        <Button label="Gerar plano" onPress={() => create()} />
+        <Button disabled={!!missing} label="Gerar plano" onPress={() => create()} />
       </Card>
       <Title>Meus planos</Title>
       {!all.length && (
