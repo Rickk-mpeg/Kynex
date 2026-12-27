@@ -1,12 +1,19 @@
+import { socialOwner } from '../social/identity';
 import { demo } from './demo';
 import { syncProfile } from '../data/profile';
 import { useSyncExternalStore } from 'react';
-import { AppState, Linking } from 'react-native';
+import { AppState, Linking, Platform } from 'react-native';
 import * as Network from 'expo-network';
-import * as SecureStore from 'expo-secure-store';
+import * as SecureStore from '../data/credentials';
 import { openLocal } from '../data/openLocal';
 import { localStore, migrate, type Account, type Theme, type BodyStyle } from '../data/local';
-import { callback, matchesSession, networkAvailable, parseCallback } from '../data/protocol';
+import {
+  webCallback,
+  callback,
+  matchesSession,
+  networkAvailable,
+  parseCallback,
+} from '../data/protocol';
 import { configured, ownerKey, recoveryKey, remote, sessionKey } from '../data/remote';
 
 const demoId = 'demo-local';
@@ -49,6 +56,7 @@ export function useSession() {
 }
 function patch(changes: Partial<State>) {
   state = { ...state, ...changes };
+  socialOwner(state.account?.id);
   listeners.forEach((listener) => listener());
 }
 
@@ -136,8 +144,11 @@ export function retrySync() {
 }
 
 async function openLink(link: string) {
-  if (!link.startsWith('kynex:') || state.account || !configured) return;
-  const params = parseCallback(link);
+  if (state.account || !configured) return;
+  const params = Platform.OS === 'web' ? webCallback(link, location.origin) : parseCallback(link);
+  if (Platform.OS === 'web' && !params) return;
+  if (Platform.OS !== 'web' && !link.startsWith('kynex:')) return;
+  if (Platform.OS === 'web' && params) history.replaceState(null, '', '/conta/');
   if (!params || !state.online) {
     patch({ error: state.online ? invalidLink : offline });
     return;
@@ -176,7 +187,7 @@ export function initialize() {
       recovery: !!account && recovery === id,
       loadingProfile: !!account && !account.profile && online && recovery !== id,
     });
-    const link = await Linking.getInitialURL();
+    const link = Platform.OS === 'web' ? location.href : await Linking.getInitialURL();
     if (link && !account) await openLink(link);
     else await sync();
   });
@@ -208,8 +219,9 @@ export function authenticate(mode: Mode, email: string, password: string) {
     if (!state.online) return patch({ error: offline });
     if (state.account && mode !== 'reset') return;
     const auth = remote().auth;
+    const redirect = Platform.OS === 'web' ? location.origin + '/conta/' : callback;
     if (mode === 'forgot') {
-      const { error } = await auth.resetPasswordForEmail(email, { redirectTo: callback });
+      const { error } = await auth.resetPasswordForEmail(email, { redirectTo: redirect });
       if (error) throw error;
       return patch({
         notice: 'Se houver uma conta, abra o link enviado por e-mail neste aparelho.',
@@ -226,7 +238,7 @@ export function authenticate(mode: Mode, email: string, password: string) {
     }
     const { data, error } =
       mode === 'signup'
-        ? await auth.signUp({ email, password, options: { emailRedirectTo: callback } })
+        ? await auth.signUp({ email, password, options: { emailRedirectTo: redirect } })
         : await auth.signInWithPassword({ email, password });
     if (error) throw error;
     if (!data.session) {

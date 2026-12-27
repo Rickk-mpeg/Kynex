@@ -7,37 +7,13 @@ import { compatible } from '../personal/generator';
 import { trainingDatabase, useSession } from '../features/session';
 import { View, Pressable, Text } from 'react-native';
 import { useMemo, useState } from 'react';
-import { Image } from 'expo-image';
+
 import { randomUUID } from 'expo-crypto';
 import { Body, Button, Card, Field } from '../ui/kit';
 import { catalog, normalize } from './catalog';
 import { regions, type Region } from '../journey/muscles';
 import { Choices, Expand, Actions, Choice } from './parts';
 import type { Exercise } from './model';
-import media from './media.json';
-
-function Illustration({ id }: { id: string }) {
-  const [play, setPlay] = useState(false);
-  const uri = (media as Record<string, string>)[id];
-  if (!uri) return null;
-  return (
-    <>
-      <Image
-        key={String(play)}
-        source={{ uri }}
-        autoplay={play}
-        contentFit="contain"
-        style={{ height: 192, backgroundColor: 'white', borderRadius: 12 }}
-      />
-      <Button
-        quiet
-        label={play ? 'Mostrar imagem' : 'Reproduzir GIF'}
-        onPress={() => setPlay(!play)}
-      />
-      <Body>Everkinetic · wger #{id} · CC BY-SA 3.0 · Quadros reunidos em GIF</Body>
-    </>
-  );
-}
 
 function Register({ save, cancel }: { save: (e: Exercise) => boolean; cancel: () => void }) {
   const [name, setName] = useState('');
@@ -241,6 +217,7 @@ export function Library({
       {!filtered.length && <Body>Nenhum exercício encontrado.</Body>}
       {filtered.map(({ exercise: e, personal }) => (
         <Expand
+          exerciseId={e.id}
           action={
             select && (
               <Pressable
@@ -268,7 +245,7 @@ export function Library({
           {preferences && compatible(e, preferences) && (
             <Body strong>Compatível com seu perfil de treino</Body>
           )}
-          <Illustration id={e.id} />
+
           <ExerciseInfo exercise={e} />
           {registerActivity && (
             <Button label="Registrar exercício avulso" onPress={() => registerActivity(e)} />

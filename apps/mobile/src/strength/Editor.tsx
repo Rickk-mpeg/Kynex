@@ -99,6 +99,7 @@ export function Editor({
         return (
           <Expand
             key={e.exercise.id}
+            exerciseId={e.exercise.id}
             name={e.exercise.name}
             detail={e.method}
             initial={i === entries.length - 1}

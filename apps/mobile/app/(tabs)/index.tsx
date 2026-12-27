@@ -1,7 +1,7 @@
 import { layout } from '../../src/ui/layout';
 import { StreakCard } from '../../src/journey/StreakCard';
 import { useState } from 'react';
-import { Pressable, View, Text, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, View, Text, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CalendarDays, Dumbbell, UserRound } from 'lucide-react-native';
 import { Body, Button, Card, Screen, Title, Wordmark, row, useColors } from '../../src/ui/kit';
@@ -43,6 +43,11 @@ export default function Home() {
           <UserRound color={c.accent} />
         </Pressable>
       </View>
+      {Platform.OS === 'web' &&
+        process.env.EXPO_PUBLIC_SOCIAL_URL &&
+        sessionStorage.getItem('kynex.invite') && (
+          <Button label="Ver convite de amizade" onPress={() => router.navigate('/social')} />
+        )}
       <View style={{ gap: 6 }}>
         <Text style={{ color: c.accent, fontWeight: '600' }}>
           {now.toLocaleDateString('pt-BR', {
@@ -154,7 +159,7 @@ export default function Home() {
           <CalendarDays color={c.accent} />
           <Body strong>Esta semana</Body>
           <Body>
-            {label(completed.length)} ·{' '}
+            {label(data.activities.filter((a) => a.valid && week.includes(a.day)).length)} ·{' '}
             {data.events.filter((e) => week.includes(e.date) && e.kind === 'workout').length}{' '}
             planejados
           </Body>
@@ -165,7 +170,7 @@ export default function Home() {
           <Dumbbell color={c.accent} />
           <Body strong>Evolução</Body>
           <Body>
-            {label(valid.length)} · {data.xp.total} XP
+            {label(data.activities.filter((a) => a.valid).length)} · {data.xp.total} XP
           </Body>
         </Card>
       </Pressable>

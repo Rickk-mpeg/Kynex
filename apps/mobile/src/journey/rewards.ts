@@ -54,6 +54,25 @@ export function ledger(db: SQLiteDatabase, owner: string) {
         owner,
       )
       .map((r) => JSON.parse(r.payload) as Workout);
+  function reward(id: string, day: string, at: number) {
+    if (
+      db.runSync(
+        "DELETE FROM journey_records WHERE owner=? AND kind='setting' AND id='pendingWelcome'",
+        owner,
+      ).changes
+    )
+      give('profile', 100, 'Cadastro concluído', at);
+
+    give('day:' + day, 40, 'Atividade registrada', at, id, 2, day);
+    if (
+      !db.getFirstSync(
+        'SELECT 1 FROM xp_transactions WHERE owner=? AND version=1 AND id LIKE ?',
+        owner,
+        'day:%',
+      )
+    )
+      give('first', 50, 'Primeiro treino válido', at, id, 2, day);
+  }
   return {
     entries,
     onboard: (now: number) => give('profile', 100, 'Cadastro concluído', now),
@@ -68,24 +87,9 @@ export function ledger(db: SQLiteDatabase, owner: string) {
       ),
     finish(w: Workout) {
       if (w.ended === null || !validActivity(w)) return;
-      if (
-        db.runSync(
-          "DELETE FROM journey_records WHERE owner=? AND kind='setting' AND id='pendingWelcome'",
-          owner,
-        ).changes
-      )
-        give('profile', 100, 'Cadastro concluído', w.ended);
-      const day = sessionDay(w);
-      give('day:' + day, 40, 'Atividade registrada', w.ended, w.id, 2, day);
-      if (
-        !db.getFirstSync(
-          'SELECT 1 FROM xp_transactions WHERE owner=? AND version=1 AND id LIKE ?',
-          owner,
-          'day:%',
-        )
-      )
-        give('first', 50, 'Primeiro treino válido', w.ended, w.id, 2, day);
+      return reward(w.id, sessionDay(w), w.ended);
     },
+    reward,
     rest(event: JourneyEvent, now: number) {
       if (event.kind === 'rest' && event.date === dayKey(now))
         give('day:' + event.date, 40, 'Descanso registrado', now, event.id);

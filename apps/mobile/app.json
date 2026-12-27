@@ -49,6 +49,7 @@
           "microphonePermission": false
         }
       ],
+      ["expo-location",{"locationWhenInUsePermission":"A KYNEX usa a localização durante a gravação do percurso."}],
       "expo-notifications"
     ],
     "web": {

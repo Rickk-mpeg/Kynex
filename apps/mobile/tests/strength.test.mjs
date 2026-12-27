@@ -1,3 +1,5 @@
+import { volume, alternatives, substitute } from '../src/strength/insights.ts';
+import { blankProfile } from '../src/personal/profile.ts';
 import { Buffer } from 'node:buffer';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -234,4 +236,24 @@ test('alertas diretos independentes inclusive se áudio falhar ou vibração ind
     },
   );
   assert.deepEqual(calls, ['vibração', 'som', 'vibração', 'som']);
+});
+
+test('volume só com dados reais, troca mantém descanso e respeita exclusões', () => {
+  const p = { ...blankProfile(), gear: ['Academia completa'], level: 'Avançado' };
+  const w = start(
+    'x',
+    { ...plan, entries: [{ ...entry, method: 'Tradicional', protocol: '' }] },
+    1000,
+  );
+  const next = alternatives(w, p)[0];
+  assert.ok(next);
+  assert.equal(substitute(w, { ...p, avoid: [next.id] }, 0, entry.exercise.id, next), w);
+  const updated = substitute(w, p, 0, entry.exercise.id, next);
+  assert.equal(updated.entries[0].exercise.id, next.id);
+  assert.equal(updated.entries[0].rest, entry.rest);
+  const done = completeNext(updated, 0, 0, 2000, 'set');
+  assert.deepEqual(alternatives(done, p), []);
+  assert.equal(volume(done).known, 0);
+  const edited = editCompletedLog(done, 0, 0, { load: '2,5', reps: '10' });
+  assert.deepEqual(volume(edited), { known: 1, total: 1, kg: 25 });
 });

@@ -1,3 +1,4 @@
+import { socialKey } from './identity.ts';
 export type Pair = {
   id: string;
   name: string;
@@ -10,6 +11,22 @@ export type Pair = {
   theirs: boolean | null;
 };
 export type SocialState = {
+  community?: boolean;
+  sharedStreak?: number | null;
+  streaks?: Record<string, number>;
+  challenge?: Record<string, { from: string; until: string; people: number }>;
+  directory?: boolean;
+  portrait?: string;
+  portraits?: Record<string, string>;
+  pictures?: number[];
+  feed?: {
+    id: string;
+    name: string;
+    mine: boolean;
+    sport: string;
+    at: string;
+    responses: { name: string; text: string | null }[];
+  }[];
   me: { code: string; name: string };
   friends: Pair[];
   messages: { id: number; at: string; body: string; mine: boolean }[];
@@ -28,8 +45,15 @@ export type Action =
   | 'stop'
   | 'check'
   | 'send'
+  | 'post'
+  | 'unpost'
+  | 'comment'
+  | 'like'
+  | 'streak'
+  | 'directory'
+  | 'avatar'
+  | 'photo'
   | 'delete';
-const key = 'kynex.social.session.v1';
 const url = process.env.EXPO_PUBLIC_SOCIAL_URL;
 const publicKey = process.env.EXPO_PUBLIC_SOCIAL_KEY;
 export const enabled = !!(url && publicKey);
@@ -39,23 +63,45 @@ const errors: Record<string, string> = {
   registration_limit: 'Muitos cadastros agora. Tente novamente em um minuto.',
   invalid_request: 'Confira o código de amizade e as solicitações existentes.',
   unavailable: 'Esta ação não está mais disponível. Atualize a conversa.',
-  rate_limit: 'Muitas mensagens. Aguarde um minuto.',
+  rate_limit: 'Limite de envios atingido. Tente mais tarde.',
+  invalid_image: 'Imagem inválida.',
 };
 export async function copyPrivateKey() {
-  const secret = localStorage.getItem(key);
+  const secret = localStorage.getItem(socialKey());
   if (!secret) throw Error('unavailable');
   await navigator.clipboard.writeText(secret);
 }
 export function forget() {
-  localStorage.removeItem(key);
+  localStorage.removeItem(socialKey());
+}
+export function invitation(input: string) {
+  const match = /^#convite=([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.exec(input);
+  return match?.[1] ?? '';
 }
 export async function request(
   action: Action,
   peer?: string,
   value?: string,
   nonce?: string,
-): Promise<SocialState | null> {
+): Promise<SocialState | null>;
+export async function request(
+  action: 'read_photo',
+  peer: string,
+  value: string,
+): Promise<{ rgb: string } | null>;
+export async function request(
+  action: 'search',
+  peer: undefined,
+  value: string,
+): Promise<{ matches: SocialState['me'][] } | null>;
+export async function request(
+  action: Action | 'read_photo' | 'search',
+  peer?: string,
+  value?: string,
+  nonce?: string,
+) {
   if (!url || !publicKey) throw Error('Social indisponível nesta versão.');
+  const key = socialKey();
   let token = localStorage.getItem(key);
   if (action === 'login') {
     token = value?.trim().toLowerCase() ?? '';
@@ -91,6 +137,7 @@ export async function request(
       signal: controller.signal,
     });
     const result = await response.json();
+    if (key !== socialKey()) throw Error('Conta alterada.');
     if (!response.ok) {
       if (result.message === 'invalid_session' && action === 'state') {
         forget();

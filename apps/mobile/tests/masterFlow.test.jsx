@@ -44,7 +44,7 @@ test('private recovery journal, store and map share the signed-in profile withou
   await press('Registrar exercício avulso');
   const repo = repository(trainingDatabase(), 'demo-local');
   expect(repo.active()).toBeUndefined();
-  await press('Iniciar treino');
+  await press('Iniciar primeira série');
   expect(repo.active().standalone).toBe(true);
   await open('Agenda');
   await open('Atividades');

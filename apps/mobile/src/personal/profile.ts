@@ -62,7 +62,7 @@ export const blankProfile = (): Preferences => ({
   secondary: [],
   level: '',
   days: [],
-  minutes: 0,
+  minutes: 60,
   priorities: [],
   full: false,
   gear: [],
@@ -73,6 +73,12 @@ export const blankProfile = (): Preferences => ({
   notes: '',
   reviewed: false,
 });
+export function choosePrimary(p: Preferences, primary: string) {
+  const secondary = p.secondary.flatMap((g) =>
+    g === primary ? (p.primary && p.primary !== primary ? [p.primary] : []) : [g],
+  );
+  return { ...p, primary, secondary: [...new Set(secondary)] };
+}
 export function validate(p: Preferences) {
   if (!objectives.includes(p.primary) || !levels.includes(p.level))
     return 'Escolha o objetivo principal e sua experiência.';
@@ -84,6 +90,8 @@ export function validate(p: Preferences) {
     return 'Escolha os dias de treino.';
   if (!Number.isInteger(p.minutes) || p.minutes < 10 || p.minutes > 300)
     return 'Informe de 10 a 300 minutos por sessão.';
+  if (p.secondary.some((g) => !objectives.includes(g) || g === p.primary))
+    return 'Revise os objetivos secundários.';
   if (!p.gear.some((g) => equipment.includes(g))) return 'Escolha os equipamentos disponíveis.';
   if (p.notes.trim() && !p.reviewed)
     return 'Revise as restrições com um profissional e marque os movimentos e exercícios a evitar antes de gerar.';
@@ -98,7 +106,8 @@ export function profile(db: SQLiteDatabase, owner: string) {
       );
       return { ...blankProfile(), ...(row ? JSON.parse(row.payload) : {}) };
     },
-    save(p: Preferences) {
+    save(p: Preferences, draft = false) {
+      if (!draft && validate(p)) throw Error(validate(p));
       db.runSync('INSERT OR REPLACE INTO training_profiles VALUES(?,?)', owner, JSON.stringify(p));
     },
   };

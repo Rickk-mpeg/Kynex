@@ -82,7 +82,7 @@ test('protege rotas, conclui perfil offline, sincroniza e sai da conta', async (
     ['Atividades', 'Nenhuma atividade'],
     ['Personal', 'Gerar plano'],
     ['Agenda', 'Organizar a semana'],
-    ['Social', 'Em breve'],
+    ['Social', 'Social na web'],
   ]) {
     await fireEvent.press(screen.getByLabelText(tab));
     expect(await screen.findByText(content)).toBeVisible();

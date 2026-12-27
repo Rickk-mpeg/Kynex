@@ -11,8 +11,8 @@ const training = (id, age, effort) => ({
   ended: now - age * hour,
   entries: [{ exercise: catalog[0], effort, logs: [{ done: true }] }],
 });
-test('29 exercícios oficiais com regiões principal e secundárias coerentes', () => {
-  assert.equal(catalog.length, 29);
+test('43 exercícios oficiais com regiões principal e secundárias coerentes', () => {
+  assert.equal(catalog.length, 43);
   for (const e of catalog) {
     const m = musclesFor(e);
     assert.ok(m);

@@ -1,3 +1,6 @@
+import { volume } from './insights';
+import { SavedTrack } from '../activity/Recorder';
+import { tracks, timeline } from '../activity/repository';
 import { WorkoutPhoto } from '../photos/WorkoutPhoto';
 import { confirmed, formatSets, totalReps } from './formatSets';
 import { classification } from '../journey/rewards';
@@ -39,9 +42,15 @@ function Graph({ values, label }: { values: number[]; label: string }) {
 export function Summary({ workout: w }: { workout: Workout }) {
   const logs = w.entries.flatMap(confirmed);
   const reps = totalReps(w.entries);
+  const v = volume(w);
   return (
     <Card>
       <Body strong>{w.name}</Body>
+      {v.known > 0 && (
+        <Body>
+          Volume registrado · {v.kg} kg · {v.known}/{v.total} séries com dados
+        </Body>
+      )}
       {w.planName && (
         <Body>
           {w.planName} · versão {w.planRevision}
@@ -105,23 +114,42 @@ export function LegacyPhotos({ owner, templates }: { owner: string; templates: T
     </Expand>
   );
 }
-export function History({ history }: { history: Workout[] }) {
+export function History({ history, owner }: { history: Workout[]; owner: string }) {
+  const runs = tracks(trainingDatabase(), owner).history();
+  const all = timeline(owner, history, runs);
   const exercises = new Map(
     history.flatMap((w) =>
       w.entries.filter((e) => e.logs.length).map((e) => [e.exercise.id, e.exercise.name] as const),
     ),
   );
-  if (!history.length) return <Body>Nenhuma atividade</Body>;
+  if (!all.length) return <Body>Nenhuma atividade</Body>;
   return (
     <>
-      <Body strong>Evolução por exercício</Body>
+      <Body strong>
+        {all.length} atividade(s) · {Math.floor(all.reduce((s, a) => s + a.duration, 0) / 60000)}{' '}
+        min
+      </Body>
+      {(['Corrida', 'Caminhada', 'Pedal'] as const).map((sport) => {
+        const list = runs.filter((r) => r.sport === sport);
+        return list.length ? (
+          <Body key={sport}>
+            {sport} · {list.length} · {(list.reduce((s, t) => s + t.meters, 0) / 1000).toFixed(2)}{' '}
+            km
+          </Body>
+        ) : null;
+      })}
+      {!!history.length && <Body strong>Evolução por exercício</Body>}
       {Array.from(exercises, ([id, name]) => {
         const series = progress(history, id).sort((a, b) => a.date - b.date);
         const refs = series.flatMap((s) => (s.reference ? [s.reference] : []));
+        const best = series.reduce((max, s) => Math.max(max, s.load ?? 0), 0);
+        const record = series.reduce((max, s) => Math.max(max, s.reps ?? 0), 0);
         const last = refs.at(-1),
           previous = refs.at(-2);
         return (
           <Expand key={id} name={name} detail={series.length + ' sessões'}>
+            {best > 0 && <Body>Recorde de carga · {best} kg</Body>}
+            {record > 0 && <Body>Mais repetições em uma sessão completa · {record}</Body>}
             {last && <Body strong>Última carga · {last.value} kg</Body>}
             {last && previous && (
               <Body>
@@ -163,9 +191,13 @@ export function History({ history }: { history: Workout[] }) {
         );
       })}
       <Body strong>Treinos finalizados</Body>
-      {history.map((w) => (
-        <Summary key={w.id} workout={w} />
-      ))}
+      {all.map((a) =>
+        'track' in a ? (
+          <SavedTrack key={a.id} owner={owner} item={a.track} />
+        ) : (
+          <Summary key={a.id} workout={a.workout} />
+        ),
+      )}
     </>
   );
 }

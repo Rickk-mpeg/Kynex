@@ -1,2 +1,3 @@
-// Standalone browser profile. Social is opt-in and uses a separate identity.
-export const demo = true;
+import { configured } from '../data/remote';
+export const demo =
+  !configured || typeof window === 'undefined' || localStorage.getItem('kynex.email') !== 'enabled';

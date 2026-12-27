@@ -1,4 +1,7 @@
+import { socialKey } from '../src/social/identity';
 import { BodyPicker } from '../src/journey/BodyPicker';
+import { Archive } from '../src/activity/ArchivePanel';
+import { configured } from '../src/data/remote';
 import { demo } from '../src/features/demo';
 import { Platform, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -12,8 +15,8 @@ export default function Profile() {
   const { account, busy, online } = useSession();
   const journey = useJourney(account?.id);
   const message = [
-    Platform.OS === 'web'
-      ? 'Apaga perfil, fichas, fotos e histórico locais. Exclua primeiro o perfil social na aba Social.'
+    Platform.OS === 'web' && demo
+      ? 'Apaga definitivamente deste navegador o perfil, planos, Agenda, fotos, treinos em andamento, rotas, histórico, diário, XP e itens. O Social é separado.'
       : demo
         ? 'O perfil, as fichas e todo o histórico de demonstração serão apagados.'
         : 'Seu perfil e tema serão apagados. Os treinos ficam neste aparelho, vinculados à sua conta.',
@@ -34,15 +37,43 @@ export default function Profile() {
       </Card>
       <Button label="Diário de recuperação" onPress={() => router.push('/recuperacao')} />
       <Button label="Loja de recompensas" onPress={() => router.push('/loja')} />
+      {!demo && configured && account && <Archive owner={account.id} disabled={busy || !online} />}
       <ThemePicker />
+      {Platform.OS === 'web' && demo && configured && (
+        <Button
+          label="Usar conta por e-mail"
+          quiet
+          onPress={() => {
+            if (localStorage.getItem(socialKey()))
+              return Alert.alert(
+                'Saia do Social primeiro',
+                'Guarde sua chave pessoal antes de sair.',
+              );
+            Alert.alert(
+              'Abrir uma conta separada?',
+              'O perfil local, seus treinos e suas fotos continuarão neste navegador. Nenhum dado local será importado automaticamente.',
+              [
+                { text: 'Cancelar' },
+                {
+                  text: 'Continuar',
+                  onPress: () => {
+                    localStorage.setItem('kynex.email', 'enabled');
+                    location.assign('/conta/');
+                  },
+                },
+              ],
+            );
+          }}
+        />
+      )}
       <Button quiet label="Perfil de treino" onPress={() => router.push('/personal')} />
       <BodyPicker />
       <Body>
-        {Platform.OS === 'web'
-          ? 'Seus treinos ficam neste navegador. Exclua o perfil social separadamente antes de apagar os dados locais.'
+        {Platform.OS === 'web' && demo
+          ? 'Seus treinos ficam neste navegador. Saia do Social antes de apagar dados locais. Guarde sua chave privada.'
           : demo
             ? 'Seus treinos ficam neste aparelho. Reiniciar apaga todos os dados da demonstração.'
-            : 'Seu perfil é privado. Fichas e treinos ficam apenas neste aparelho, sem cópia na nuvem.'}
+            : 'Seu histórico é privado. As cópias na nuvem só mudam quando você sincroniza ou apaga a cópia.'}
       </Body>
       <Button
         label="Voltar"
@@ -51,7 +82,7 @@ export default function Profile() {
       <Button
         quiet
         label={
-          Platform.OS === 'web'
+          Platform.OS === 'web' && demo
             ? 'Apagar dados locais'
             : demo
               ? 'Reiniciar demonstração'
@@ -59,13 +90,10 @@ export default function Profile() {
         }
         disabled={busy}
         onPress={() =>
-          Platform.OS === 'web' && localStorage.getItem('kynex.social.session.v1')
-            ? Alert.alert(
-                'Abra o Social',
-                'Saia do Social ou exclua o perfil social antes de apagar os dados locais.',
-              )
+          Platform.OS === 'web' && localStorage.getItem(socialKey())
+            ? Alert.alert('Abra o Social', 'Guarde sua chave e saia do Social antes de continuar.')
             : Alert.alert(
-                Platform.OS === 'web'
+                Platform.OS === 'web' && demo
                   ? 'Apagar dados locais?'
                   : demo
                     ? 'Reiniciar demonstração?'
@@ -73,7 +101,16 @@ export default function Profile() {
                 message,
                 [
                   { text: 'Cancelar', style: 'cancel' },
-                  { text: demo ? 'Reiniciar' : 'Sair', style: 'destructive', onPress: logout },
+                  {
+                    text:
+                      Platform.OS === 'web' && demo
+                        ? 'Apagar definitivamente'
+                        : demo
+                          ? 'Reiniciar'
+                          : 'Sair',
+                    style: 'destructive',
+                    onPress: logout,
+                  },
                 ],
               )
         }

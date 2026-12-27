@@ -1,9 +1,11 @@
+import { volume, alternatives, substitute } from './insights';
+import type { Preferences } from '../personal/profile';
 import { weighted, timed } from './modality';
 import { control, deadline, type Control } from './restTimer';
 import { confirmed, formatSets } from './formatSets';
 import { classification } from '../journey/rewards';
 import { useEffect, useState, useCallback, useSyncExternalStore } from 'react';
-import { AppState, Alert, Text, View, ScrollView } from 'react-native';
+import { Platform, AppState, Alert, Text, View, ScrollView } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { Body, Button, Card, Field, Title, row, useColors } from '../ui/kit';
 import {
@@ -92,7 +94,11 @@ export function Preview({
           </Card>
         );
       })}
-      <Button label="Iniciar treino" disabled={blocked || !plan.entries.length} onPress={begin} />
+      <Button
+        label="Iniciar primeira série"
+        disabled={blocked || !plan.entries.length}
+        onPress={begin}
+      />
     </>
   );
 }
@@ -141,7 +147,21 @@ export function Timer({
       >
         <Choice
           label={workout.paused !== null ? 'Retomar' : 'Pausar'}
-          onPress={() => update((w) => (w.paused === workout.paused ? pause(w, Date.now()) : w))}
+          onPress={() => {
+            const apply = () =>
+              update((w) =>
+                w.paused === workout.paused && w.restUntil === workout.restUntil
+                  ? pause(w, Date.now())
+                  : w,
+              );
+            if (rest)
+              Alert.alert(
+                'Pausar o treino?',
+                'A pausa do treino encerra este descanso. Para preservar o tempo restante, use Pausar descanso.',
+                [{ text: 'Voltar' }, { text: 'Pausar treino', onPress: apply }],
+              );
+            else apply();
+          }}
         />
         {workout.paused === null &&
           (rest ? (
@@ -344,7 +364,9 @@ export function Session({
   update,
   finish,
   discard,
+  preferences,
 }: {
+  preferences?: Preferences;
   workout: Workout;
   history: Workout[];
   update: (action: WorkoutAction) => void;
@@ -354,7 +376,9 @@ export function Session({
   const c = useColors();
   const [closing, setClosing] = useState<number | null>(null);
   const [requesting, setRequesting] = useState(false);
-  const count = w.entries.flatMap(confirmed).length;
+  const v = volume(w);
+  const count = v.total;
+  const backups = preferences ? alternatives(w, preferences) : [];
   const index = currentExercise(w);
   const e = w.entries[index];
   const series = e ? nextSeries(e) : -1;
@@ -369,12 +393,31 @@ export function Session({
       <Body strong>
         {w.name} · {count} séries concluídas
       </Body>
+      {v.known > 0 && (
+        <Body>
+          Volume · {v.kg} kg em {v.known} séries com carga e repetições
+        </Body>
+      )}
       {e ? (
         <Card key={e.exercise.id}>
           <Body>
             Exercício {index + 1} de {w.entries.length}
           </Body>
           <Title>{e.exercise.name}</Title>
+          {preferences && backups.length > 0 && (
+            <Expand name="Trocar exercício" detail="Só neste treino · mantém séries e descanso">
+              {backups.map((x) => (
+                <Button
+                  key={x.id}
+                  label={x.name + ' · ' + x.equipment}
+                  quiet
+                  onPress={() =>
+                    update((current) => substitute(current, preferences, index, e.exercise.id, x))
+                  }
+                />
+              ))}
+            </Expand>
+          )}
           <Body>
             {e.method} ·{' '}
             {timed(e.exercise)
@@ -494,6 +537,7 @@ export function Session({
         return (
           <Expand
             key={item.exercise.id}
+            exerciseId={item.exercise.id}
             name={'✓ ' + item.exercise.name}
             detail={formatSets(item) + ' · ' + classification(item)}
           >
@@ -512,13 +556,23 @@ export function Session({
         .map((item) => (
           <Body key={item.exercise.id}>{item.exercise.name} · A seguir</Body>
         ))}
+      {Platform.OS === 'web' && (
+        <Body>
+          Som e vibração dependem do navegador. Com a tela bloqueada ou em segundo plano, os alertas
+          podem atrasar.
+        </Body>
+      )}
       <Button
         quiet
         disabled={requesting || resting || paused}
         label={
-          w.backgroundAlerts
-            ? 'Desativar avisos na tela bloqueada'
-            : 'Ativar avisos na tela bloqueada'
+          Platform.OS === 'web'
+            ? w.backgroundAlerts
+              ? 'Desativar notificações do navegador'
+              : 'Ativar notificações do navegador'
+            : w.backgroundAlerts
+              ? 'Desativar avisos na tela bloqueada'
+              : 'Ativar avisos na tela bloqueada'
         }
         onPress={async () => {
           if (w.backgroundAlerts) {

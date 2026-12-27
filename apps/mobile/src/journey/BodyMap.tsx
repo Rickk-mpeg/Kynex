@@ -8,7 +8,8 @@ import { recovery, type Status } from './recovery';
 import { Figure } from './Figure';
 import { MaleBody } from './MaleBody';
 import { FemaleBody } from './FemaleBody';
-import { Expand } from '../strength/parts';
+import { shiftDay, dayKey } from './dates';
+import { Choices, Expand } from '../strength/parts';
 
 export function BodyMap({ history, now }: { history: Workout[]; now: number }) {
   const c = useColors(),
@@ -16,16 +17,29 @@ export function BodyMap({ history, now }: { history: Workout[]; now: number }) {
   const Model = body === 'female' ? FemaleBody : body === 'male' ? MaleBody : Figure;
   const [focus, select] = useState<Region>('Peitoral');
   const data = useMemo(() => recovery(history, now), [history, now]);
+  const [mode, pick] = useState('Recuperação');
+  const since = shiftDay(dayKey(now), -6);
+  const weekly = (r: Region) => data[r].hits.filter((h) => h.day >= since);
+  const direct = (r: Region) =>
+    weekly(r).reduce((n, h) => n + (h.role === 'Principal' ? h.count : 0), 0);
+  const scale = Math.max(1, ...regions.map(direct));
   const palette: Record<Status, string> = {
     Hoje: '#E34D58',
     'Em recuperação': '#E4AB29',
     'Janela transcorrida': '#25AD79',
     'Sem registro': c.bg === '#0F1015' ? '#746C86' : '#BBB4CC',
   };
-  const colors = Object.fromEntries(regions.map((r) => [r, palette[data[r].status]])) as Record<
-    Region,
-    string
-  >;
+  const shade = (r: Region) =>
+    mode === 'Recuperação'
+      ? palette[data[r].status]
+      : mode === 'Sem registro'
+        ? weekly(r).length
+          ? palette['Sem registro']
+          : '#F09D47'
+        : direct(r)
+          ? 'hsl(263, 78%, ' + (82 - (40 * direct(r)) / scale) + '%)'
+          : palette['Sem registro'];
+  const colors = Object.fromEntries(regions.map((r) => [r, shade(r)])) as Record<Region, string>;
   const hit = data[focus].hits[0];
   const dot = (status: Status) => (
     <View style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: palette[status] }} />
@@ -34,6 +48,14 @@ export function BodyMap({ history, now }: { history: Workout[]; now: number }) {
     <View style={{ gap: 12 }}>
       <Card>
         <Body strong>Mapa muscular</Body>
+        <Choices values={['Recuperação', 'Volume', 'Sem registro']} value={mode} pick={pick} />
+        {mode !== 'Recuperação' && (
+          <Body>
+            {mode === 'Volume'
+              ? 'Últimos 7 dias · roxo mais escuro indica mais séries principais.'
+              : 'Laranja indica regiões sem séries principais ou secundárias nos últimos 7 dias.'}
+          </Body>
+        )}
         <Body>
           {body === 'female'
             ? 'Representação feminina'
@@ -49,14 +71,16 @@ export function BodyMap({ history, now }: { history: Workout[]; now: number }) {
             </View>
           ))}
         </View>
-        <View style={[row, { flexWrap: 'wrap' }]}>
-          {(Object.keys(palette) as Status[]).map((s) => (
-            <View key={s} style={[row, { gap: 5 }]}>
-              {dot(s)}
-              <Text style={{ color: c.ink, fontSize: 13 }}>{s}</Text>
-            </View>
-          ))}
-        </View>
+        {mode === 'Recuperação' && (
+          <View style={[row, { flexWrap: 'wrap' }]}>
+            {(Object.keys(palette) as Status[]).map((s) => (
+              <View key={s} style={[row, { gap: 5 }]}>
+                {dot(s)}
+                <Text style={{ color: c.ink, fontSize: 13 }}>{s}</Text>
+              </View>
+            ))}
+          </View>
+        )}
         <View
           style={{ backgroundColor: c.bg, borderRadius: 16, padding: 14, gap: 5 }}
           accessibilityLiveRegion="polite"
@@ -66,6 +90,11 @@ export function BodyMap({ history, now }: { history: Workout[]; now: number }) {
             <Body strong>{focus}</Body>
           </View>
           <Body>{data[focus].status}</Body>
+          <Body>
+            7 dias · {direct(focus)} séries principais ·{' '}
+            {weekly(focus).reduce((n, h) => n + (h.role === 'Secundário' ? h.count : 0), 0)}{' '}
+            secundárias
+          </Body>
           {hit ? (
             <>
               <Body>

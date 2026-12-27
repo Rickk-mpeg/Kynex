@@ -2,6 +2,8 @@
 
 **Versão 0.4.0 · Beta pública para testes**
 
+A branch de desenvolvimento Record inclui GPS, Agenda, histórico e Social em validação. Consulte o [relatório de implementação e QA](docs/RECORD.md) para reproduzir os testes. O link abaixo continua na beta publicada.
+
 [**Abrir a KYNEX**](https://kynex-04.snowypause64.chatgpt.site/)
 
 ## Como acessar

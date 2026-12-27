@@ -50,7 +50,7 @@ test('falha na última escrita reverte a transação inteira', () => {
 
 test('recusa downgrade de esquema', () => {
   const db = database();
-  db.execSync('PRAGMA user_version = 7');
+  db.execSync('PRAGMA user_version = 8');
   assert.throws(() => migrate(db));
 });
 
@@ -121,4 +121,17 @@ test('contraste AA de texto, ações e contornos de campos nos dois temas', () =
     assert.ok(contrast(palette.accent, palette.soft) >= 3);
   }
   assert.ok(contrast('#FFFFFF', '#6938CD') >= 4.5);
+});
+
+test('web authentication callbacks are limited to this origin and one code', async () => {
+  const { webCallback } = await import('../src/data/protocol.ts');
+  const root = 'https://example.org';
+  assert.equal(webCallback(root + '/conta/?code=hello', root).code, 'hello');
+  for (const u of [
+    'https://other.example/conta/?code=x',
+    root + '/?code=x',
+    root + '/conta/?code=x&code=y',
+    root + '/conta/?code=x#access_token=y',
+  ])
+    assert.equal(webCallback(u, root), null);
 });

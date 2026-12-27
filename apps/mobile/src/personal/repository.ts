@@ -48,7 +48,9 @@ export function plans(db: SQLiteDatabase, owner: string, uuid: () => string) {
   }
   function schedule(plan: Plan, now: number) {
     const today = dayKey(now);
-    const existing = agenda.events().filter((e) => e.planId === plan.id && e.date >= today);
+    const existing = agenda
+      .events()
+      .filter((e) => e.planId === plan.id && (e.date >= today || (e.originalDate ?? '') >= today));
     const pinned = new Set(
       db
         .getAllSync<{ payload: string }>(
@@ -76,10 +78,12 @@ export function plans(db: SQLiteDatabase, owner: string, uuid: () => string) {
             continue;
           keep.add(id);
           const old = existing.find((e) => e.id === id);
+          if (old?.originalDate && old.date < today) continue;
           if (old?.planRevision === plan.revision && old.templateRevision === t.revision) continue;
           const event = {
             id,
-            date,
+            date: old?.originalDate ? old.date : date,
+            originalDate: old?.originalDate,
             title: plan.name + ' · ' + t.name,
             kind: 'workout',
             templateId: t.id,
@@ -100,7 +104,25 @@ export function plans(db: SQLiteDatabase, owner: string, uuid: () => string) {
     // An automatic schedule change is not consent to delete a user-selected image.
     // Preserve custom links by stable occurrence ID for reactivation.
     for (const event of existing) {
-      if (keep.has(event.id) || pinned.has(event.id)) continue;
+      if (keep.has(event.id) || pinned.has(event.id) || event.date < today) continue;
+      if (plan.active && event.originalDate && event.originalDate < today) {
+        const t = plan.sessions.find((s) => s.template.id === event.templateId)?.template;
+        if (t) {
+          if (event.planRevision !== plan.revision)
+            db.runSync(
+              "UPDATE journey_records SET payload=? WHERE owner=? AND kind='event' AND id=?",
+              JSON.stringify({
+                ...event,
+                title: plan.name + ' · ' + t.name,
+                planRevision: plan.revision,
+                templateRevision: t.revision,
+              }),
+              owner,
+              event.id,
+            );
+          continue;
+        }
+      }
       db.runSync(
         "DELETE FROM journey_records WHERE owner=? AND kind='event' AND id=?",
         owner,

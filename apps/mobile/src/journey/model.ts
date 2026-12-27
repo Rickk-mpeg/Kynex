@@ -17,6 +17,7 @@ export type JourneyEvent = {
   kind: 'workout' | 'rest' | 'protected';
   templateId?: string;
   recurring?: boolean;
+  originalDate?: string;
   createdDay?: string;
 };
 export type XpEntry = {
@@ -96,6 +97,7 @@ export function journeyRepository(db: SQLiteDatabase, owner: string) {
       const createdDay = dayKey(now);
       const duplicate = list<JourneyEvent>('event').some(
         (e) =>
+          e.id !== event.id &&
           e.date === event.date &&
           e.kind === event.kind &&
           e.title === event.title &&
@@ -107,6 +109,31 @@ export function journeyRepository(db: SQLiteDatabase, owner: string) {
       ledger(db, owner).rest(event, now);
       if (event.kind !== 'workout' && event.date < createdDay)
         streakStore(db, owner).reconcileProtection(now);
+    },
+    move(id: string, date: string, now = Date.now()) {
+      db.withTransactionSync(() => {
+        const events = list<JourneyEvent>('event');
+        const event = events.find((e) => e.id === id);
+        const today = dayKey(now);
+        if (
+          !event ||
+          event.kind !== 'workout' ||
+          event.date < today ||
+          date < today ||
+          dayKey(new Date(date + 'T12:00:00')) !== date
+        )
+          throw Error('Data indisponível.');
+        if (events.some((e) => e.id !== id && e.date === date && e.templateId === event.templateId))
+          throw Error('Já existe esta ficha na data.');
+        const used = db
+          .getAllSync<{ payload: string }>(
+            "SELECT payload FROM strength_records WHERE owner=? AND kind IN ('active','history')",
+            owner,
+          )
+          .some((row) => JSON.parse(row.payload).eventId === id);
+        if (used) throw Error('Treino já iniciado.');
+        put('event', id, { ...event, originalDate: event.originalDate ?? event.date, date });
+      });
     },
     deleteEvent(id: string) {
       if (id.startsWith('freeze:')) return;

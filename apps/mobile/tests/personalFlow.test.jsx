@@ -21,6 +21,7 @@ test('offline Personal onboarding, plan preview, calendar and explicit start', a
     await screen.findByText('Você ainda não tem treinos. Faça um treino em Personal'),
   ).toBeVisible();
   await tab('Personal');
+  expect(await screen.findByRole('button', { name: 'Gerar plano' })).toBeDisabled();
   await press('Editar perfil de treino');
   for (const text of ['Iniciante', 'Segunda', 'Quinta', '45', 'Academia completa'])
     await press(text);
@@ -29,7 +30,7 @@ test('offline Personal onboarding, plan preview, calendar and explicit start', a
   await press('Gerar plano');
   const repo = repository(trainingDatabase(), 'demo-local');
   expect(repo.read().templates).toHaveLength(0);
-  await press('Repetir semanalmente na Agenda');
+  expect(await screen.findByText('Repetir semanalmente na Agenda')).toBeVisible();
   await press('Salvar plano');
   expect(repo.active()).toBeUndefined();
   expect(plans(trainingDatabase(), 'demo-local', () => 'id').list()[0].active).toBe(true);
@@ -43,7 +44,7 @@ test('offline Personal onboarding, plan preview, calendar and explicit start', a
   expect(screen.queryByText('Começar com Personal')).toBeNull();
   await press('Abrir Atividades');
   expect(repo.active()).toBeUndefined();
-  await press('Iniciar treino');
+  await press('Iniciar primeira série');
   expect(repo.active().planRevision).toBe(1);
   expect(repo.active().eventId).toBeTruthy();
   const reads = jest.spyOn(trainingDatabase(), 'getAllSync');
