@@ -1,3 +1,5 @@
+import { Recorder } from '../../src/activity/Recorder';
+import { tracks } from '../../src/activity/repository';
 import { labels } from '../../src/personal/repository';
 import { Ignition } from '../../src/journey/StreakCard';
 import { streakStore } from '../../src/journey/streak';
@@ -25,7 +27,7 @@ import {
   type WorkoutAction,
 } from '../../src/strength/model';
 
-const pages = ['Fichas', 'Biblioteca', 'Histórico'];
+const pages = ['Fichas', 'Cardio', 'Biblioteca', 'Histórico'];
 export default function Activities() {
   const { account } = useSession();
   return account ? <Workspace key={account.id} owner={account.id} /> : null;
@@ -37,7 +39,9 @@ function Workspace({ owner }: { owner: string }) {
   const repo = useMemo(() => repository(trainingDatabase(), owner), [owner]);
   const [data, setData] = useState(repo.read);
   const { templates, custom, active, history } = data;
-  const [page, setPage] = useState(active ? 'Treino' : 'Fichas');
+  const [page, setPage] = useState(
+    active ? 'Treino' : tracks(trainingDatabase(), owner).current() ? 'Cardio' : 'Fichas',
+  );
   const [preview, setPreview] = useState<Template>();
   const [draft, setDraft] = useState<Template>();
   const [summary, setSummary] = useState<Workout>();
@@ -149,6 +153,7 @@ function Workspace({ owner }: { owner: string }) {
           onPress={back}
         />
       )}
+      {page === 'Cardio' && <Recorder owner={owner} done={() => setPage('Histórico')} />}
       {page === 'Fichas' && (
         <>
           <Button
@@ -375,7 +380,7 @@ function Workspace({ owner }: { owner: string }) {
       {page === 'Histórico' && (
         <>
           <LegacyPhotos owner={owner} templates={templates} />
-          <History history={history} />
+          <History owner={owner} history={history} />
         </>
       )}
     </Screen>

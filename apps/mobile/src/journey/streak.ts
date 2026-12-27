@@ -131,6 +131,21 @@ export function streakStore(db: SQLiteDatabase, owner: string) {
       }
     }
   }
+  function reward(id: string, day: string, at: number, zone: string) {
+    const added = db.runSync(
+      'INSERT OR IGNORE INTO streak_days(owner,day,source,zone) VALUES(?,?,?,?)',
+      owner,
+      day,
+      id,
+      zone,
+    ).changes;
+    if (added) {
+      wallet(db, owner).creditActivity(day, id, at);
+      const s = read(at);
+      settle(at, s.todayRule ? daily.close(at, s.done, s.safe, s.prior) : []);
+    }
+    return !!added;
+  }
   return {
     read,
     advance(now: number) {
@@ -149,20 +164,9 @@ export function streakStore(db: SQLiteDatabase, owner: string) {
     reconcileProtection: settle,
     register(w: Workout) {
       if (!validActivity(w) || w.ended === null) return false;
-      const added = db.runSync(
-        'INSERT OR IGNORE INTO streak_days(owner,day,source,zone) VALUES(?,?,?,?)',
-        owner,
-        sessionDay(w),
-        w.id,
-        w.zone ?? localZone(),
-      ).changes;
-      if (added) {
-        wallet(db, owner).creditActivity(sessionDay(w), w.id, w.ended);
-        const s = read(w.ended);
-        settle(w.ended, s.todayRule ? daily.close(w.ended, s.done, s.safe, s.prior) : []);
-      }
-      return !!added;
+      return reward(w.id, sessionDay(w), w.ended, w.zone ?? localZone());
     },
+    reward,
     celebrate(id: string, now = Date.now()) {
       return !!db.runSync(
         'UPDATE streak_days SET celebrated=1 WHERE owner=? AND day=? AND source=? AND celebrated=0',

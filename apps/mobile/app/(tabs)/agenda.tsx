@@ -33,6 +33,10 @@ function Calendar({ owner }: { owner: string }) {
   // The flame and calendar must render the very same owner and day snapshot.
   const data = useMemo(
     () => ({
+      runs: groupByDay(
+        journey?.activities.flatMap((a) => ('track' in a ? [a.track] : [])) ?? [],
+        (a) => a.day,
+      ),
       byDay: groupByDay(journey?.strength.history ?? [], sessionDay),
       events: groupByDay(journey?.events ?? [], (e) => e.date),
       templates: journey?.strength.templates ?? [],
@@ -116,25 +120,26 @@ function Calendar({ owner }: { owner: string }) {
               workouts = data.byDay.get(key) ?? [],
               events = data.events.get(key) ?? [];
             const state = daily?.states.get(key)?.state;
-            const icon = workouts.some(validActivity)
-              ? '🔥'
-              : state === 'freeze'
-                ? '❄️'
-                : state === 'blocker'
-                  ? '🔒'
-                  : state === 'lost'
-                    ? '○'
-                    : state === 'protected' || daily?.protectedOn(key)
-                      ? '🛡'
-                      : events.some((e) => e.kind === 'protected')
+            const icon =
+              workouts.some(validActivity) || data.runs.get(key)?.some((r) => r.valid)
+                ? '🔥'
+                : state === 'freeze'
+                  ? '❄️'
+                  : state === 'blocker'
+                    ? '🔒'
+                    : state === 'lost'
+                      ? '○'
+                      : state === 'protected' || daily?.protectedOn(key)
                         ? '🛡'
-                        : events.some((e) => e.kind === 'rest')
-                          ? '☾'
-                          : workouts.length
-                            ? '◐'
-                            : events.length
-                              ? '•'
-                              : '';
+                        : events.some((e) => e.kind === 'protected')
+                          ? '🛡'
+                          : events.some((e) => e.kind === 'rest')
+                            ? '☾'
+                            : workouts.length || data.runs.get(key)?.length
+                              ? '◐'
+                              : events.length
+                                ? '•'
+                                : '';
             let uri: string | undefined;
             for (const item of workouts) {
               uri = repo.photo(item.id);
@@ -235,6 +240,15 @@ function Calendar({ owner }: { owner: string }) {
             )}
           </View>
         ))}
+        {data.runs.get(selected)?.map((r) => (
+          <View key={r.id}>
+            <Body strong>
+              {r.valid ? '✓' : 'Parcial ·'} {r.sport} · {(r.meters / 1000).toFixed(2)} km ·{' '}
+              {Math.floor(r.elapsed / 60000)} min
+            </Body>
+            {!!r.notes && <Body>{r.notes}</Body>}
+          </View>
+        ))}
         {(data.byDay.get(selected) ?? []).map((w) => {
           return (
             <View key={w.id} style={{ gap: 8 }}>
@@ -280,11 +294,36 @@ function Calendar({ owner }: { owner: string }) {
               }
             />
           )}
+        {selected >= today &&
+          data.templates
+            .filter((t) => !t.planId && !t.archived && t.entries.length)
+            .map((t) => (
+              <Button
+                quiet
+                key={t.id}
+                label={'+ Agendar · ' + t.name}
+                onPress={() => {
+                  try {
+                    repo.saveEvent({
+                      id: randomUUID(),
+                      date: selected,
+                      title: t.name,
+                      kind: 'workout',
+                      templateId: t.id,
+                      templateRevision: t.revision,
+                    });
+                    refresh();
+                  } catch {
+                    Alert.alert('Não foi possível agendar.');
+                  }
+                }}
+              />
+            ))}
         {data.templates.some((t) => t.entries.length) ? (
           <Button label="Ajustar agenda no Personal" onPress={() => router.navigate('/personal')} />
         ) : (
           <>
-            <Button quiet disabled label="Planejar treino" onPress={() => {}} />
+            <Button quiet label="Planejar treino" onPress={() => router.navigate('/personal')} />
             <Body>Você ainda não tem treinos. Faça um treino em Personal</Body>
           </>
         )}

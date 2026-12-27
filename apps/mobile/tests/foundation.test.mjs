@@ -50,7 +50,7 @@ test('falha na última escrita reverte a transação inteira', () => {
 
 test('recusa downgrade de esquema', () => {
   const db = database();
-  db.execSync('PRAGMA user_version = 7');
+  db.execSync('PRAGMA user_version = 8');
   assert.throws(() => migrate(db));
 });
 

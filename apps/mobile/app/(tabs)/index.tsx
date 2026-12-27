@@ -154,7 +154,7 @@ export default function Home() {
           <CalendarDays color={c.accent} />
           <Body strong>Esta semana</Body>
           <Body>
-            {label(completed.length)} ·{' '}
+            {label(data.activities.filter((a) => a.valid && week.includes(a.day)).length)} ·{' '}
             {data.events.filter((e) => week.includes(e.date) && e.kind === 'workout').length}{' '}
             planejados
           </Body>
@@ -165,7 +165,7 @@ export default function Home() {
           <Dumbbell color={c.accent} />
           <Body strong>Evolução</Body>
           <Body>
-            {label(valid.length)} · {data.xp.total} XP
+            {label(data.activities.filter((a) => a.valid).length)} · {data.xp.total} XP
           </Body>
         </Card>
       </Pressable>

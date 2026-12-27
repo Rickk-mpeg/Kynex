@@ -21,8 +21,8 @@ export type Account = {
 export function migrate(db: SQLiteDatabase) {
   db.execSync('PRAGMA foreign_keys = ON');
   const version = db.getFirstSync<{ user_version: number }>('PRAGMA user_version')!.user_version;
-  if (version > 6) throw new Error('Versão de banco incompatível');
-  if (version === 6) return;
+  if (version > 7) throw new Error('Versão de banco incompatível');
+  if (version === 7) return;
   db.withTransactionSync(() => {
     if (version < 4) {
       if (version === 0)
@@ -102,7 +102,11 @@ CREATE TABLE IF NOT EXISTS exercise_muscles(owner TEXT NOT NULL,exercise_id TEXT
       }
     }
     if (version < 5) migrateV5(db);
-    migrateV6(db);
+    if (version < 6) migrateV6(db);
+    db.execSync(`
+      CREATE TABLE IF NOT EXISTS tracks(owner TEXT NOT NULL,id TEXT NOT NULL,day TEXT,summary TEXT NOT NULL,route TEXT NOT NULL,PRIMARY KEY(owner,id));
+      CREATE UNIQUE INDEX IF NOT EXISTS ongoing_track ON tracks(owner) WHERE day IS NULL;
+      PRAGMA user_version=7;`);
   });
 }
 export function localStore(db: SQLiteDatabase) {
@@ -166,7 +170,7 @@ export function localStore(db: SQLiteDatabase) {
       db.withTransactionSync(() => {
         db.runSync('DELETE FROM profile_cache WHERE id=?', id);
         if (resetTraining) {
-          for (const table of [...tablesV6, ...ownerTables])
+          for (const table of ['tracks', ...tablesV6, ...ownerTables])
             db.runSync('DELETE FROM ' + table + ' WHERE owner=?', id);
           db.runSync('DELETE FROM xp_transactions WHERE owner=?', id);
           db.runSync('DELETE FROM exercise_muscles WHERE owner=?', id);

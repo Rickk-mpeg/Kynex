@@ -96,6 +96,7 @@ export function journeyRepository(db: SQLiteDatabase, owner: string) {
       const createdDay = dayKey(now);
       const duplicate = list<JourneyEvent>('event').some(
         (e) =>
+          e.id !== event.id &&
           e.date === event.date &&
           e.kind === event.kind &&
           e.title === event.title &&

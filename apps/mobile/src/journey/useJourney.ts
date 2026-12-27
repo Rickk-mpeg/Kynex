@@ -1,3 +1,4 @@
+import { timeline, tracks } from '../activity/repository';
 import { plans } from '../personal/repository';
 import { randomUUID } from 'expo-crypto';
 import { streakStore } from './streak';
@@ -78,6 +79,7 @@ export function useJourney(owner?: string) {
       events,
       xp,
       strength,
+      activities: timeline(owner, strength.history, tracks(db, owner).history()),
       level: levelFor(xp.total),
       streak: daily.count,
     };
