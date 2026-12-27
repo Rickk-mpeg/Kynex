@@ -1,6 +1,6 @@
 import { Connect } from '../../src/social/Connect.web';
 import { demo } from '../../src/features/demo';
-import { remote,configured } from '../../src/data/remote';
+import { remote, configured } from '../../src/data/remote';
 import { Feed, Search, Pixels, SendImage, Photo } from '../../src/social/Community.web';
 import { Choices, Expand } from '../../src/strength/parts';
 import { invitation } from '../../src/social/client.web';
@@ -65,6 +65,7 @@ export default function Social() {
   const [error, fail] = useState(''),
     [busy, wait] = useState(false),
     [adding, add] = useState(!!invite);
+  const [signal, notify] = useState(false);
   const [login, toggle] = useState(false);
   const [secret, input] = useState('');
   const [thread, open] = useState<string>();
@@ -135,27 +136,52 @@ export default function Social() {
   useFocusEffect(
     useCallback(() => {
       void run('state', thread);
-      const channel= !demo && signedIn && owner ? remote().channel('social-'+owner).on('postgres_changes',{event:'*',schema:'public',table:'social_signal',filter:'owner=eq.'+owner},()=>{if(!document.hidden)void run('state',thread)}).subscribe():null;
-      const timer = setInterval(() => {
-        if (!document.hidden && signedIn) void run('state', thread);
-      }, demo?8000:30000);
+      const channel =
+        !demo && signedIn && owner
+          ? remote()
+              .channel('social-' + owner)
+              .on(
+                'postgres_changes',
+                {
+                  event: '*',
+                  schema: 'public',
+                  table: 'social_signal',
+                  filter: 'owner=eq.' + owner,
+                },
+                () => {
+                  notify(true);
+                  if (!document.hidden) void run('state', thread);
+                },
+              )
+              .subscribe()
+          : null;
+      const timer = setInterval(
+        () => {
+          if (!document.hidden && signedIn) void run('state', thread);
+        },
+        demo ? 8000 : 30000,
+      );
       return () => {
-        clearInterval(timer);if(channel)void remote().removeChannel(channel);
+        clearInterval(timer);
+        if (channel) void remote().removeChannel(channel);
         if (!lock.current) seq.current++;
       };
-    }, [run, thread, signedIn,owner]),
+    }, [run, thread, signedIn, owner]),
   );
   function button(label: string, action: Action, peer?: string, quiet = false) {
     return <Button label={label} disabled={busy} quiet={quiet} onPress={() => run(action, peer)} />;
   }
-  const notice = error ? (
-    <Card>
-      <Text accessibilityRole="alert" style={{ color: c.error }}>
-        {error}
-      </Text>
-      <Button quiet label="Atualizar" disabled={busy} onPress={() => run('state', thread)} />
-    </Card>
-  ) : null;
+  const notice =
+    !error && signal ? (
+      <Button quiet label="Há novidades no Social · dispensar" onPress={() => notify(false)} />
+    ) : error ? (
+      <Card>
+        <Text accessibilityRole="alert" style={{ color: c.error }}>
+          {error}
+        </Text>
+        <Button quiet label="Atualizar" disabled={busy} onPress={() => run('state', thread)} />
+      </Card>
+    ) : null;
   if (!enabled)
     return (
       <Screen tab>
@@ -170,7 +196,16 @@ export default function Social() {
         {notice}
         {data === undefined ? (
           !error && <Body>Carregando…</Body>
-        ) : !demo ? <Connect refresh={()=>void run()}/> : configured ? <Card><Body>Use sua conta KYNEX para ativar o Social ou vincular uma chave antiga. Abra Meu perfil e escolha Usar conta por e-mail.</Body></Card> : (
+        ) : !demo ? (
+          <Connect refresh={() => void run()} />
+        ) : configured ? (
+          <Card>
+            <Body>
+              Use sua conta KYNEX para ativar o Social ou vincular uma chave antiga. Abra Meu perfil
+              e escolha Usar conta por e-mail.
+            </Body>
+          </Card>
+        ) : (
           <>
             <Card style={{ backgroundColor: c.soft }}>
               <UsersRound color={c.accent} size={32} />
@@ -277,10 +312,19 @@ export default function Social() {
                 : 'Ofensiva em dupla'}
             </Body>
           </View>
-          {!demo?<Body>Após o aceite dos dois, a dupla conta automaticamente uma vez por dia de Brasília quando ambos sincronizam uma atividade válida. Descanse quando precisar.</Body>:<Body>
-            Cada um confirma o dia, inclusive no descanso. Se faltar uma confirmação até meia-noite
-            de Brasília, a dupla recomeça do zero. Seu XP e sua ofensiva pessoal não mudam.
-          </Body>}
+          {!demo ? (
+            <Body>
+              Com a nuvem privada ativa nos dois aparelhos e o aceite de ambos, a dupla conta
+              automaticamente uma vez por dia de Brasília quando ambos sincronizam uma atividade
+              válida. Descanse quando precisar.
+            </Body>
+          ) : (
+            <Body>
+              Cada um confirma o dia, inclusive no descanso. Se faltar uma confirmação até
+              meia-noite de Brasília, a dupla recomeça do zero. Seu XP e sua ofensiva pessoal não
+              mudam.
+            </Body>
+          )}
           {friend.duo ? (
             <>
               <Body>
@@ -288,8 +332,10 @@ export default function Social() {
               </Body>
               {friend.mine ? (
                 <Body strong>Você já confirmou hoje ✓</Body>
+              ) : demo ? (
+                button('Confirmar meu dia', 'check', id)
               ) : (
-                demo?button('Confirmar meu dia', 'check', id):<Body>Aguardando atividade sincronizada.</Body>
+                <Body>Aguardando atividade sincronizada.</Body>
               )}
               <Button
                 label="Encerrar ofensiva"
@@ -329,7 +375,7 @@ export default function Social() {
             maxLength={500}
           />
           <Button
-            label="Enviar"
+            label={busy ? 'Enviando…' : retryId ? 'Tentar enviar novamente' : 'Enviar'}
             disabled={busy || !message.trim()}
             onPress={() => {
               const nonce = retryId ?? crypto.randomUUID();
@@ -582,24 +628,26 @@ export default function Social() {
               </>
             )}
           </Card>
-          {demo&&<Card>
-            <Body strong>Acesso em outro aparelho</Body>
-            <Body>
-              Guarde sua chave pessoal em um gerenciador de senhas. Ela dá acesso às conversas.
-              Nunca envie a amigos.
-            </Body>
-            <Button
-              quiet
-              label="Copiar minha chave privada"
-              onPress={() =>
-                copyPrivateKey()
-                  .then(() =>
-                    Alert.alert('Chave copiada', 'Guarde em segurança. Nunca compartilhe.'),
-                  )
-                  .catch(() => Alert.alert('Permita copiar no navegador e tente de novo.'))
-              }
-            />
-          </Card>}
+          {demo && (
+            <Card>
+              <Body strong>Acesso em outro aparelho</Body>
+              <Body>
+                Guarde sua chave pessoal em um gerenciador de senhas. Ela dá acesso às conversas.
+                Nunca envie a amigos.
+              </Body>
+              <Button
+                quiet
+                label="Copiar minha chave privada"
+                onPress={() =>
+                  copyPrivateKey()
+                    .then(() =>
+                      Alert.alert('Chave copiada', 'Guarde em segurança. Nunca compartilhe.'),
+                    )
+                    .catch(() => Alert.alert('Permita copiar no navegador e tente de novo.'))
+                }
+              />
+            </Card>
+          )}
           <Button
             quiet
             label="Excluir perfil social"
@@ -615,26 +663,28 @@ export default function Social() {
               )
             }
           />
-          {demo&&<Button
-            quiet
-            label="Sair do Social"
-            disabled={busy}
-            onPress={() =>
-              confirm(
-                'Sair do Social',
-                'Guarde sua chave privada antes de sair. Ela é necessária para entrar novamente.',
-                () => {
-                  seq.current++;
-                  select('Amigos');
-                  forget();
-                  set(null);
-                  setCode('');
-                  setName('');
-                  add(false);
-                },
-              )
-            }
-          />}
+          {demo && (
+            <Button
+              quiet
+              label="Sair do Social"
+              disabled={busy}
+              onPress={() =>
+                confirm(
+                  'Sair do Social',
+                  'Guarde sua chave privada antes de sair. Ela é necessária para entrar novamente.',
+                  () => {
+                    seq.current++;
+                    select('Amigos');
+                    forget();
+                    set(null);
+                    setCode('');
+                    setName('');
+                    add(false);
+                  },
+                )
+              }
+            />
+          )}
         </>
       )}
     </Screen>

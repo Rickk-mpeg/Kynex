@@ -4,6 +4,12 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 process.chdir(fileURLToPath(new URL('../apps/mobile/', import.meta.url)));
+const build =
+  process.env.KYNEX_BUILD ||
+  execFileSync('git', ['rev-parse', '--short=12', 'HEAD^{tree}'], { encoding: 'utf8' }).trim();
+if (!/^[a-f0-9]{7,40}$/.test(build)) throw Error('Identificador inválido');
+const version = JSON.parse(readFileSync('app.json')).expo.version;
+process.env.EXPO_PUBLIC_BUILD = build;
 if (!process.argv.includes('--package-only')) {
   execFileSync(
     process.execPath,
@@ -19,7 +25,15 @@ copyFileSync('../../node_modules/sql.js/dist/sql-wasm-inline.js', 'dist/kynex-sq
 copyFileSync('../../node_modules/sql.js/LICENSE', 'dist/sql-license.txt');
 copyFileSync('assets/sounds/rest-end.wav', 'dist/rest-end.wav');
 process.chdir('dist');
+writeFileSync('version.json', JSON.stringify({ version, build, channel: 'candidate' }));
 const html = readFileSync('index.html', 'utf8')
+  .replace(
+    '<head>',
+    `<head>
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="kynex-build" content="${version} ${build}">`,
+  )
   .replace('lang="en"', 'lang="pt-BR"')
   .replace(
     'You need to enable JavaScript to run this app.',
@@ -37,8 +51,7 @@ if (!html.includes('/kynex-sql.js'))
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <script src="/kynex-sql.js"></script>
-<script>if(/^#convite=[a-f0-9-]{36}$/i.test(location.hash)){try{sessionStorage.setItem('kynex.invite',location.hash)}catch{}}</script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>console.warn('Modo offline indisponível'))</script>
+<script src="/updates.js" defer></script>
 </head>`,
     ),
   );
