@@ -99,13 +99,12 @@ export function sample(t: Track, p: Fix): Track {
     points: [...t.points, { ...p, alt, split }],
   };
 }
+export function eligible(elapsed: number, meters: number, pointCount: number) {
+  return elapsed >= 60000 && meters >= 50 && pointCount >= 2;
+}
 export function qualifies(t: Track) {
   return (
-    t.status === 'review' &&
-    t.ended !== null &&
-    t.elapsed >= 60000 &&
-    t.meters >= 50 &&
-    t.points.length >= 2
+    t.status === 'review' && t.ended !== null && eligible(t.elapsed, t.meters, t.points.length)
   );
 }
 export function rate(sport: Sport, mps: number | null) {

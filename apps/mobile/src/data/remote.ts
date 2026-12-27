@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import * as SecureStore from 'expo-secure-store';
+import * as SecureStore from './credentials';
 import * as Crypto from 'expo-crypto';
 import { validConfig } from './protocol';
 

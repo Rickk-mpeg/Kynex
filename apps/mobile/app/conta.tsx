@@ -100,6 +100,17 @@ function Credentials() {
         <Text style={{ color: c.muted, fontSize: 16 }}>Your way to be healthy.</Text>
       </View>
       <Title>{titles[mode]}</Title>
+      {Platform.OS === 'web' && !recovery && (
+        <Button
+          quiet
+          disabled={busy}
+          label="Voltar ao perfil local"
+          onPress={() => {
+            localStorage.removeItem('kynex.email');
+            location.assign('/');
+          }}
+        />
+      )}
       {!configured ? (
         <Card>
           <Body>

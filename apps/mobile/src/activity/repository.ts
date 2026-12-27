@@ -6,7 +6,13 @@ import { seconds, type Workout } from '../strength/model.ts';
 import { qualifies, type Track } from './track.ts';
 
 type Row = { day: string; summary: string; route: string };
-export type Result = Omit<Track, 'points'> & { day: string; valid: boolean; ended: number };
+export type Result = Omit<Track, 'points'> & {
+  pointCount: number;
+  remote?: boolean;
+  day: string;
+  valid: boolean;
+  ended: number;
+};
 export function tracks(db: SQLiteDatabase, owner: string) {
   function current(): Track | undefined {
     const row = db.getFirstSync<Row>('SELECT * FROM tracks WHERE owner=? AND day IS NULL', owner);
@@ -51,7 +57,12 @@ export function tracks(db: SQLiteDatabase, owner: string) {
       db.runSync(
         'UPDATE tracks SET day=?,summary=? WHERE owner=? AND id=? AND day IS NULL',
         day,
-        JSON.stringify({ ...summary, notes: notes.trim().slice(0, 500), valid }),
+        JSON.stringify({
+          ...summary,
+          pointCount: points.length,
+          notes: notes.trim().slice(0, 500),
+          valid,
+        }),
         owner,
         id,
       );

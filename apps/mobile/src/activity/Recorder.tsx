@@ -41,7 +41,11 @@ export function SavedTrack({ owner, item }: { owner: string; item: Result }) {
       name={item.sport + ' · ' + item.day.split('-').reverse().join('/')}
       detail={stats(item, item.elapsed)}
     >
-      <SavedRoute read={() => repo.route(item.id)} />
+      {item.remote ? (
+        <Body>Rota privada no aparelho de origem.</Body>
+      ) : (
+        <SavedRoute read={() => repo.route(item.id)} />
+      )}
       <Field
         label="Notas privadas"
         multiline
@@ -126,7 +130,10 @@ export function Recorder({ owner, done }: { owner: string; done: () => void }) {
             : 'Precisão GPS · ±' + Math.ceil(p.accuracy) + ' m',
         );
         const next = sample(current, p);
-        if (current === next) return;
+        if (current === next) {
+          if (p.at < current.last) status('Aguardando uma posição atualizada.');
+          return;
+        }
         ref.current = next;
         set(next);
         if (!current.points.length || p.at - lastWrite >= 5000) {

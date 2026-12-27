@@ -1,3 +1,6 @@
+import { exchange, snapshots } from '../src/activity/archive.ts';
+import { repository, start, completeNext } from '../src/strength/model.ts';
+import { catalog } from '../src/strength/catalog.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import database from './database.cjs';
@@ -8,7 +11,7 @@ import { ledger } from '../src/journey/rewards.ts';
 import { wallet } from '../src/journey/wallet.ts';
 import { streakStore } from '../src/journey/streak.ts';
 import { dayKey } from '../src/journey/dates.ts';
-const now = +new Date(2026, 11, 27, 12);
+const now = +new Date(2025, 11, 28, 12);
 const fix = (s, lon = 0) => ({ lat: 0, lon, accuracy: 4, alt: 5, at: now + s * 1000 });
 function fixture(id = 'run', sport = 'Corrida') {
   let t = begin(id, sport, now);
@@ -97,4 +100,69 @@ test('partial GPS saves without rewards', () => {
   a.save('x', '');
   assert.equal(wallet(db, 'a').balance(), 0);
   assert.deepEqual(ledger(db, 'a').entries(), []);
+});
+
+test('private archive across two devices, no route, replay, isolation, conflict and failed reads', async () => {
+  const one = database(),
+    two = database();
+  migrate(one);
+  migrate(two);
+  const owner = crypto.randomUUID(),
+    a = tracks(one, owner),
+    id = crypto.randomUUID();
+  const x = fixture(id);
+  a.checkpoint(x);
+  a.save(id, 'não enviar');
+  const repo = repository(one, owner);
+  const w = start(
+    crypto.randomUUID(),
+    {
+      id: 'a',
+      revision: 1,
+      name: 'Ficha',
+      entries: [
+        { exercise: catalog[0], method: 'Tradicional', protocol: 'privado', sets: '1', rest: '0' },
+      ],
+    },
+    now,
+  );
+  repo.begin(w);
+  repo.change(w.id, (cur) => completeNext(cur, 0, 0, now + 1000, '1'));
+  repo.finish(w, now + 2000);
+  const rows = [];
+  let error = false;
+  const client = {
+    auth: { getUser: async () => ({ data: { user: { id: owner } } }) },
+    from: () => ({
+      insert: async (items) => {
+        rows.push(...structuredClone(items));
+        return { error: false };
+      },
+      select() {
+        return this;
+      },
+      eq() {
+        return this;
+      },
+      order() {
+        return this;
+      },
+      limit() {
+        return { data: rows, error, gt: () => ({ data: [] }) };
+      },
+    }),
+  };
+  assert.equal((await exchange(one, owner, client)).sent, 2);
+  assert.doesNotMatch(JSON.stringify(rows), /não enviar|privado|points|longitude|lat"|xp"/);
+  assert.equal((await exchange(two, owner, client)).received, 2);
+  assert.equal((await exchange(two, owner, client)).received, 0);
+  assert.equal(wallet(two, owner).balance(), 10);
+  assert.deepEqual(snapshots(one, owner), snapshots(two, owner));
+  await assert.rejects(exchange(two, 'other', client));
+  error = true;
+  await assert.rejects(exchange(two, owner, client));
+  error = false;
+  rows[0].payload.ended += 1;
+  await assert.rejects(exchange(two, owner, client));
+  assert.equal(snapshots(two, owner).length, 2);
 });

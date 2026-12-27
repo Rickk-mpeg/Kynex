@@ -26,8 +26,7 @@ export function parseCallback(input: string) {
 export function validConfig(url: string, key: string, debug: boolean) {
   const local = debug && /^http:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2):54321$/.test(url);
   return (
-    (local || /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)) &&
-    key.startsWith('sb_publishable_')
+    (local || /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)) && key.startsWith('sb_publishable_')
   );
 }
 
@@ -43,5 +42,22 @@ export function matchesSession(raw: string | null, owner: string) {
     return session?.user?.id === owner && !!session.refresh_token && !!session.access_token;
   } catch {
     return false;
+  }
+}
+
+export function webCallback(link: string, origin: string) {
+  try {
+    const url = new URL(link);
+    if (
+      url.origin !== origin ||
+      url.username ||
+      url.password ||
+      url.hash ||
+      !['/conta/', '/conta'].includes(url.pathname)
+    )
+      return null;
+    return parseCallback('kynex://auth' + url.search);
+  } catch {
+    return null;
   }
 }

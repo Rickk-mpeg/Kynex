@@ -5,7 +5,7 @@ import { control, deadline, type Control } from './restTimer';
 import { confirmed, formatSets } from './formatSets';
 import { classification } from '../journey/rewards';
 import { useEffect, useState, useCallback, useSyncExternalStore } from 'react';
-import { AppState, Alert, Text, View, ScrollView } from 'react-native';
+import { Platform, AppState, Alert, Text, View, ScrollView } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { Body, Button, Card, Field, Title, row, useColors } from '../ui/kit';
 import {
@@ -147,7 +147,21 @@ export function Timer({
       >
         <Choice
           label={workout.paused !== null ? 'Retomar' : 'Pausar'}
-          onPress={() => update((w) => (w.paused === workout.paused ? pause(w, Date.now()) : w))}
+          onPress={() => {
+            const apply = () =>
+              update((w) =>
+                w.paused === workout.paused && w.restUntil === workout.restUntil
+                  ? pause(w, Date.now())
+                  : w,
+              );
+            if (rest)
+              Alert.alert(
+                'Pausar o treino?',
+                'A pausa do treino encerra este descanso. Para preservar o tempo restante, use Pausar descanso.',
+                [{ text: 'Voltar' }, { text: 'Pausar treino', onPress: apply }],
+              );
+            else apply();
+          }}
         />
         {workout.paused === null &&
           (rest ? (
@@ -542,13 +556,23 @@ export function Session({
         .map((item) => (
           <Body key={item.exercise.id}>{item.exercise.name} · A seguir</Body>
         ))}
+      {Platform.OS === 'web' && (
+        <Body>
+          Som e vibração dependem do navegador. Com a tela bloqueada ou em segundo plano, os alertas
+          podem atrasar.
+        </Body>
+      )}
       <Button
         quiet
         disabled={requesting || resting || paused}
         label={
-          w.backgroundAlerts
-            ? 'Desativar avisos na tela bloqueada'
-            : 'Ativar avisos na tela bloqueada'
+          Platform.OS === 'web'
+            ? w.backgroundAlerts
+              ? 'Desativar notificações do navegador'
+              : 'Ativar notificações do navegador'
+            : w.backgroundAlerts
+              ? 'Desativar avisos na tela bloqueada'
+              : 'Ativar avisos na tela bloqueada'
         }
         onPress={async () => {
           if (w.backgroundAlerts) {
