@@ -36,7 +36,13 @@ jest.mock('../src/data/remote', () => {
     ownerKey: 'owner',
     recoveryKey: 'recovery',
     remote: () => ({
+      rpc: async (name, { op, candidate }) => {
+        if (name !== 'account_identity' || op !== 'claim' || candidate !== 'teste_1')
+          throw Error('unexpected RPC');
+        return { data: { handle: candidate } };
+      },
       auth: {
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
         async signInWithPassword() {
           await require('expo-secure-store').setItemAsync('session', JSON.stringify(session));
           return { data: { session } };
@@ -48,7 +54,7 @@ jest.mock('../src/data/remote', () => {
   };
 });
 
-test('protege rotas, conclui perfil offline, sincroniza e sai da conta', async () => {
+test('protege rotas, reserva usuário online e retoma perfil pendente offline, sincroniza e sai da conta', async () => {
   syncProfile.mockImplementation(async (_, id, pending) => pending);
   await renderRouter('./app', { initialUrl: '/perfil' });
   expect(await screen.findByText('Conecte-se para o primeiro acesso.')).toBeVisible();
@@ -61,7 +67,13 @@ test('protege rotas, conclui perfil offline, sincroniza e sai da conta', async (
   await act(() => mockChangeNetwork({ isConnected: false }));
   await fireEvent.changeText(name, 'Teste');
   await fireEvent.press(screen.getByText('Escuro'));
+  await fireEvent.changeText(screen.getByLabelText('Usuário único'), 'Teste_1');
   await fireEvent.press(screen.getByText('Concluir'));
+  expect(screen.queryByText(/Perfil salvo neste aparelho/)).toBeNull();
+  await act(() => mockChangeNetwork({ isConnected: true }));
+  syncProfile.mockRejectedValueOnce(new Error('Falha após reservar o usuário'));
+  await fireEvent.press(screen.getByText('Concluir'));
+  await act(() => mockChangeNetwork({ isConnected: false }));
   expect(await screen.findByText(/Perfil salvo neste aparelho/)).toBeVisible();
   await act(async () => {
     await initialize();

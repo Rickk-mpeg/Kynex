@@ -1,3 +1,4 @@
+import { prepareCloud, eraseCloudCache } from '../data/cloud';
 import { socialOwner } from '../social/identity';
 import { demo } from './demo';
 import { syncProfile } from '../data/profile';
@@ -148,6 +149,9 @@ async function openLink(link: string) {
   const params = Platform.OS === 'web' ? webCallback(link, location.origin) : parseCallback(link);
   if (Platform.OS === 'web' && !params) return;
   if (Platform.OS !== 'web' && !link.startsWith('kynex:')) return;
+  if (Platform.OS === 'web' && params) {
+    localStorage.setItem('kynex.email', 'enabled');
+  }
   if (Platform.OS === 'web' && params) history.replaceState(null, '', '/conta/');
   if (!params || !state.online) {
     patch({ error: state.online ? invalidLink : offline });
@@ -167,6 +171,7 @@ export function initialize() {
   return run(async () => {
     const db = await openLocal(demo ? 'kynex-demo.db' : 'kynex.db');
     migrate(db);
+    prepareCloud(db);
     store = localStore(db);
     if (demo) {
       patch({ ready: true, account: store.read(demoId) });
@@ -195,12 +200,14 @@ export function initialize() {
 
 export function observe() {
   if (demo) return;
-  const auth = configured ? remote().auth.onAuthStateChange((event) => {
-    if(event==='SIGNED_OUT' && state.account) {
-      patch({account:null,recovery:false,error:'Sessão encerrada. Entre novamente.'});
-      void SecureStore.deleteItemAsync(ownerKey);
-    }
-  }) : undefined;
+  const auth = configured
+    ? remote().auth.onAuthStateChange((event) => {
+        if (event === 'SIGNED_OUT' && state.account) {
+          patch({ account: null, recovery: false, error: 'Sessão encerrada. Entre novamente.' });
+          void SecureStore.deleteItemAsync(ownerKey);
+        }
+      })
+    : undefined;
   const link = Linking.addEventListener('url', (event) => run(() => openLink(event.url), true));
   const network = Network.addNetworkStateListener((event) => {
     const online = networkAvailable(event.isConnected, event.isInternetReachable);
@@ -247,7 +254,8 @@ export function authenticate(mode: Mode, email: string, password: string) {
       mode === 'signup'
         ? await auth.signUp({ email, password, options: { emailRedirectTo: redirect } })
         : await auth.signInWithPassword({ email, password });
-    if(error?.code==='user_already_exists'||error?.code==='email_exists')return patch({notice:'Se o cadastro puder ser concluído, confira seu e-mail.'});
+    if (error?.code === 'user_already_exists' || error?.code === 'email_exists')
+      return patch({ notice: 'Se o cadastro puder ser concluído, confira seu e-mail.' });
     if (error) throw error;
     if (!data.session) {
       return patch({ notice: 'Verifique seu e-mail e abra o link de confirmação neste aparelho.' });
@@ -271,15 +279,24 @@ export function selectTheme(theme: Theme) {
   }
 }
 
-export function finishProfile(name: string, handle = "") {
+export function finishProfile(name: string, handle = '') {
   return run(async () => {
     if (!state.account || state.recovery || state.account.profile) return;
     const { id, theme } = state.account;
-    if(!demo){
-      if(!state.online)return patch({error:offline});
-      const {data,error}=await remote().rpc('account_identity',{op:'claim',candidate:handle});
-      if(error)throw error;
-      if(data?.error)return patch({error:data.error==='taken'?'Esse usuário já está em uso. Escolha outro.':'Escolha um usuário válido e não reservado.'});
+    if (!demo) {
+      if (!state.online) return patch({ error: offline });
+      const { data, error } = await remote().rpc('account_identity', {
+        op: 'claim',
+        candidate: handle,
+      });
+      if (error) throw error;
+      if (data?.error)
+        return patch({
+          error:
+            data.error === 'taken'
+              ? 'Esse usuário já está em uso. Escolha outro.'
+              : 'Escolha um usuário válido e não reservado.',
+        });
     }
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     store.save({ id, display_name: name.trim(), timezone }, !demo, theme, true);
@@ -330,4 +347,32 @@ export function chooseBody(body: BodyStyle) {
   } catch {
     patch({ error: 'Não foi possível salvar a representação.' });
   }
+}
+
+export function deleteAccount(owner: string) {
+  return run(async () => {
+    if (!state.online || state.account?.id !== owner || demo || state.recovery) return;
+    const { data, error } = await remote().rpc('account_data', {
+      operation: 'delete',
+      expected: owner,
+    });
+    if (error || !data?.removed)
+      return patch({
+        error: 'Para excluir a conta, saia e entre novamente. Confirme em até cinco minutos.',
+      });
+    patch({ account: null, recovery: false, notice: 'Conta excluída.' });
+    await Promise.all(
+      [ownerKey, recoveryKey, sessionKey].map((key) => SecureStore.deleteItemAsync(key)),
+    );
+    const files = store.db.getAllSync<{ path: string }>(
+      'SELECT path FROM photo_assets WHERE owner=?',
+      owner,
+    );
+    store.clear(owner, true);
+    eraseCloudCache(store.db, owner);
+    if (files.length) {
+      const { erase } = await import('../photos/storage');
+      await Promise.all(files.map((f) => erase(f.path)));
+    }
+  });
 }

@@ -121,3 +121,28 @@ test('invites carry a public UUID only and never accept private login keys', asy
   assert.equal(invitation('#convite=' + 'a'.repeat(64)), '');
   assert.equal(invitation('#convite=' + code + '&token=123'), '');
 });
+
+test('installed update waits for all windows and never reloads an active workout or dirty form', async () => {
+  const boot = readFileSync(new URL('../public/boot.js', import.meta.url), 'utf8');
+  const worker = readFileSync(new URL('../../../scripts/offline.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(worker + boot, /skipWaiting|location\.(reload|replace|assign)/);
+  assert.match(boot, /registration\.waiting/);
+  assert.match(boot, /registration\.update\(/);
+  const callbacks = {},
+    events = [];
+  const reg = { waiting: {}, addEventListener() {}, update: async () => {} };
+  vm.runInNewContext(boot, {
+    navigator: { serviceWorker: { controller: {}, register: async () => reg } },
+    location: { hash: '' },
+    addEventListener: (k, v) => (callbacks[k] = v),
+    setInterval() {},
+    document: {
+      addEventListener() {},
+      getElementById() {},
+      createElement: () => ({ style: {}, setAttribute() {}, append() {} }),
+      body: { append: (el) => events.push(el.textContent) },
+    },
+  });
+  await new Promise((r) => setImmediate(r));
+  assert.match(events[0], /Salve seus dados/);
+});

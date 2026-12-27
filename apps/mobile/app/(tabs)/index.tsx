@@ -44,7 +44,7 @@ export default function Home() {
         </Pressable>
       </View>
       {Platform.OS === 'web' &&
-        process.env.EXPO_PUBLIC_SOCIAL_URL &&
+        (process.env.EXPO_PUBLIC_SUPABASE_URL || process.env.EXPO_PUBLIC_SOCIAL_URL) &&
         sessionStorage.getItem('kynex.invite') && (
           <Button label="Ver convite de amizade" onPress={() => router.navigate('/social')} />
         )}

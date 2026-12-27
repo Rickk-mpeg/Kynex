@@ -1,3 +1,4 @@
+import { useBackgroundCloud } from '../src/features/cloudSession';
 import { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { ActivityIndicator, StatusBar, View } from 'react-native';
@@ -7,10 +8,11 @@ import { useRestAlerts } from '../src/strength/restAlerts';
 import { Button, Body, useColors } from '../src/ui/kit';
 
 export default function Layout() {
-  const { account, ready, error, busy, recovery } = useSession();
+  const { account, ready, error, busy, recovery, online } = useSession();
   const c = useColors();
   const owner = ready && account?.profile && !recovery ? account.id : undefined;
   useRestAlerts(owner);
+  useBackgroundCloud(owner, online);
   useEffect(() => {
     if (!owner) return;
     let disposed = false;
@@ -56,6 +58,7 @@ export default function Layout() {
     <>
       <StatusBar barStyle={c.bg === '#0F1015' ? 'light-content' : 'dark-content'} />
       <Stack
+        key={owner ?? 'login'}
         screenOptions={{
           headerShown: false,
           animation: 'none',

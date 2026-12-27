@@ -1,6 +1,7 @@
+import { AccountTools } from '../src/features/AccountTools';
 import { socialKey } from '../src/social/identity';
 import { BodyPicker } from '../src/journey/BodyPicker';
-import { Archive } from '../src/activity/ArchivePanel';
+import { DataTools } from '../src/features/DataTools';
 import { configured } from '../src/data/remote';
 import { demo } from '../src/features/demo';
 import { Platform, Alert } from 'react-native';
@@ -20,7 +21,7 @@ export default function Profile() {
       : demo
         ? 'O perfil, as fichas e todo o histórico de demonstração serão apagados.'
         : 'Os dados offline ficam neste aparelho, vinculados à sua conta.',
-    
+
     !online && 'Sem conexão, a saída vale apenas neste aparelho.',
   ]
     .filter(Boolean)
@@ -37,21 +38,22 @@ export default function Profile() {
       </Card>
       <Button label="Diário de recuperação" onPress={() => router.push('/recuperacao')} />
       <Button label="Loja de recompensas" onPress={() => router.push('/loja')} />
-      {!demo && configured && account && <Archive owner={account.id} disabled={busy || !online} />}
+      {account && (configured || Platform.OS === 'web') && (
+        <DataTools key={account.id} owner={account.id} online={online && !busy} />
+      )}
+      {!demo && configured && account && (
+        <AccountTools owner={account.id} disabled={busy || !online} />
+      )}
       <ThemePicker />
       {Platform.OS === 'web' && demo && configured && (
         <Button
           label="Usar conta por e-mail"
           quiet
           onPress={() => {
-            if (localStorage.getItem(socialKey()))
-              return Alert.alert(
-                'Saia do Social primeiro',
-                'Guarde sua chave pessoal antes de sair.',
-              );
+            // Keep legacy access until explicit proof of ownership in Social.
             Alert.alert(
               'Abrir uma conta separada?',
-              'O perfil local, seus treinos e suas fotos continuarão neste navegador. Nenhum dado local será importado automaticamente.',
+              'O perfil local, seus treinos e suas fotos continuarão neste navegador. Nenhum dado local será importado automaticamente. Guarde antes a chave do Social antigo para vinculá-lo.',
               [
                 { text: 'Cancelar' },
                 {
@@ -73,7 +75,7 @@ export default function Profile() {
           ? 'Seus treinos ficam neste navegador. Saia do Social antes de apagar dados locais. Guarde sua chave privada.'
           : demo
             ? 'Seus treinos ficam neste aparelho. Reiniciar apaga todos os dados da demonstração.'
-            : 'Seu histórico é privado. As cópias na nuvem só mudam quando você sincroniza ou apaga a cópia.'}
+            : 'Seu histórico é privado. A sincronização exige ativação neste aparelho.'}
       </Body>
       <Button
         label="Voltar"
