@@ -346,3 +346,7 @@ export function chooseBody(body: BodyStyle) {
     patch({ error: 'Não foi possível salvar a representação.' });
   }
 }
+
+export function refreshLocal(owner: string) {
+  if (state.account?.id === owner) patch({ account: store.read(owner) });
+}

@@ -1,7 +1,7 @@
 import { AccountTools } from '../src/features/AccountTools';
 import { socialKey } from '../src/social/identity';
 import { BodyPicker } from '../src/journey/BodyPicker';
-import { Archive } from '../src/activity/ArchivePanel';
+import { Archive, Portable } from '../src/activity/ArchivePanel';
 import { configured } from '../src/data/remote';
 import { demo } from '../src/features/demo';
 import { Platform, Alert } from 'react-native';
@@ -42,6 +42,7 @@ export default function Profile() {
       {!demo && configured && account && (
         <AccountTools owner={account.id} disabled={busy || !online} />
       )}
+      {account && <Portable owner={account.id} />}
       <ThemePicker />
       {Platform.OS === 'web' && demo && configured && (
         <Button
