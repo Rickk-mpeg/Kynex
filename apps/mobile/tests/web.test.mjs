@@ -109,3 +109,11 @@ test('Social registration uses no invitation or workout data, login is distinct 
   await request('delete');
   assert.equal(memory.size, 0);
 });
+
+test('invites carry a public UUID only and never accept private login keys', async () => {
+  const { invitation } = await import('../src/social/client.web.ts');
+  const code = crypto.randomUUID();
+  assert.equal(invitation('#convite=' + code), code);
+  assert.equal(invitation('#convite=' + 'a'.repeat(64)), '');
+  assert.equal(invitation('#convite=' + code + '&token=123'), '');
+});

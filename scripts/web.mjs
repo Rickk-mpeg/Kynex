@@ -37,6 +37,7 @@ if (!html.includes('/kynex-sql.js'))
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <script src="/kynex-sql.js"></script>
+<script>if(/^#convite=[a-f0-9-]{36}$/i.test(location.hash)){try{sessionStorage.setItem('kynex.invite',location.hash)}catch{}}</script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>console.warn('Modo offline indisponível'))</script>
 </head>`,
     ),
