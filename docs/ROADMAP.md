@@ -1,6 +1,6 @@
 # Roadmap KYNEX
 
-**Versão atual: 0.4.0 — piloto PWA e Social.** [Abrir aplicativo](https://kynex-04.snowypause64.chatgpt.site/) · [Guia técnico](PWA_0.4.md).
+**Versão 0.5.0 — Record, beta de homologação.** [Abrir aplicativo](https://kynex-04.snowypause64.chatgpt.site/) · [Guia técnico](PWA_0.4.md).
 
 As entregas anteriores estão preservadas. Esta versão prioriza acesso via navegador e testes sem computador. A publicação da beta não equivale à aprovação para lançamento estável.
 
@@ -12,7 +12,7 @@ As entregas anteriores estão preservadas. Esta versão prioriza acesso via nave
 | 0.3.2 Consolidação | Personal local, continuidade, loja e schema 6 | Base existente, regras em [Master 0.3.2](MASTER_0.3.2.md) |
 | 0.3.3 | Demonstração histórica no Expo Go para Android e iOS | Legado de desenvolvimento |
 | **0.4 PWA e Social** | Hospedagem pública, perfil local, cache, Social por apelido, amizades, mensagens e ofensivas em dupla | Beta publicada; 149 testes automatizados na entrega, testes físicos pendentes |
-| 0.5 Record | Corrida, caminhada e ciclismo, histórico, GPS, pausa, parciais e rota; avaliar Android nativo para segundo plano | Planejado |
+| **0.5 Record** | Corrida, caminhada e ciclismo, histórico, GPS em primeiro plano, pausa, parciais e rota; Personal, Agenda e Social ampliado | Implementado; homologação física pendente |
 | 0.6 Saúde e recuperação | Registros manuais locais de sono, energia, disposição e recuperação; gráficos opcionais | Planejado |
 | 0.7 Social | Ampliar Social existente com grupos e compartilhamento voluntário, moderação e privacidade | Planejado |
 | 0.8 Gamificação e refinamento | Estatísticas, usabilidade e recompensas sem incentivar excesso de treino | Planejado |
