@@ -1,3 +1,4 @@
 import { configured } from '../data/remote';
-export const demo =
-  !configured || typeof window === 'undefined' || localStorage.getItem('kynex.email') !== 'enabled';
+// A local workspace is explicitly selected, never implicitly linked to a login.
+export const demo = !configured || typeof window === 'undefined' ||
+  (localStorage.getItem('kynex.email') === 'local' && !location.search.includes('code='));

@@ -1,4 +1,4 @@
-import { socialKey } from './identity.ts';
+import { accountScope,socialKey } from './identity.ts';
 export type Pair = {
   id: string;
   name: string;
@@ -54,8 +54,8 @@ export type Action =
   | 'avatar'
   | 'photo'
   | 'delete';
-const url = process.env.EXPO_PUBLIC_SOCIAL_URL;
-const publicKey = process.env.EXPO_PUBLIC_SOCIAL_KEY;
+const url = process.env.EXPO_PUBLIC_SUPABASE_URL || process.env.EXPO_PUBLIC_SOCIAL_URL;
+const publicKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.EXPO_PUBLIC_SOCIAL_KEY;
 export const enabled = !!(url && publicKey);
 const errors: Record<string, string> = {
   invalid_session: 'Chave inválida. Confira a chave pessoal, diferente do código de amizade.',
@@ -102,6 +102,16 @@ export async function request(
 ) {
   if (!url || !publicKey) throw Error('Social indisponível nesta versão.');
   const key = socialKey();
+  if(accountScope()&&process.env.EXPO_PUBLIC_SUPABASE_URL){
+    const {remote}=await import('../data/remote');
+    const client=remote();
+    const session=await client.auth.getSession();
+    if(session.data.session?.user.id!==accountScope()||key!==socialKey())throw Error('Entre novamente.');
+    const {data,error}=await client.rpc('account_social',{action,peer,value,nonce});
+    if(key!==socialKey())throw Error('Conta alterada.');
+    if(error)throw Error(errors[error.message]??'Não foi possível concluir. Tente novamente.');
+    return action==='delete'?null:data;
+  }
   let token = localStorage.getItem(key);
   if (action === 'login') {
     token = value?.trim().toLowerCase() ?? '';
