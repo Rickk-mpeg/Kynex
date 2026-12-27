@@ -1,0 +1,67 @@
+name: KYNEX Record
+on:
+  pull_request:
+  push:
+    branches: [main, infra/record-cloud-delivery]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: record-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: node scripts/check-release.mjs --source
+      - run: npm ci
+      - run: npm ci --prefix qa
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run test:ios
+      - run: node qa/database.mjs
+      - run: npm audit --audit-level=critical
+      - name: Build isolated preview or configured candidate
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ github.ref == 'refs/heads/main' && vars.KYNEX_URL || vars.KYNEX_PREVIEW_URL }}
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ github.ref == 'refs/heads/main' && vars.KYNEX_PUBLIC_KEY || vars.KYNEX_PREVIEW_KEY }}
+        run: |
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            test -n "$EXPO_PUBLIC_SUPABASE_URL"
+            test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+          fi
+          npm run build:web
+          node scripts/check-release.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: record-${{ github.sha }}
+          path: apps/mobile/dist
+          retention-days: 3
+  confirm-live:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: verify
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: record-${{ github.sha }}
+          path: apps/mobile/dist
+      - run: node scripts/check-release.mjs --live
+      - run: |
+          git tag "record-$(git rev-parse --short=12 HEAD)"
+          git push origin "refs/tags/record-$(git rev-parse --short=12 HEAD)"
