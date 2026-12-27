@@ -35,7 +35,7 @@ function connect() {
       storageKey: sessionKey,
       flowType: 'pkce',
       detectSessionInUrl: false,
-      autoRefreshToken: false,
+      autoRefreshToken: true,
       persistSession: true,
       storage: {
         getItem: (name) => SecureStore.getItemAsync(name),

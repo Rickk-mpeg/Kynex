@@ -1,3 +1,6 @@
+import { Connect } from '../../src/social/Connect.web';
+import { demo } from '../../src/features/demo';
+import { remote,configured } from '../../src/data/remote';
 import { Feed, Search, Pixels, SendImage, Photo } from '../../src/social/Community.web';
 import { Choices, Expand } from '../../src/strength/parts';
 import { invitation } from '../../src/social/client.web';
@@ -132,14 +135,15 @@ export default function Social() {
   useFocusEffect(
     useCallback(() => {
       void run('state', thread);
+      const channel= !demo && signedIn && owner ? remote().channel('social-'+owner).on('postgres_changes',{event:'*',schema:'public',table:'social_signal',filter:'owner=eq.'+owner},()=>{if(!document.hidden)void run('state',thread)}).subscribe():null;
       const timer = setInterval(() => {
         if (!document.hidden && signedIn) void run('state', thread);
-      }, 8000);
+      }, demo?8000:30000);
       return () => {
-        clearInterval(timer);
+        clearInterval(timer);if(channel)void remote().removeChannel(channel);
         if (!lock.current) seq.current++;
       };
-    }, [run, thread, signedIn]),
+    }, [run, thread, signedIn,owner]),
   );
   function button(label: string, action: Action, peer?: string, quiet = false) {
     return <Button label={label} disabled={busy} quiet={quiet} onPress={() => run(action, peer)} />;
@@ -166,7 +170,7 @@ export default function Social() {
         {notice}
         {data === undefined ? (
           !error && <Body>Carregando…</Body>
-        ) : (
+        ) : !demo ? <Connect refresh={()=>void run()}/> : configured ? <Card><Body>Use sua conta KYNEX para ativar o Social ou vincular uma chave antiga. Abra Meu perfil e escolha Usar conta por e-mail.</Body></Card> : (
           <>
             <Card style={{ backgroundColor: c.soft }}>
               <UsersRound color={c.accent} size={32} />
@@ -273,10 +277,10 @@ export default function Social() {
                 : 'Ofensiva em dupla'}
             </Body>
           </View>
-          <Body>
+          {!demo?<Body>Após o aceite dos dois, a dupla conta automaticamente uma vez por dia de Brasília quando ambos sincronizam uma atividade válida. Descanse quando precisar.</Body>:<Body>
             Cada um confirma o dia, inclusive no descanso. Se faltar uma confirmação até meia-noite
             de Brasília, a dupla recomeça do zero. Seu XP e sua ofensiva pessoal não mudam.
-          </Body>
+          </Body>}
           {friend.duo ? (
             <>
               <Body>
@@ -285,7 +289,7 @@ export default function Social() {
               {friend.mine ? (
                 <Body strong>Você já confirmou hoje ✓</Body>
               ) : (
-                button('Confirmar meu dia', 'check', id)
+                demo?button('Confirmar meu dia', 'check', id):<Body>Aguardando atividade sincronizada.</Body>
               )}
               <Button
                 label="Encerrar ofensiva"
@@ -351,7 +355,7 @@ export default function Social() {
                 <Body strong>{m.body}</Body>
               )}
               <Text style={{ color: c.muted, fontSize: 12 }}>
-                {m.mine ? 'Você' : friend.name} ·{' '}
+                {m.mine ? 'Você · enviada' : friend.name} ·{' '}
                 {new Date(m.at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
               </Text>
             </View>
@@ -568,17 +572,17 @@ export default function Social() {
                     }
                   />
                 )}
-                <Body>Busca por apelido · {data.directory ? 'visível' : 'oculto'}</Body>
+                <Body>Busca por usuário · {data.directory ? 'visível' : 'oculto'}</Body>
                 <Button
                   quiet
                   disabled={busy}
-                  label={data.directory ? 'Ocultar da busca' : 'Permitir busca pelo meu apelido'}
+                  label={data.directory ? 'Ocultar da busca' : 'Permitir busca pelo meu usuário'}
                   onPress={() => void run('directory', undefined, data.directory ? 'no' : 'yes')}
                 />
               </>
             )}
           </Card>
-          <Card>
+          {demo&&<Card>
             <Body strong>Acesso em outro aparelho</Body>
             <Body>
               Guarde sua chave pessoal em um gerenciador de senhas. Ela dá acesso às conversas.
@@ -595,7 +599,7 @@ export default function Social() {
                   .catch(() => Alert.alert('Permita copiar no navegador e tente de novo.'))
               }
             />
-          </Card>
+          </Card>}
           <Button
             quiet
             label="Excluir perfil social"
@@ -611,7 +615,7 @@ export default function Social() {
               )
             }
           />
-          <Button
+          {demo&&<Button
             quiet
             label="Sair do Social"
             disabled={busy}
@@ -630,7 +634,7 @@ export default function Social() {
                 },
               )
             }
-          />
+          />}
         </>
       )}
     </Screen>

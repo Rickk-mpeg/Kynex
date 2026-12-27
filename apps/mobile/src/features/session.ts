@@ -195,6 +195,12 @@ export function initialize() {
 
 export function observe() {
   if (demo) return;
+  const auth = configured ? remote().auth.onAuthStateChange((event) => {
+    if(event==='SIGNED_OUT' && state.account) {
+      patch({account:null,recovery:false,error:'Sessão encerrada. Entre novamente.'});
+      void SecureStore.deleteItemAsync(ownerKey);
+    }
+  }) : undefined;
   const link = Linking.addEventListener('url', (event) => run(() => openLink(event.url), true));
   const network = Network.addNetworkStateListener((event) => {
     const online = networkAvailable(event.isConnected, event.isInternetReachable);
@@ -206,6 +212,7 @@ export function observe() {
     if (status === 'active' && state.account) run(sync, true);
   });
   return () => {
+    auth?.data.subscription.unsubscribe();
     link.remove();
     network.remove();
     app.remove();
@@ -240,6 +247,7 @@ export function authenticate(mode: Mode, email: string, password: string) {
       mode === 'signup'
         ? await auth.signUp({ email, password, options: { emailRedirectTo: redirect } })
         : await auth.signInWithPassword({ email, password });
+    if(error?.code==='user_already_exists'||error?.code==='email_exists')return patch({notice:'Se o cadastro puder ser concluído, confira seu e-mail.'});
     if (error) throw error;
     if (!data.session) {
       return patch({ notice: 'Verifique seu e-mail e abra o link de confirmação neste aparelho.' });
@@ -263,10 +271,16 @@ export function selectTheme(theme: Theme) {
   }
 }
 
-export function finishProfile(name: string) {
+export function finishProfile(name: string, handle = "") {
   return run(async () => {
     if (!state.account || state.recovery || state.account.profile) return;
     const { id, theme } = state.account;
+    if(!demo){
+      if(!state.online)return patch({error:offline});
+      const {data,error}=await remote().rpc('account_identity',{op:'claim',candidate:handle});
+      if(error)throw error;
+      if(data?.error)return patch({error:data.error==='taken'?'Esse usuário já está em uso. Escolha outro.':'Escolha um usuário válido e não reservado.'});
+    }
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     store.save({ id, display_name: name.trim(), timezone }, !demo, theme, true);
     patch({ account: store.read(id) });
@@ -294,7 +308,7 @@ export function logout() {
     await SecureStore.deleteItemAsync(ownerKey);
     patch({ account: null, recovery: false });
     try {
-      store.clear(id);
+      // Keep the owner-scoped offline profile and pending work for the next verified login.
       if (state.online) {
         const { error } = await remote().auth.signOut({ scope: 'local' });
         if (error) patch({ notice: 'Você saiu deste aparelho. A revogação no servidor falhou.' });

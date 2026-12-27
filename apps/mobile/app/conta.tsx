@@ -2,7 +2,7 @@ import { BodyPicker } from '../src/journey/BodyPicker';
 import { demo } from '../src/features/demo';
 import { useState } from 'react';
 import { Platform, Text, View } from 'react-native';
-import { configured } from '../src/data/remote';
+import { configured, remote } from '../src/data/remote';
 import {
   authenticate,
   dismissMessage,
@@ -26,6 +26,8 @@ import {
 function Onboarding() {
   const [name, setName] = useState(demo && Platform.OS !== 'web' ? 'Alex' : '');
   const { busy } = useSession();
+  const [handle,setHandle]=useState(''), [result,show]=useState('');
+
   return (
     <Screen>
       <Wordmark />
@@ -37,17 +39,22 @@ function Onboarding() {
         onChangeText={setName}
         maxLength={60}
       />
+      {!demo && <>
+      <Field label="Usuário único" value={handle} onChangeText={v=>{setHandle(v.toLowerCase());show('')}} maxLength={24} autoCapitalize="none"/>
+      <Body>Comece com uma letra. Use de 3 a 24 letras sem acentos, números ou _. Evite seu nome completo.</Body>
+      <Button quiet label="Verificar disponibilidade" onPress={async()=>{const {data,error}=await remote().rpc('account_identity',{op:'available',candidate:handle});show(error?'Tente novamente.':data?.available?'Disponível no momento.':'Usuário inválido, reservado ou já em uso.')}}/>
+      {!!result&&<Body>{result}</Body>}</>}
       <ThemePicker />
       <BodyPicker />
       <Body>
         {demo
           ? 'Use um apelido. Seu perfil, fotos e treinos ficam neste dispositivo. Evite aparelhos compartilhados.'
-          : 'Seu nome e fuso horário ficam no seu perfil privado e neste aparelho. O tema é salvo só aqui. Ao sair, o app limpa a cópia local.'}
+          : 'Seu nome e fuso horário ficam no seu perfil privado e neste aparelho. O acesso offline mantém uma cópia neste aparelho. Use um dispositivo privado.'}
       </Body>
       <Button
         label={Platform.OS === 'web' ? 'Começar' : demo ? 'Iniciar demonstração' : 'Concluir'}
-        disabled={busy || !name.trim()}
-        onPress={() => finishProfile(name)}
+        disabled={busy || !name.trim() || (!demo&&!/^[a-z][a-z0-9_]{2,23}$/.test(handle))}
+        onPress={() => finishProfile(name,handle)}
       />
       {!demo && <Button quiet label="Sair" onPress={logout} disabled={busy} />}
     </Screen>
@@ -104,9 +111,9 @@ function Credentials() {
         <Button
           quiet
           disabled={busy}
-          label="Voltar ao perfil local"
+          label="Abrir perfil local ou continuar offline"
           onPress={() => {
-            localStorage.removeItem('kynex.email');
+            localStorage.setItem('kynex.email','local');
             location.assign('/');
           }}
         />

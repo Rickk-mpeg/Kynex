@@ -139,7 +139,7 @@ export function Search({ run, busy }: { run: Run; busy: boolean }) {
   return (
     <Card>
       <Field
-        label="Apelido exato"
+        label="Usuário exato"
         value={q}
         maxLength={24}
         editable={!loading}

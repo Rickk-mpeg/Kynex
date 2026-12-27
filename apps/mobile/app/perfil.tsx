@@ -19,8 +19,8 @@ export default function Profile() {
       ? 'Apaga definitivamente deste navegador o perfil, planos, Agenda, fotos, treinos em andamento, rotas, histórico, diário, XP e itens. O Social é separado.'
       : demo
         ? 'O perfil, as fichas e todo o histórico de demonstração serão apagados.'
-        : 'Seu perfil e tema serão apagados. Os treinos ficam neste aparelho, vinculados à sua conta.',
-    account?.pending && 'As alterações ainda não enviadas serão perdidas.',
+        : 'Os dados offline ficam neste aparelho, vinculados à sua conta.',
+    
     !online && 'Sem conexão, a saída vale apenas neste aparelho.',
   ]
     .filter(Boolean)
