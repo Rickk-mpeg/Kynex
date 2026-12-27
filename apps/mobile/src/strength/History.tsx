@@ -1,3 +1,4 @@
+import { volume } from './insights';
 import { SavedTrack } from '../activity/Recorder';
 import { tracks, timeline } from '../activity/repository';
 import { WorkoutPhoto } from '../photos/WorkoutPhoto';
@@ -41,9 +42,15 @@ function Graph({ values, label }: { values: number[]; label: string }) {
 export function Summary({ workout: w }: { workout: Workout }) {
   const logs = w.entries.flatMap(confirmed);
   const reps = totalReps(w.entries);
+  const v = volume(w);
   return (
     <Card>
       <Body strong>{w.name}</Body>
+      {v.known > 0 && (
+        <Body>
+          Volume registrado · {v.kg} kg · {v.known}/{v.total} séries com dados
+        </Body>
+      )}
       {w.planName && (
         <Body>
           {w.planName} · versão {w.planRevision}
@@ -135,10 +142,14 @@ export function History({ history, owner }: { history: Workout[]; owner: string 
       {Array.from(exercises, ([id, name]) => {
         const series = progress(history, id).sort((a, b) => a.date - b.date);
         const refs = series.flatMap((s) => (s.reference ? [s.reference] : []));
+        const best = series.reduce((max, s) => Math.max(max, s.load ?? 0), 0);
+        const record = series.reduce((max, s) => Math.max(max, s.reps ?? 0), 0);
         const last = refs.at(-1),
           previous = refs.at(-2);
         return (
           <Expand key={id} name={name} detail={series.length + ' sessões'}>
+            {best > 0 && <Body>Recorde de carga · {best} kg</Body>}
+            {record > 0 && <Body>Mais repetições em uma sessão completa · {record}</Body>}
             {last && <Body strong>Última carga · {last.value} kg</Body>}
             {last && previous && (
               <Body>

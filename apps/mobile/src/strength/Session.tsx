@@ -1,3 +1,5 @@
+import { volume, alternatives, substitute } from './insights';
+import type { Preferences } from '../personal/profile';
 import { weighted, timed } from './modality';
 import { control, deadline, type Control } from './restTimer';
 import { confirmed, formatSets } from './formatSets';
@@ -348,7 +350,9 @@ export function Session({
   update,
   finish,
   discard,
+  preferences,
 }: {
+  preferences?: Preferences;
   workout: Workout;
   history: Workout[];
   update: (action: WorkoutAction) => void;
@@ -358,7 +362,9 @@ export function Session({
   const c = useColors();
   const [closing, setClosing] = useState<number | null>(null);
   const [requesting, setRequesting] = useState(false);
-  const count = w.entries.flatMap(confirmed).length;
+  const v = volume(w);
+  const count = v.total;
+  const backups = preferences ? alternatives(w, preferences) : [];
   const index = currentExercise(w);
   const e = w.entries[index];
   const series = e ? nextSeries(e) : -1;
@@ -373,12 +379,31 @@ export function Session({
       <Body strong>
         {w.name} · {count} séries concluídas
       </Body>
+      {v.known > 0 && (
+        <Body>
+          Volume · {v.kg} kg em {v.known} séries com carga e repetições
+        </Body>
+      )}
       {e ? (
         <Card key={e.exercise.id}>
           <Body>
             Exercício {index + 1} de {w.entries.length}
           </Body>
           <Title>{e.exercise.name}</Title>
+          {preferences && backups.length > 0 && (
+            <Expand name="Trocar exercício" detail="Só neste treino · mantém séries e descanso">
+              {backups.map((x) => (
+                <Button
+                  key={x.id}
+                  label={x.name + ' · ' + x.equipment}
+                  quiet
+                  onPress={() =>
+                    update((current) => substitute(current, preferences, index, e.exercise.id, x))
+                  }
+                />
+              ))}
+            </Expand>
+          )}
           <Body>
             {e.method} ·{' '}
             {timed(e.exercise)
@@ -498,6 +523,7 @@ export function Session({
         return (
           <Expand
             key={item.exercise.id}
+            exerciseId={item.exercise.id}
             name={'✓ ' + item.exercise.name}
             detail={formatSets(item) + ' · ' + classification(item)}
           >

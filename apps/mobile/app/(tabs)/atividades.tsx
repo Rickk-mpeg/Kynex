@@ -1,3 +1,4 @@
+import { profile } from '../../src/personal/profile';
 import { Recorder } from '../../src/activity/Recorder';
 import { tracks } from '../../src/activity/repository';
 import { labels } from '../../src/personal/repository';
@@ -347,6 +348,7 @@ function Workspace({ owner }: { owner: string }) {
       )}
       {training && (
         <Session
+          preferences={profile(trainingDatabase(), owner).read()}
           workout={training}
           update={update}
           history={history}

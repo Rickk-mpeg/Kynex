@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { ChevronDown, ChevronUp } from 'lucide-react-native';
+import { Image } from 'expo-image';
+import media from './media.json';
+import { Dumbbell, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { Body, Card, row, useColors } from '../ui/kit';
 
 export function Choice({
@@ -72,15 +74,18 @@ export function Expand({
   children,
   initial = false,
   action,
+  exerciseId,
 }: {
   name: string;
   detail: string;
   children: ReactNode;
   initial?: boolean;
   action?: ReactNode;
+  exerciseId?: string;
 }) {
   const [open, setOpen] = useState(initial);
   const c = useColors();
+  const uri = exerciseId && (media as Record<string, string>)[exerciseId];
   const Icon = open ? ChevronUp : ChevronDown;
   return (
     <Card>
@@ -91,6 +96,18 @@ export function Expand({
           onPress={() => setOpen(!open)}
           style={[row, { minHeight: 48, flex: 1 }]}
         >
+          {exerciseId &&
+            (uri ? (
+              <Image
+                source={{ uri }}
+                autoplay={false}
+                accessibilityLabel="Everkinetic · CC BY-SA 3.0"
+                style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: 'white' }}
+                contentFit="contain"
+              />
+            ) : (
+              <Dumbbell size={30} color={c.accent} />
+            ))}
           <View style={{ flex: 1 }}>
             <Body strong>{name}</Body>
             <Body>{detail}</Body>
