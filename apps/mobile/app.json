@@ -3,7 +3,7 @@
     "name": "KYNEX",
     "slug": "kynex",
     "scheme": "kynex",
-    "version": "0.5.5",
+    "version": "0.5.5 infra test",
     "platforms": [
       "android",
       "ios",

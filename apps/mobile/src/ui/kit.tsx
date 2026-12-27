@@ -173,8 +173,8 @@ export function Screen({
         }}
       >
         <Text style={{ color: c.accent, fontWeight: '600' }}>
-          {demo ? 'Perfil local · ' : ''}KYNEX {expo.version} RC ·{' '}
-          {process.env.EXPO_PUBLIC_BUILD || 'dev'}
+          {demo ? 'Perfil local · ' : ''}KYNEX {version} ·{' '}
+          {process.env.EXPO_PUBLIC_BUILD_ID || 'dev'}
         </Text>
         {!online && (
           <View style={row}>

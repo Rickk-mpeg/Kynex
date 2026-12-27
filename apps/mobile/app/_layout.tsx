@@ -1,6 +1,4 @@
-import { demo } from '../src/features/demo';
-import { remote } from '../src/data/remote';
-import { synchronize, status } from '../src/data/cloud';
+import { useBackgroundCloud } from '../src/features/cloudSession';
 import { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { ActivityIndicator, StatusBar, View } from 'react-native';
@@ -20,6 +18,7 @@ export default function Layout() {
   const c = useColors();
   const owner = ready && account?.profile && !recovery ? account.id : undefined;
   useRestAlerts(owner);
+  useBackgroundCloud(owner, online);
   useEffect(() => {
     if (!owner || demo || !online) return;
     let alive = true;
@@ -96,6 +95,7 @@ export default function Layout() {
     <>
       <StatusBar barStyle={c.bg === '#0F1015' ? 'light-content' : 'dark-content'} />
       <Stack
+        key={owner ?? 'login'}
         screenOptions={{
           headerShown: false,
           animation: 'none',

@@ -1,0 +1,67 @@
+begin;
+insert into auth.users(id,email_confirmed_at) values
+('51000000-0000-4000-8000-000000000001',now()),('51000000-0000-4000-8000-000000000002',now()),('51000000-0000-4000-8000-000000000003',now());
+set local role anon;
+do $$begin
+ begin perform public.account_social('state');assert false;exception when insufficient_privilege then null;end;
+ begin perform * from kynex_private.records;assert false;exception when insufficient_privilege then null;end;
+end$$;
+set local role authenticated;
+do $$
+declare
+ a uuid:='51000000-0000-4000-8000-000000000001';b uuid:='51000000-0000-4000-8000-000000000002';c uuid:='51000000-0000-4000-8000-000000000003';
+ pair_id uuid; code uuid; change jsonb; r jsonb; img text; n uuid:=gen_random_uuid();
+begin
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ assert public.account_identity('claim','admin')->>'error'='invalid_handle';
+ assert public.account_identity('connect','Kynex_test_A')->>'handle'='kynex_test_a';
+ perform public.account_social('avatar',null,repeat('A',9216));
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ assert public.account_identity('claim','KYNEX_TEST_A')->>'error'='taken';
+ perform public.account_identity('connect','kynex_test_b');
+ assert public.account_social('search',null,'kynex_test_a')->'matches'='[]'::jsonb;
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ perform public.account_social('directory',null,'yes');
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ code:=(public.account_social('search',null,'KYNEX_TEST_A')->'matches'->0->>'code')::uuid;
+ pair_id:=(public.account_social('request',code)->'friends'->0->>'id')::uuid;
+ assert pair_id is not null;
+ assert public.account_social('state')->'portraits'='{}'::jsonb;
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ perform public.account_social('accept',pair_id);
+ perform public.account_social('propose',pair_id);
+ perform public.account_social('send',pair_id,'Teste',n);
+ perform public.account_social('send',pair_id,'Teste',n);
+ perform public.account_social('photo',pair_id,repeat('A',230400),gen_random_uuid());
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ perform public.account_social('agree',pair_id);
+ r:=public.account_social('state',pair_id);
+ assert jsonb_array_length(r->'messages')=2;
+ assert r->'portraits'->>pair_id::text is not null;
+ img:=r->'pictures'->>0;
+ assert public.account_social('read_photo',pair_id,img)->>'rgb' is not null;
+ change:=jsonb_build_array(jsonb_build_object('kind','tracks','key','["run"]','base',0,'body',jsonb_build_object('day','today','id','run','summary',jsonb_build_object('started',1,'id','run','sport','Corrida','status','review','ended',floor(extract(epoch from now())*1000),'elapsed',60000,'meters',55,'pointCount',3)::text)));
+ assert jsonb_array_length(public.cloud_exchange(b,0,change)->'accepted')=1;
+ assert jsonb_array_length(public.cloud_exchange(b,0,change)->'accepted')=1;
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ assert public.cloud_exchange(auth.uid(),0)->'page'='[]'::jsonb;
+ perform public.cloud_exchange(a,0,change);
+ perform public.cloud_exchange(a,0,jsonb_set(change,'{0,key}','"[2]"'));
+ assert public.account_social('state')->'friends'->0->>'days'='1';
+ assert public.cloud_exchange(a,0,jsonb_set(change,'{0,body,id}','"altered"'))->'conflicts'->0 is not null;
+ perform public.cloud_exchange(a,0,'[{"kind":"routes","key":"[1]","base":0,"body":{"points":"[]"}},{"kind":"pictures","key":"[1]","base":0,"body":{"data":"test"}}]');
+ assert public.account_data(a,'export')->>'username'='kynex_test_a';
+ begin perform public.account_data(a,'delete');assert false;exception when raise_exception then assert sqlerrm='recent_login_required';end;
+ perform set_config('request.jwt.claim.sub',c::text,true);
+ perform public.account_identity('connect','kynex_test_c');
+ assert public.cloud_exchange(auth.uid(),0)->'page'='[]'::jsonb;
+ begin perform public.cloud_exchange(b,0,change);assert false;exception when raise_exception then assert sqlerrm='invalid_request';end;
+ begin perform public.account_social('read_photo',pair_id,img);assert false;exception when raise_exception then assert sqlerrm='unavailable';end;
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ assert not exists(select from jsonb_array_elements(public.cloud_exchange(b,0)->'page') j where j->>'kind' in ('routes','pictures'));
+ perform public.account_social('report',pair_id);
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ assert public.account_social('state',pair_id)->'messages'='[]'::jsonb;
+ begin perform public.account_social('send',pair_id,'blocked',gen_random_uuid());assert false;exception when raise_exception then assert sqlerrm='unavailable';end;
+end $$;
+rollback;

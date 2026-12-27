@@ -1,7 +1,7 @@
 import { AccountTools } from '../src/features/AccountTools';
 import { socialKey } from '../src/social/identity';
 import { BodyPicker } from '../src/journey/BodyPicker';
-import { Archive, Portable } from '../src/activity/ArchivePanel';
+import { DataTools } from '../src/features/DataTools';
 import { configured } from '../src/data/remote';
 import { demo } from '../src/features/demo';
 import { Platform, Alert } from 'react-native';
@@ -38,7 +38,9 @@ export default function Profile() {
       </Card>
       <Button label="Diário de recuperação" onPress={() => router.push('/recuperacao')} />
       <Button label="Loja de recompensas" onPress={() => router.push('/loja')} />
-      {!demo && configured && account && <Archive owner={account.id} disabled={busy || !online} />}
+      {account && (configured || Platform.OS === 'web') && (
+        <DataTools key={account.id} owner={account.id} online={online && !busy} />
+      )}
       {!demo && configured && account && (
         <AccountTools owner={account.id} disabled={busy || !online} />
       )}
@@ -74,7 +76,7 @@ export default function Profile() {
           ? 'Seus treinos ficam neste navegador. Saia do Social antes de apagar dados locais. Guarde sua chave privada.'
           : demo
             ? 'Seus treinos ficam neste aparelho. Reiniciar apaga todos os dados da demonstração.'
-            : 'Seu histórico é privado. As cópias na nuvem só mudam quando você sincroniza ou apaga a cópia.'}
+            : 'Seu histórico é privado. A sincronização exige ativação neste aparelho.'}
       </Body>
       <Button
         label="Voltar"

@@ -1,0 +1,47 @@
+name: KYNEX web
+on:
+  pull_request:
+  push:
+    branches: [main, infra/consolidacao-0.5]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-fund
+      - run: node scripts/secrets.mjs
+      - run: npm audit --audit-level=high
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run test:ios
+      - run: node scripts/test-db.mjs
+      - name: Build preview or production candidate
+        env:
+          EXPO_PUBLIC_BUILD_ID: ${{ github.sha }}
+          EXPO_PUBLIC_SUPABASE_URL: ${{ github.ref == 'refs/heads/main' && vars.KYNEX_URL || vars.PREVIEW_URL }}
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ github.ref == 'refs/heads/main' && vars.KYNEX_PUBLISHABLE || vars.PREVIEW_PUBLISHABLE }}
+        run: |
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            test -n "$EXPO_PUBLIC_SUPABASE_URL" && test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" || exit 1
+          fi
+          npm run build:web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kynex-web-${{ github.sha }}
+          path: apps/mobile/dist
+          retention-days: 5
+          if-no-files-found: error
+      - if: always()
+        run: echo "Build $GITHUB_SHA • ${{ job.status }} • a publicação no Sites é uma operação separada." >> "$GITHUB_STEP_SUMMARY"

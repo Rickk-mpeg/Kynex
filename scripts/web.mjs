@@ -4,12 +4,13 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 process.chdir(fileURLToPath(new URL('../apps/mobile/', import.meta.url)));
-const build =
-  process.env.KYNEX_BUILD ||
-  execFileSync('git', ['rev-parse', '--short=12', 'HEAD^{tree}'], { encoding: 'utf8' }).trim();
-if (!/^[a-f0-9]{7,40}$/.test(build)) throw Error('Identificador inválido');
-const version = JSON.parse(readFileSync('app.json')).expo.version;
-process.env.EXPO_PUBLIC_BUILD = build;
+const version = JSON.parse(readFileSync('package.json', 'utf8')).version;
+const build = (
+  process.env.EXPO_PUBLIC_BUILD_ID ||
+  execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+).slice(0, 12);
+if (!/^[a-f0-9]{7,12}$/.test(build)) throw Error('Build inválido');
+process.env.EXPO_PUBLIC_BUILD_ID = build;
 if (!process.argv.includes('--package-only')) {
   execFileSync(
     process.execPath,
@@ -25,7 +26,7 @@ copyFileSync('../../node_modules/sql.js/dist/sql-wasm-inline.js', 'dist/kynex-sq
 copyFileSync('../../node_modules/sql.js/LICENSE', 'dist/sql-license.txt');
 copyFileSync('assets/sounds/rest-end.wav', 'dist/rest-end.wav');
 process.chdir('dist');
-writeFileSync('version.json', JSON.stringify({ version, build, channel: 'candidate' }));
+writeFileSync('release.json', JSON.stringify({ version, build }));
 const html = readFileSync('index.html', 'utf8')
   .replace(
     '<head>',
@@ -50,8 +51,11 @@ if (!html.includes('/kynex-sql.js'))
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="referrer" content="no-referrer">
+<meta name="kynex-build" content="${version}+${build}">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self' blob:">
 <script src="/kynex-sql.js"></script>
-<script src="/updates.js" defer></script>
+<script defer src="/boot.js"></script>
 </head>`,
     ),
   );

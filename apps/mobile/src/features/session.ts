@@ -1,3 +1,4 @@
+import { prepareCloud, eraseCloudCache } from '../data/cloud';
 import { socialOwner } from '../social/identity';
 import { demo } from './demo';
 import { syncProfile } from '../data/profile';
@@ -170,6 +171,7 @@ export function initialize() {
   return run(async () => {
     const db = await openLocal(demo ? 'kynex-demo.db' : 'kynex.db');
     migrate(db);
+    prepareCloud(db);
     store = localStore(db);
     if (demo) {
       patch({ ready: true, account: store.read(demoId) });
@@ -349,4 +351,30 @@ export function chooseBody(body: BodyStyle) {
 
 export function refreshLocal(owner: string) {
   if (state.account?.id === owner) patch({ account: store.read(owner) });
+export function deleteAccount(owner: string) {
+  return run(async () => {
+    if (!state.online || state.account?.id !== owner || demo || state.recovery) return;
+    const { data, error } = await remote().rpc('account_data', {
+      operation: 'delete',
+      expected: owner,
+    });
+    if (error || !data?.removed)
+      return patch({
+        error: 'Para excluir a conta, saia e entre novamente. Confirme em até cinco minutos.',
+      });
+    patch({ account: null, recovery: false, notice: 'Conta excluída.' });
+    await Promise.all(
+      [ownerKey, recoveryKey, sessionKey].map((key) => SecureStore.deleteItemAsync(key)),
+    );
+    const files = store.db.getAllSync<{ path: string }>(
+      'SELECT path FROM photo_assets WHERE owner=?',
+      owner,
+    );
+    store.clear(owner, true);
+    eraseCloudCache(store.db, owner);
+    if (files.length) {
+      const { erase } = await import('../photos/storage');
+      await Promise.all(files.map((f) => erase(f.path)));
+    }
+  });
 }
