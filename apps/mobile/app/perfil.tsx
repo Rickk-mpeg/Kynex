@@ -1,3 +1,4 @@
+import { AccountTools } from '../src/features/AccountTools';
 import { socialKey } from '../src/social/identity';
 import { BodyPicker } from '../src/journey/BodyPicker';
 import { Archive } from '../src/activity/ArchivePanel';
@@ -20,7 +21,7 @@ export default function Profile() {
       : demo
         ? 'O perfil, as fichas e todo o histórico de demonstração serão apagados.'
         : 'Os dados offline ficam neste aparelho, vinculados à sua conta.',
-    
+
     !online && 'Sem conexão, a saída vale apenas neste aparelho.',
   ]
     .filter(Boolean)
@@ -38,20 +39,19 @@ export default function Profile() {
       <Button label="Diário de recuperação" onPress={() => router.push('/recuperacao')} />
       <Button label="Loja de recompensas" onPress={() => router.push('/loja')} />
       {!demo && configured && account && <Archive owner={account.id} disabled={busy || !online} />}
+      {!demo && configured && account && (
+        <AccountTools owner={account.id} disabled={busy || !online} />
+      )}
       <ThemePicker />
       {Platform.OS === 'web' && demo && configured && (
         <Button
           label="Usar conta por e-mail"
           quiet
           onPress={() => {
-            if (localStorage.getItem(socialKey()))
-              return Alert.alert(
-                'Saia do Social primeiro',
-                'Guarde sua chave pessoal antes de sair.',
-              );
+            // Keep legacy access until explicit proof of ownership in Social.
             Alert.alert(
               'Abrir uma conta separada?',
-              'O perfil local, seus treinos e suas fotos continuarão neste navegador. Nenhum dado local será importado automaticamente.',
+              'O perfil local, seus treinos e suas fotos continuarão neste navegador. Nenhum dado local será importado automaticamente. Guarde antes a chave do Social antigo para vinculá-lo.',
               [
                 { text: 'Cancelar' },
                 {

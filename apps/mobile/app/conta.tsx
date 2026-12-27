@@ -26,7 +26,8 @@ import {
 function Onboarding() {
   const [name, setName] = useState(demo && Platform.OS !== 'web' ? 'Alex' : '');
   const { busy } = useSession();
-  const [handle,setHandle]=useState(''), [result,show]=useState('');
+  const [handle, setHandle] = useState(''),
+    [result, show] = useState('');
 
   return (
     <Screen>
@@ -39,11 +40,46 @@ function Onboarding() {
         onChangeText={setName}
         maxLength={60}
       />
-      {!demo && <>
-      <Field label="Usuário único" value={handle} onChangeText={v=>{setHandle(v.toLowerCase());show('')}} maxLength={24} autoCapitalize="none"/>
-      <Body>Comece com uma letra. Use de 3 a 24 letras sem acentos, números ou _. Evite seu nome completo.</Body>
-      <Button quiet label="Verificar disponibilidade" onPress={async()=>{const {data,error}=await remote().rpc('account_identity',{op:'available',candidate:handle});show(error?'Tente novamente.':data?.available?'Disponível no momento.':'Usuário inválido, reservado ou já em uso.')}}/>
-      {!!result&&<Body>{result}</Body>}</>}
+      {!demo && (
+        <>
+          <Field
+            label="Usuário único"
+            value={handle}
+            onChangeText={(v) => {
+              setHandle(v.toLowerCase());
+              show('');
+            }}
+            maxLength={24}
+            autoCapitalize="none"
+          />
+          <Body>
+            Comece com uma letra. Use de 3 a 24 letras sem acentos, números ou _. Evite seu nome
+            completo.
+          </Body>
+          <Button
+            quiet
+            label="Verificar disponibilidade"
+            onPress={async () => {
+              try {
+                const { data, error } = await remote().rpc('account_identity', {
+                  op: 'available',
+                  candidate: handle,
+                });
+                show(
+                  error
+                    ? 'Tente novamente.'
+                    : data?.available
+                      ? 'Disponível no momento.'
+                      : 'Usuário inválido, reservado ou já em uso.',
+                );
+              } catch {
+                show('Sem conexão. Tente novamente.');
+              }
+            }}
+          />
+          {!!result && <Body>{result}</Body>}
+        </>
+      )}
       <ThemePicker />
       <BodyPicker />
       <Body>
@@ -53,8 +89,8 @@ function Onboarding() {
       </Body>
       <Button
         label={Platform.OS === 'web' ? 'Começar' : demo ? 'Iniciar demonstração' : 'Concluir'}
-        disabled={busy || !name.trim() || (!demo&&!/^[a-z][a-z0-9_]{2,23}$/.test(handle))}
-        onPress={() => finishProfile(name,handle)}
+        disabled={busy || !name.trim() || (!demo && !/^[a-z][a-z0-9_]{2,23}$/.test(handle))}
+        onPress={() => finishProfile(name, handle)}
       />
       {!demo && <Button quiet label="Sair" onPress={logout} disabled={busy} />}
     </Screen>
@@ -113,7 +149,7 @@ function Credentials() {
           disabled={busy}
           label="Abrir perfil local ou continuar offline"
           onPress={() => {
-            localStorage.setItem('kynex.email','local');
+            localStorage.setItem('kynex.email', 'local');
             location.assign('/');
           }}
         />
