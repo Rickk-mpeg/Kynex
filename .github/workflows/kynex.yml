@@ -37,6 +37,7 @@ jobs:
             test -n "$EXPO_PUBLIC_SUPABASE_URL" && test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" || exit 1
           fi
           npm run build:web
+          node scripts/check-release.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: kynex-web-${{ github.sha }}
@@ -44,4 +45,4 @@ jobs:
           retention-days: 5
           if-no-files-found: error
       - if: always()
-        run: echo "Build $GITHUB_SHA • ${{ job.status }} • a publicação no Sites é uma operação separada." >> "$GITHUB_STEP_SUMMARY"
+        run: echo "Build $GITHUB_SHA • ${{ job.status }} • verificar a publicação do Worker separadamente." >> "$GITHUB_STEP_SUMMARY"

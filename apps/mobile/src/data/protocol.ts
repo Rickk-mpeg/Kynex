@@ -18,7 +18,13 @@ export function parseCallback(input: string) {
     return null;
   const code = url.searchParams.get('code');
   const flowId = url.searchParams.get('sb_flow_id') ?? undefined;
-  if (!code || url.searchParams.getAll('code').length !== 1 || url.searchParams.has('error'))
+  if (
+    url.searchParams.getAll('sb_flow_id').length > 1 ||
+    url.searchParams.has('error_code') ||
+    !code ||
+    url.searchParams.getAll('code').length !== 1 ||
+    url.searchParams.has('error')
+  )
     return null;
   return { code, flowId };
 }

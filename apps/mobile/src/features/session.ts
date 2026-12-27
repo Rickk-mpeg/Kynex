@@ -1,3 +1,12 @@
+import {
+  accessError,
+  callbackError,
+  expired,
+  invalidLink,
+  normalizeHandle,
+  validReturn,
+  unavailable,
+} from '../data/access';
 import { prepareCloud, eraseCloudCache } from '../data/cloud';
 import { socialOwner } from '../social/identity';
 import { demo } from './demo';
@@ -15,7 +24,15 @@ import {
   networkAvailable,
   parseCallback,
 } from '../data/protocol';
-import { configured, ownerKey, recoveryKey, remote, sessionKey } from '../data/remote';
+import {
+  configured,
+  oauthKey,
+  startGoogle,
+  ownerKey,
+  recoveryKey,
+  remote,
+  sessionKey,
+} from '../data/remote';
 
 const demoId = 'demo-local';
 
@@ -62,26 +79,15 @@ function patch(changes: Partial<State>) {
 }
 
 const offline = 'Conecte-se à internet para acessar sua conta.';
-const invalidLink = 'Link inválido ou expirado. Solicite outro neste aparelho.';
-const retry = 'Não foi possível concluir. Verifique a conexão e tente novamente.';
+export function refreshLocal(owner: string) {
+  if (state.account?.id === owner) patch({ account: store.read(owner) });
+}
 
-function errorMessage(error: unknown) {
-  const code = (error as { code?: string } | null)?.code;
-  switch (code) {
-    case 'invalid_credentials':
-      return 'Confira seu e-mail e sua senha.';
-    case 'email_not_confirmed':
-      return 'Confirme seu e-mail antes de entrar.';
-    case 'weak_password':
-      return 'Escolha uma senha mais forte.';
-    case 'same_password':
-      return 'Escolha uma senha diferente da anterior.';
-    case 'over_email_send_rate_limit':
-    case 'over_request_rate_limit':
-      return 'Aguarde um pouco antes de tentar outra vez.';
-    default:
-      return retry;
-  }
+export function googleLogin() {
+  return run(async () => {
+    if (state.account || !state.online || demo || Platform.OS !== 'web') return;
+    if (!(await startGoogle())) patch({ notice: 'Entrada com Google indisponível no momento.' });
+  });
 }
 
 // Serializa o retorno dos links, a reconexão e as ações do usuário.
@@ -92,7 +98,7 @@ function run(action: () => Promise<void>, background = false) {
     try {
       await action();
     } catch (error) {
-      patch({ error: errorMessage(error) });
+      patch({ error: accessError(error) });
     } finally {
       patch({ busy: false, loadingProfile: false });
     }
@@ -122,7 +128,7 @@ async function sync() {
   const { data, error } = await client.auth.getUser();
   if (error || data.user?.id !== account.id) {
     if (error && ![400, 401, 403, 404].includes(error.status ?? 0)) {
-      patch({ error: retry });
+      patch({ error: unavailable });
       return;
     }
     patch({ account: null, error: 'Sessão encerrada. Entre novamente.' });
@@ -131,12 +137,12 @@ async function sync() {
     return;
   }
   const profile = await syncProfile(client, account.id, account.pending ? account.profile : null);
+  if (state.account?.id !== account.id) return;
   if (profile) {
     store.save(profile, false);
     patch({ account: store.read(account.id), error: '' });
   } else if (account.profile) {
-    store.removeProfile(account.id);
-    patch({ account: store.read(account.id) });
+    patch({ error: 'Perfil remoto não encontrado. A cópia deste aparelho foi preservada.' });
   }
 }
 
@@ -147,12 +153,24 @@ export function retrySync() {
 async function openLink(link: string) {
   if (state.account || !configured) return;
   const params = Platform.OS === 'web' ? webCallback(link, location.origin) : parseCallback(link);
-  if (Platform.OS === 'web' && !params) return;
+  if (Platform.OS === 'web') {
+    const url = new URL(link);
+    if (url.origin !== location.origin || !['/conta/', '/conta'].includes(url.pathname)) return;
+    const problem = callbackError(url);
+    if (!problem && !url.searchParams.has('code')) return;
+    history.replaceState(history.state, '', '/conta/');
+    const pending = localStorage.getItem(oauthKey);
+    localStorage.removeItem(oauthKey);
+    if (problem || !params || !validReturn(pending, params.flowId)) {
+      patch({ error: problem || invalidLink });
+      return;
+    }
+  }
   if (Platform.OS !== 'web' && !link.startsWith('kynex:')) return;
   if (Platform.OS === 'web' && params) {
     localStorage.setItem('kynex.email', 'enabled');
   }
-  if (Platform.OS === 'web' && params) history.replaceState(null, '', '/conta/');
+
   if (!params || !state.online) {
     patch({ error: state.online ? invalidLink : offline });
     return;
@@ -232,6 +250,7 @@ export function authenticate(mode: Mode, email: string, password: string) {
     if (demo) return;
     if (!state.online) return patch({ error: offline });
     if (state.account && mode !== 'reset') return;
+    if (Platform.OS === 'web') localStorage.removeItem(oauthKey);
     const auth = remote().auth;
     const redirect = Platform.OS === 'web' ? location.origin + '/conta/' : callback;
     if (mode === 'forgot') {
@@ -283,25 +302,52 @@ export function finishProfile(name: string, handle = '') {
   return run(async () => {
     if (!state.account || state.recovery || state.account.profile) return;
     const { id, theme } = state.account;
-    if (!demo) {
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    const profile = { id, display_name: name.trim(), timezone };
+    if (demo) {
+      store.save(profile, false, theme, true);
+    } else {
       if (!state.online) return patch({ error: offline });
-      const { data, error } = await remote().rpc('account_identity', {
-        op: 'claim',
-        candidate: handle,
+      const client = remote();
+      const user = await client.auth.getUser();
+      if (user.error) throw user.error;
+      if (user.data.user?.id !== id || state.account?.id !== id) return patch({ error: expired });
+      const { data, error } = await client.rpc('finish_profile', {
+        expected: id,
+        candidate: normalizeHandle(handle),
+        display_label: profile.display_name,
+        zone: timezone,
       });
       if (error) throw error;
-      if (data?.error)
-        return patch({
-          error:
-            data.error === 'taken'
-              ? 'Esse usuário já está em uso. Escolha outro.'
-              : 'Escolha um usuário válido e não reservado.',
-        });
+      if (data?.error) return patch({ error: accessError({ message: data.error }) });
+      if (state.account?.id !== id || data?.id !== id || !data.display_name || !data.timezone)
+        return patch({ error: accessError(null) });
+      store.save(
+        { id, display_name: data.display_name, timezone: data.timezone },
+        false,
+        theme,
+        true,
+      );
     }
-    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-    store.save({ id, display_name: name.trim(), timezone }, !demo, theme, true);
-    patch({ account: store.read(id) });
-    await sync();
+    refreshLocal(id);
+  });
+}
+
+export function renameProfile(owner: string, name: string) {
+  return run(async () => {
+    if (!state.online || state.recovery || state.account?.id !== owner || demo || !name.trim())
+      return;
+    const { data, error } = await remote()
+      .from('profiles')
+      .update({ display_name: name.trim() })
+      .eq('id', owner)
+      .select('id,display_name,timezone')
+      .single();
+    if (error) throw error;
+    if (state.account?.id !== owner || data?.id !== owner) return patch({ error: expired });
+    store.save(data, false);
+    refreshLocal(owner);
+    patch({ notice: 'Nome atualizado.' });
   });
 }
 

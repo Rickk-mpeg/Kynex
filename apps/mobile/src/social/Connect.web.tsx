@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
+import { accessError, normalizeHandle, validHandle } from '../data/access';
+import { accountScope } from './identity';
 import { remote } from '../data/remote';
 import { Body, Button, Card, Field } from '../ui/kit';
 
@@ -8,10 +10,12 @@ export function Connect({ refresh }: { refresh: () => void }) {
     [legacy, edit] = useState(''),
     [message, say] = useState(''),
     [busy, wait] = useState(false);
+  const owner = accountScope();
   useEffect(() => {
     void remote()
       .rpc('account_identity', { op: 'get' })
-      .then(({ data }) => {
+      .then(({ data, error }) => {
+        if (error) say(accessError(error));
         if (data?.handle) set(data.handle);
       });
   }, []);
@@ -23,7 +27,9 @@ export function Connect({ refresh }: { refresh: () => void }) {
         candidate: handle,
         legacy: legacy.trim() || null,
       });
-      if (error || data?.error)
+      if (owner !== accountScope()) return;
+      if (error && error.message !== 'invalid_session') return say(accessError(error));
+      if (error || data?.error || data?.handle !== handle)
         return say('Confira o usuário e a chave antiga. O vínculo exige a chave correta.');
       if (legacy.trim() === localStorage.getItem('kynex.social.session.v1'))
         localStorage.removeItem('kynex.social.session.v1');
@@ -45,7 +51,7 @@ export function Connect({ refresh }: { refresh: () => void }) {
       <Field
         label="Usuário da sua conta"
         value={handle}
-        onChangeText={(v) => set(v.trim().toLowerCase())}
+        onChangeText={(v) => set(normalizeHandle(v))}
         autoCapitalize="none"
         maxLength={24}
       />
@@ -56,7 +62,7 @@ export function Connect({ refresh }: { refresh: () => void }) {
       <Field label="Chave antiga, se houver" secureTextEntry value={legacy} onChangeText={edit} />
       {!!message && <Body>{message}</Body>}
       <Button
-        disabled={busy || !handle}
+        disabled={busy || !validHandle(handle)}
         label={legacy ? 'Vincular meu Social anterior' : 'Ativar Social'}
         onPress={() =>
           Alert.alert(

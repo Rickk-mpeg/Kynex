@@ -343,7 +343,9 @@ export async function synchronize(
   const queue = stage(db, owner);
   let cursor = opts.cursor;
   let more = true;
+  let batches = 0;
   while (active() && (queue.length || more)) {
+    if (++batches > 32) throw Error('Sincronização parcial. Retome do último lote confirmado.');
     let size = 0;
     const batch: Change[] = [];
     while (queue.length && batch.length < 40 && size < 650000) {
@@ -362,6 +364,9 @@ export async function synchronize(
       error ||
       data?.owner !== owner ||
       !Array.isArray(data.page) ||
+      data.page.length > 32 ||
+      !Array.isArray(data.accepted) ||
+      !Array.isArray(data.conflicts) ||
       data.accepted.length + data.conflicts.length !== batch.length
     )
       throw Error('Envio pendente');

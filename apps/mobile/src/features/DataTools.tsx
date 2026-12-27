@@ -70,9 +70,11 @@ export function DataTools({ owner, online }: { owner: string; online: boolean })
               ? 'Pausada'
               : s.running
                 ? 'Sincronizando…'
-                : s.failures
-                  ? 'Envio pendente. Tentaremos novamente.'
-                  : s.pending + ' alterações pendentes'}{' '}
+                : s.paused
+                  ? 'Envio pausado após seis falhas. Confira a conexão e toque em Sincronizar agora.'
+                  : s.failures
+                    ? 'Envio pendente. Tentaremos novamente.'
+                    : s.pending + ' alterações pendentes'}{' '}
             ·{' '}
             {s.last
               ? 'Última conclusão em ' + new Date(s.last).toLocaleString('pt-BR')

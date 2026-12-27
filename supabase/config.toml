@@ -6,7 +6,7 @@ port = 54322
 major_version = 17
 [auth]
 site_url = "kynex://auth"
-additional_redirect_urls = ["kynex://auth", "https://kynex-04.snowypause64.chatgpt.site/conta/"]
+additional_redirect_urls = ["https://kynex.hcordeirobrito.workers.dev/conta/", "https://kynex.hcordeirobrito.workers.dev/conta", "kynex://auth", "https://kynex-04.snowypause64.chatgpt.site/conta/"]
 minimum_password_length = 8
 [auth.email]
 enable_confirmations = true
