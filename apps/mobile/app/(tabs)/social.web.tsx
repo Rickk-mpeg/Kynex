@@ -1,9 +1,9 @@
 import { Connect } from '../../src/social/Connect.web';
 import { demo } from '../../src/features/demo';
 import { remote, configured } from '../../src/data/remote';
-import { Feed, Search, Pixels, SendImage, Photo } from '../../src/social/Community.web';
+import { Feed, Search, Avatar, SendImage, Photo } from '../../src/social/Community.web';
 import { Choices, Expand } from '../../src/strength/parts';
-import { trainingDatabase, useSession } from '../../src/features/session';
+import { trainingDatabase, useSession, cacheIdentity, readIdentity } from '../../src/features/session';
 import { streakStore } from '../../src/journey/streak';
 import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
@@ -89,6 +89,9 @@ export default function Social() {
       try {
         const result = await request(action, peer, value, nonce);
         if (seq.current !== id) return;
+        if (owner && !demo && result?.me && (action === 'avatar' || action === 'state'))
+          cacheIdentity(owner, result.me.name, true, result.portrait);
+        if (owner && !demo && action === 'delete') void readIdentity(owner);
         set(result);
         fail('');
         if (
@@ -225,7 +228,7 @@ export default function Social() {
           <Card>
             <Body>
               Use sua conta KYNEX para ativar o Social ou vincular uma chave antiga. Abra Meu perfil
-              e escolha Usar conta por e-mail.
+              e escolha Entrar na conta KYNEX.
             </Body>
           </Card>
         ) : (
@@ -346,7 +349,7 @@ export default function Social() {
             </Body>
           </Card>
         )}
-        {data.portraits?.[id] && <Pixels data={data.portraits[id]} size={48} />}
+        <Avatar data={data.portraits?.[id]} />
         {notice}
         <Card style={{ backgroundColor: c.soft }}>
           <View style={row}>
@@ -360,7 +363,7 @@ export default function Social() {
           {!demo ? (
             <Body>
               Após o aceite dos dois, a dupla conta automaticamente uma vez por dia de Brasília
-              quando ambos sincronizam uma atividade válida. Descanse quando precisar.
+              quando ambos sincronizam uma atividade válida. Ative a sincronização privada em Meu perfil para participar. Respeite o descanso.
             </Body>
           ) : (
             <Body>
@@ -574,7 +577,7 @@ export default function Social() {
           )}
           {data.friends.map((f) => (
             <Card key={f.id}>
-              {data.portraits?.[f.id] && <Pixels data={data.portraits[f.id]!} size={48} />}
+              <Avatar data={data.portraits?.[f.id]} />
               <Body strong>{f.name}</Body>
               {!!unread[f.id] && (
                 <Body>{unread[f.id] === 100 ? '99+' : unread[f.id]} não lidas</Body>
@@ -635,7 +638,7 @@ export default function Social() {
             <Body strong>{data.me.name}</Body>
             {data.community && (
               <>
-                {data.portrait && <Pixels data={data.portrait} size={48} />}
+                <Avatar data={data.portrait} />
                 <SendImage run={run} busy={busy} />
                 {owner && (
                   <Button
@@ -707,12 +710,12 @@ export default function Social() {
           )}
           <Button
             quiet
-            label="Excluir perfil social"
+            label={demo ? 'Excluir perfil social' : 'Apagar dados sociais e foto'}
             disabled={busy}
             onPress={() =>
               confirm(
                 'Excluir perfil social',
-                'Apaga suas amizades, mensagens, convites e ofensivas em dupla. Seus treinos locais serão mantidos.',
+                'Apaga foto da conta, publicações, amizades, mensagens, convites e ofensivas em dupla. Seus treinos serão mantidos.',
                 () => {
                   select('Amigos');
                   void run('delete');

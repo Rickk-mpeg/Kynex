@@ -22,10 +22,11 @@ export type SocialState = {
   feed?: {
     id: string;
     name: string;
+    pair?: string;
     mine: boolean;
     sport: string;
     at: string;
-    responses: { name: string; text: string | null }[];
+    responses: { pair?: string; mine?: boolean; name: string; text: string | null }[];
   }[];
   me: { code: string; name: string };
   friends: Pair[];

@@ -1,3 +1,4 @@
+import { GooglePhotoOffer } from '../src/features/AccountAvatar';
 import { useBackgroundCloud } from '../src/features/cloudSession';
 import { useEffect } from 'react';
 import { Stack } from 'expo-router';
@@ -56,6 +57,7 @@ export default function Layout() {
   const signedIn = !!account?.profile && !recovery;
   return (
     <>
+      {owner && owner !== 'demo-local' && <GooglePhotoOffer key={owner} owner={owner} />}
       <StatusBar barStyle={c.bg === '#0F1015' ? 'light-content' : 'dark-content'} />
       <Stack
         key={owner ?? 'login'}

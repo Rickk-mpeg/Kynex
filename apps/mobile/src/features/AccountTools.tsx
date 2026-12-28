@@ -5,7 +5,8 @@ import { remote } from '../data/remote';
 import { Card, Button, Body, Field } from '../ui/kit';
 
 export function AccountTools({ owner, disabled }: { owner: string; disabled: boolean }) {
-  const profile = useSession().account?.profile;
+  const {account, methods} = useSession();
+  const profile = account?.profile;
   const [name, setName] = useState(profile?.display_name ?? '');
   const [editing, edit] = useState(false),
     [current, old] = useState(''),
@@ -33,7 +34,7 @@ export function AccountTools({ owner, disabled }: { owner: string; disabled: boo
   }
   return (
     <Card>
-      <Body strong>Perfil privado</Body>
+      <Body strong>Conta KYNEX</Body>
       <Field label="Nome de exibição" value={name} onChangeText={setName} maxLength={60} />
       <Button
         label="Salvar nome"
@@ -41,6 +42,8 @@ export function AccountTools({ owner, disabled }: { owner: string; disabled: boo
         onPress={() => renameProfile(owner, name)}
       />
       <Body strong>Segurança da conta</Body>
+      {methods && <Body>{methods.google ? 'Google vinculado.' : 'Para usar o Google, entre com o mesmo e-mail confirmado. O Supabase verifica o vínculo. Não use outro endereço.'}</Body>}
+      {methods?.google && !methods.email && <Body>Para definir uma senha, saia e use Esqueci minha senha com o e-mail do Google. Abra o link no navegador em que fez o pedido.</Body>}
       {editing ? (
         <>
           <Field

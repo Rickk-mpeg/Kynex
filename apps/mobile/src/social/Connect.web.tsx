@@ -11,15 +11,17 @@ export function Connect({ refresh }: { refresh: () => void }) {
     [message, say] = useState(''),
     [busy, wait] = useState(false);
   const owner = accountScope();
+  const [claimed, lock] = useState(false);
   useEffect(() => {
     void remote()
       .rpc('account_identity', { op: 'get' })
       .then(({ data, error }) => {
         if (error) say(accessError(error));
-        if (data?.handle) set(data.handle);
+        if (data?.handle && owner === accountScope()) { set(data.handle); lock(true); }
       });
-  }, []);
+  }, [owner]);
   async function link() {
+    if (!owner || owner !== accountScope()) return;
     wait(true);
     try {
       const { data, error } = await remote().rpc('account_identity', {
@@ -28,6 +30,7 @@ export function Connect({ refresh }: { refresh: () => void }) {
         legacy: legacy.trim() || null,
       });
       if (owner !== accountScope()) return;
+      if (error?.message === 'already_connected') return say('Sua conta já está vinculada. Atualize antes de continuar.');
       if (error && error.message !== 'invalid_session') return say(accessError(error));
       if (error || data?.error || data?.handle !== handle)
         return say('Confira o usuário e a chave antiga. O vínculo exige a chave correta.');
@@ -48,13 +51,13 @@ export function Connect({ refresh }: { refresh: () => void }) {
         Seu usuário fica oculto na busca até você permitir. Aceite apenas pessoas conhecidas. Fotos
         e publicações exigem sua escolha. Bloqueie e denuncie contatos indesejados.
       </Body>
-      <Field
+      {claimed ? <Body strong>@{handle}</Body> : <Field
         label="Usuário da sua conta"
         value={handle}
         onChangeText={(v) => set(normalizeHandle(v))}
         autoCapitalize="none"
         maxLength={24}
-      />
+      />}
       <Body>
         Já usava o Social? Cole sua chave antiga antes de ativar. O vínculo preserva amizades e
         conversas e desativa a chave. Sem ela, você começa com um perfil vazio.
@@ -63,7 +66,7 @@ export function Connect({ refresh }: { refresh: () => void }) {
       {!!message && <Body>{message}</Body>}
       <Button
         disabled={busy || !validHandle(handle)}
-        label={legacy ? 'Vincular meu Social anterior' : 'Ativar Social'}
+        label={legacy ? 'Vincular meu Social anterior' : 'Usar meu usuário KYNEX'}
         onPress={() =>
           Alert.alert(
             'Confirmar vínculo com @' + handle + '?',

@@ -50,7 +50,7 @@ function GoogleButton({ disabled }: { disabled: boolean }) {
   return (
     <Button
       quiet
-      label={available ? 'Entrar com Google' : 'Entrar com Google — Em breve'}
+      label={available ? 'Entrar com Google' : 'Google indisponível'}
       disabled={disabled || !available}
       onPress={googleLogin}
     />
@@ -125,7 +125,7 @@ function Onboarding() {
       <Body>
         {demo
           ? 'Use um apelido. Seu perfil, fotos e treinos ficam neste dispositivo. Evite aparelhos compartilhados.'
-          : 'Seu nome e fuso horário ficam no seu perfil privado e neste aparelho. O acesso offline mantém uma cópia neste aparelho. Use um dispositivo privado.'}
+          : 'Sua conta é a mesma para os treinos e o Social. Amigos verão seu usuário. O nome e o fuso ficam no perfil privado. Use um dispositivo privado para a cópia offline.'}
       </Body>
       <Button
         label={Platform.OS === 'web' ? 'Começar' : demo ? 'Iniciar demonstração' : 'Concluir'}
