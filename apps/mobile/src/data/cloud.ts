@@ -1,3 +1,4 @@
+import { checkBackupRow } from './backupValidation.ts';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -119,24 +120,30 @@ export function records(db: DB, owner: string, options = empty, backup = false) 
       )
         throw Error('Foto local incompatível');
       if (!backup && entity === 'routes' && body.route === '[]') continue;
+      if (!backup && entity === 'tracks') {
+        const summary = JSON.parse(String(body.summary));
+        if ('route' in summary || 'points' in summary) throw Error('Rota dentro de resumo');
+      }
       const row = { entity, key: JSON.stringify(pk.map((k) => body[k])), body };
       out.set(idOf(row), row);
     }
   }
   return out;
 }
-function apply(db: DB, owner: string, r: RecordData, local = false) {
+function validateRow(db: DB, r: RecordData, local: boolean) {
   const { entity: t, key, body } = r;
   const { columns, pk } = schema(db, t);
   const values = JSON.parse(key);
-  if (!Array.isArray(values) || values.length !== pk.length) throw Error('Chave inválida');
+  if (!Array.isArray(values) || values.length !== pk.length ||
+    values.some(v => !(typeof v === 'string' && v.length) && !Number.isSafeInteger(v)) ||
+    JSON.stringify(values) !== key) throw Error('Chave inválida');
   if (body) {
     if (
       Object.keys(body).length !== columns.length ||
       columns.some(
         (k) =>
           !(k in body) ||
-          !(body[k] === null || typeof body[k] === 'string' || typeof body[k] === 'number'),
+          !(body[k] === null || typeof body[k] === 'string' || Number.isFinite(body[k])),
       ) ||
       JSON.stringify(pk.map((k) => body[k])) !== key
     )
@@ -156,6 +163,11 @@ function apply(db: DB, owner: string, r: RecordData, local = false) {
     for (const field of ['summary', 'route', 'payload'])
       if (field in body && t !== 'journey_records') JSON.parse(String(body[field]));
   }
+  return { columns, pk, values };
+}
+function apply(db: DB, owner: string, r: RecordData, local = false) {
+  const { entity: t, body } = r;
+  const { columns, pk, values } = validateRow(db, r, local);
   if (t === 'routes') {
     if (
       !db.runSync(
@@ -172,7 +184,7 @@ function apply(db: DB, owner: string, r: RecordData, local = false) {
   const field = ownerField(t);
   if (!body) {
     db.runSync(
-      'DELETE FROM ' + t + ' WHERE ' + field + '=? AND ' + pk.map((k) => k + '=?').join(' AND '),
+      'DELETE FROM ' + t + ' WHERE ' + field + '=?' + pk.map((k) => ' AND ' + k + '=?').join(''),
       owner,
       ...values,
     );
@@ -195,33 +207,6 @@ function apply(db: DB, owner: string, r: RecordData, local = false) {
     ...columns.map((k) => body[k]!),
     ...(t === 'tracks' ? ['[]'] : []),
   );
-}
-export function linkLocal(db: DB, owner: string) {
-  if (
-    !owner ||
-    owner === 'demo-local' ||
-    !db.getFirstSync('SELECT 1 FROM profile_cache WHERE id=?', owner)
-  )
-    throw Error('Conta inválida');
-  const source = 'demo-local';
-  if (!db.getFirstSync('SELECT 1 FROM profile_cache WHERE id=?', source))
-    throw Error('Perfil local ausente');
-  const rows = records(db, source, { photos: true, routes: true }, true);
-  db.withTransactionSync(() => {
-    db.runSync('INSERT INTO cloud_import VALUES(?,?)', source, owner);
-    const existing = records(db, owner, { photos: true, routes: true }, true);
-    for (const [key, r] of rows) {
-      if (existing.has(key)) {
-        if (r.entity === 'journey_records' && r.body?.id === 'pendingWelcome') continue;
-        if (
-          r.entity !== 'device_preferences' &&
-          canonical(existing.get(key)!.body) !== canonical(r.body)
-        )
-          throw Error('Conflito na importação');
-      }
-      apply(db, owner, r, true);
-    }
-  });
 }
 type Saved = { entity: string; key: string; body: string; rev: number };
 function bases(db: DB, owner: string) {
@@ -256,7 +241,9 @@ export function stage(db: DB, owner: string) {
         canonical(r.body),
       );
   });
-  return out;
+  // Remova vínculos antes dos arquivos, inclusive no limite entre duas páginas.
+  return out.sort((a,b) => Number(a.entity === 'photo_assets' && !a.body) -
+    Number(b.entity === 'photo_assets' && !b.body));
 }
 function ack(db: DB, owner: string, r: RecordData, rev: number) {
   db.runSync(
@@ -357,6 +344,8 @@ export async function synchronize(
     const { data, error } = await client.rpc('cloud_exchange', {
       expected: owner,
       after_rev: cursor,
+      include_photos: opts.photos,
+      include_routes: opts.routes,
       changes,
     });
     if (!active()) return;
@@ -432,30 +421,100 @@ export function backup(db: DB, owner: string) {
     ),
   };
 }
-export function restoreBackup(db: DB, owner: string, input: ReturnType<typeof backup>) {
-  if (input?.format !== 'kynex-7' || input.owner !== owner || !Array.isArray(input.rows))
-    throw Error('Arquivo incompatível');
+type FileData = ReturnType<typeof backup>;
+export type Source = 'local' | 'file' | 'legacy-file';
+function recover(
+  db: DB, owner: string, input: FileData, source: Source, preview: boolean,
+) {
+  const legacy = source !== 'file';
+  if (!owner || !db.getFirstSync('SELECT 1 FROM profile_cache WHERE id=?', owner) ||
+      (legacy && owner === 'demo-local') || input?.format !== 'kynex-7' ||
+      input.owner !== (legacy ? 'demo-local' : owner) || !Array.isArray(input.rows) ||
+      (input.conflicts !== undefined && !Array.isArray(input.conflicts)))
+    throw Error('Arquivo incompatível ou de outra conta');
+  const binding = db.getFirstSync<{ owner: string }>(
+    "SELECT owner FROM cloud_import WHERE source='demo-local'",
+  );
+  if (legacy && binding && (source === 'local' || binding.owner !== owner))
+    throw Error('Origem já vinculada');
   const present = records(db, owner, { photos: true, routes: true }, true);
-  db.withTransactionSync(() => {
-    for (const r of input.rows) {
-      if (!r.body || !tables.includes(r.entity) || typeof r.key !== 'string')
-        throw Error('Arquivo inválido');
-      const old = present.get(idOf(r));
-      if (old) {
-        if (r.entity === 'device_preferences' || canonical(old.body) === canonical(r.body))
-          continue;
-        throw Error('Dados divergentes');
-      }
-      if (
-        r.entity === 'journey_records' &&
-        String(r.body.id).startsWith('photo:') &&
-        !String(r.body.payload).startsWith('data:image/jpeg;base64,')
-      )
-        throw Error('Imagem inválida');
-      apply(db, owner, r, true);
-      present.set(idOf(r), r);
+  const seen = new Map<string, RecordData>();
+  const counts = {
+    added: 0, repeated: 0, kept: 0, conflicts: 0, workouts: 0, templates: 0,
+    cardio: 0, photos: 0, routes: 0, events: 0, archived: input.conflicts?.length ?? 0,
+  };
+  // Validate every record, including existing IDs, before changing the destination.
+  for (const r of input.rows) {
+    if (!r?.body || typeof r.body !== 'object' || Array.isArray(r.body) ||
+      !tables.includes(r.entity) || typeof r.key !== 'string') throw Error('Registro inválido');
+    checkBackupRow(r.entity, r.body);
+    const key = idOf(r);
+    const same = seen.get(key);
+    if (same) {
+      if (canonical(same.body) !== canonical(r.body)) throw Error('Chave duplicada divergente');
+      counts.repeated++;
+      continue;
     }
-  });
+    seen.set(key, r);
+  }
+  const rollback = new Error('Prévia');
+  try {
+    db.withTransactionSync(() => {
+      if (source === 'local') {
+        if (!input.profile) throw Error('Perfil local ausente');
+        db.runSync('INSERT INTO cloud_import VALUES(?,?)', 'demo-local', owner);
+      }
+      // Backups can be reordered. Restore parents before attachments.
+      const rows = [...seen.values()].sort((a,b) => tables.indexOf(a.entity) - tables.indexOf(b.entity));
+      for (const r of rows) {
+        const t = r.entity, body = r.body!, old = present.get(idOf(r));
+        if (old) {
+          validateRow(db, r, true);
+          if (canonical(old.body) === canonical(body)) counts.repeated++;
+          else if (t === 'routes' && old.body?.route === '[]') {
+            apply(db, owner, r, true);
+            counts.added++;
+            counts.routes++;
+          }
+          else if ((t === 'routes' && body.route === '[]') || t === 'device_preferences' || t === 'training_profiles' ||
+            t === 'streak_days' || t === 'weekly_rules' || t === 'continuity_days' ||
+            (t === 'journey_records' && body.kind === 'setting' && !String(body.id).startsWith('photo:')) ||
+            (t === 'xp_transactions' && old.body?.amount === body.amount) ||
+            (t === 'wallet_entries' && old.body?.delta === body.delta)) counts.kept++;
+          else counts.conflicts++;
+          continue;
+        }
+        if (t === 'strength_records' && (body.kind === 'history' || body.kind === 'active') &&
+          db.getFirstSync("SELECT 1 FROM strength_records WHERE owner=? AND id=? AND kind IN ('history','active')", owner, body.id!))
+          throw Error('Sessão duplicada');
+        apply(db, owner, r, true);
+        counts.added++;
+        if (t === 'strength_records' && body.kind === 'history') counts.workouts++;
+        if (t === 'strength_records' && body.kind === 'template') counts.templates++;
+        if (t === 'tracks' && body.day) counts.cardio++;
+        if (t === 'routes' && body.route !== '[]') counts.routes++;
+        if (t === 'photo_assets' || (t === 'journey_records' && String(body.id).startsWith('photo:'))) counts.photos++;
+        if (t === 'journey_records' && body.kind === 'event') counts.events++;
+      }
+      if (db.getFirstSync(
+        'SELECT 1 FROM photo_links l LEFT JOIN photo_assets a ON a.owner=l.owner AND a.id=l.asset WHERE l.owner=? AND a.id IS NULL', owner,
+      )) throw Error('Vínculo ausente');
+      if (preview) throw rollback;
+      if (counts.conflicts) throw Error('Dados divergentes');
+    });
+  } catch (e) {
+    if (e !== rollback) throw e;
+  }
+  return counts;
+}
+export function previewBackup(db: DB, owner: string, input: FileData, source: Source = 'file') {
+  return recover(db, owner, input, source, true);
+}
+export function linkLocal(db: DB, owner: string) {
+  return recover(db, owner, backup(db, 'demo-local'), 'local', false);
+}
+export function restoreBackup(db: DB, owner: string, input: FileData, legacy = false) {
+  return recover(db, owner, input, legacy ? 'legacy-file' : 'file', false);
 }
 export function eraseCloudCache(db: DB, owner: string) {
   for (const t of ['cloud_meta', 'cloud_base', 'cloud_queue', 'cloud_conflicts'])

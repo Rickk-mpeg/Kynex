@@ -21,7 +21,7 @@ for (const path of ['/', '/release.json', '/boot.js', '/kynex-sql.js'])
 let hasBuild = false;
 for (const path of files) {
   assert.match(path, /^\/(?!\/)[^?#]*$/);
-  const file = read(path === '/' ? '/index.html' : path);
+  const file = read(path.endsWith('/') ? path + 'index.html' : path);
   assert.ok(file.length, path);
   if (path.endsWith('.js')) {
     assert.doesNotMatch(
@@ -33,3 +33,11 @@ for (const path of files) {
 }
 assert.ok(hasBuild);
 console.log('Versão, rotas e cache validados', version, build, files.length);
+
+for (const [route, title] of [['privacidade','Política de Privacidade'],['termos','Termos de Uso']]) {
+  const doc = read('/' + route + '/index.html');
+  assert.ok(files.includes('/' + route + '/'));
+  assert.ok(doc.includes('<h1>' + title + '</h1>'));
+  assert.ok(doc.includes('mailto:kynex.app@gmail.com'));
+  assert.doesNotMatch(doc, /<script|kynex-sql/);
+}

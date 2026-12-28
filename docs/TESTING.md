@@ -1,3 +1,5 @@
+> Referência atual: [QA 0.5.7](STABILIZATION_0.5.7.md). Executar CI completa e scripts SQL em banco descartável, distinguir integração real, mocks e aparelhos físicos. Nunca testar usando dados reais de terceiros. Os relatórios abaixo documentam marcos históricos.
+
 # Testes e critérios
 
 > [0.4 web pilot](PWA_0.4.md) supersedes older platform and Social plans. Public PWA, local workouts and optional open Social registration. No APK or workout synchronization in this milestone.

@@ -1,3 +1,6 @@
+import { PermissionSettings } from '../src/features/Permissions';
+import { AccountAvatar } from '../src/features/AccountAvatar';
+import { Legal } from '../src/features/Legal';
 import { AccountTools } from '../src/features/AccountTools';
 import { socialKey } from '../src/social/identity';
 import { BodyPicker } from '../src/journey/BodyPicker';
@@ -17,7 +20,7 @@ export default function Profile() {
   const journey = useJourney(account?.id);
   const message = [
     Platform.OS === 'web' && demo
-      ? 'Apaga definitivamente deste navegador o perfil, planos, Agenda, fotos, treinos em andamento, rotas, histórico, diário, XP e itens. O Social é separado.'
+      ? 'Apaga definitivamente deste navegador o perfil, planos, Agenda, fotos, treinos em andamento, rotas, histórico, diário, XP e itens. A conta KYNEX fica preservada.'
       : demo
         ? 'O perfil, as fichas e todo o histórico de demonstração serão apagados.'
         : 'Os dados offline ficam neste aparelho, vinculados à sua conta.',
@@ -30,6 +33,7 @@ export default function Profile() {
     <Screen>
       <Title>Meu perfil</Title>
       <Card>
+        {!demo && account && <AccountAvatar key={account.id} owner={account.id} />}
         <Body strong>{account?.profile?.display_name}</Body>
         {journey && account && wallet(trainingDatabase(), account.id).inventory('title') > 0 && (
           <Body>No meu ritmo</Body>
@@ -45,14 +49,16 @@ export default function Profile() {
         <AccountTools owner={account.id} disabled={busy || !online} />
       )}
       <ThemePicker />
+      <PermissionSettings />
+      <Legal />
       {Platform.OS === 'web' && demo && configured && (
         <Button
-          label="Usar conta por e-mail"
+          label="Entrar na conta KYNEX"
           quiet
           onPress={() => {
             // Keep legacy access until explicit proof of ownership in Social.
             Alert.alert(
-              'Abrir uma conta separada?',
+              'Entrar na conta KYNEX?',
               'O perfil local, seus treinos e suas fotos continuarão neste navegador. Nenhum dado local será importado automaticamente. Guarde antes a chave do Social antigo para vinculá-lo.',
               [
                 { text: 'Cancelar' },
@@ -92,7 +98,7 @@ export default function Profile() {
         }
         disabled={busy}
         onPress={() =>
-          Platform.OS === 'web' && localStorage.getItem(socialKey())
+          Platform.OS === 'web' && demo && localStorage.getItem(socialKey())
             ? Alert.alert('Abra o Social', 'Guarde sua chave e saia do Social antes de continuar.')
             : Alert.alert(
                 Platform.OS === 'web' && demo

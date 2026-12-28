@@ -7,6 +7,9 @@ import { trainingDatabase, useSession } from '../features/session';
 import { tracks, timeline } from '../activity/repository';
 import { repository } from '../strength/model';
 
+import { boundedFetch } from '../data/access';
+import { accountScope } from './identity';
+
 type Run = (action: Action, peer?: string, value?: string, nonce?: string) => Promise<void>;
 export function Pixels({ data, size }: { data: string; size: number }) {
   const src = useMemo(() => {
@@ -36,9 +39,32 @@ export function Pixels({ data, size }: { data: string; size: number }) {
     <Body>Carregando foto…</Body>
   );
 }
-export function SendImage({ peer, run, busy }: { peer?: string; run: Run; busy: boolean }) {
+export function Avatar({ data }: { data?: string | null }) {
+  return data ? <Pixels data={data} size={48} /> :
+    <View accessibilityLabel="Sem foto" style={{borderRadius:24,width:48,height:48,alignItems:'center',justifyContent:'center',backgroundColor:'#7344c9'}}>
+      <span aria-hidden="true" style={{color:'white',fontWeight:700}}>K</span>
+    </View>;
+}
+
+export function SendImage({ peer, run, busy, capture, google }: {
+  peer?: string; run: Run; busy: boolean; capture?: boolean; google?: string;
+}) {
+  const owner = accountScope();
+  async function importGoogle(url: string) {
+    wait(true);
+    try {
+      const response = await boundedFetch(url, {
+        credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-store'
+      });
+      if (!response.ok || Number(response.headers.get('content-length')) > 8388608) throw Error();
+      const blob = await response.blob();
+      if (owner === accountScope()) await choose(blob);
+    } catch {
+      Alert.alert('Foto do Google indisponível. Escolha uma foto do aparelho.');
+    } finally { wait(false); }
+  }
   const [loading, wait] = useState(false);
-  async function choose(file: File) {
+  async function choose(file: Blob) {
     wait(true);
     const url = URL.createObjectURL(file);
     try {
@@ -78,7 +104,7 @@ export function SendImage({ peer, run, busy }: { peer?: string; run: Run; busy: 
           { text: 'Cancelar' },
           {
             text: 'Confirmar',
-            onPress: () => void run(peer ? 'photo' : 'avatar', peer, value, nonce),
+            onPress: () => owner === accountScope() && void run(peer ? 'photo' : 'avatar', peer, value, nonce),
           },
         ],
       );
@@ -93,9 +119,11 @@ export function SendImage({ peer, run, busy }: { peer?: string; run: Run; busy: 
     <Button
       quiet
       disabled={loading || busy}
-      label={loading ? 'Preparando…' : peer ? 'Enviar foto' : 'Escolher foto de perfil'}
+      label={loading ? 'Preparando…' : peer ? 'Enviar foto' : google ? 'Usar foto do Google' : capture ? 'Tirar foto' : 'Escolher foto de perfil'}
       onPress={() => {
+        if (google) { void importGoogle(google); return; }
         const input = document.createElement('input');
+        if (capture) input.capture = 'user';
         input.type = 'file';
         input.accept = 'image/png,image/jpeg,image/webp';
         input.onchange = () => {
@@ -219,14 +247,16 @@ export function Feed({ data, run, busy }: { data: SocialState; run: Run; busy: b
       )}
       {data.feed?.map((p) => (
         <Card key={p.id}>
+          <Avatar data={p.mine ? data.portrait : p.pair && data.portraits?.[p.pair]} />
           <Body strong>
             {p.name} · {p.sport}
           </Body>
           <Body>{new Date(p.at).toLocaleString('pt-BR')}</Body>
           {p.responses.map((r, i) => (
-            <Body key={i}>
-              {r.name} · {r.text ?? '👏'}
-            </Body>
+            <View key={i} style={{flexDirection:'row',alignItems:'center',gap:8}}>
+              <Avatar data={r.mine ? data.portrait : r.pair && data.portraits?.[r.pair]} />
+              <View style={{flex:1}}><Body>{r.name} · {r.text ?? '👏'}</Body></View>
+            </View>
           ))}
           {p.mine ? (
             <Button

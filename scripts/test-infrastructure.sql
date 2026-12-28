@@ -15,10 +15,18 @@ begin
  perform set_config('request.jwt.claim.sub',a::text,true);
  assert public.account_identity('claim','admin')->>'error'='invalid_handle';
  assert public.account_identity('connect','Kynex_test_A')->>'handle'='kynex_test_a';
+ assert public.account_identity('get')->>'owner'=a::text;
+ assert public.account_identity('get')->>'connected'='true';
+ perform public.account_social('avatar',null,repeat('B',9216));
+ assert left(public.account_identity('get')->>'portrait',4)='BBBB';
+ perform public.account_social('avatar',null,'');
+ assert public.account_identity('get')->>'portrait' is null;
  perform public.account_social('avatar',null,repeat('A',9216));
+ assert left(public.account_identity('get')->>'portrait',4)='AAAA';
  perform set_config('request.jwt.claim.sub',b::text,true);
  assert public.account_identity('claim','KYNEX_TEST_A')->>'error'='taken';
  perform public.account_identity('connect','kynex_test_b');
+ assert public.account_identity('get')->>'portrait' is null;
  assert public.account_social('search',null,'kynex_test_a')->'matches'='[]'::jsonb;
  perform set_config('request.jwt.claim.sub',a::text,true);
  perform public.account_social('directory',null,'yes');

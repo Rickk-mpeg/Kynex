@@ -1,12 +1,12 @@
 # KYNEX — instruções permanentes de desenvolvimento
 
-Atualizado em 27/12/2026. Repositório: `Rickk-mpeg/Kynex`. Idioma do produto e dos relatórios: pt-BR.
+Atualizado em 28/12/2026. Repositório: `Rickk-mpeg/Kynex`. Idioma do produto e dos relatórios: pt-BR.
 
 ## 1. Missão e estado do produto
 
 KYNEX — Your way to be healthy. Aplicativo de organização e registro de atividades, offline-first, com identidade roxa, acessibilidade e privacidade por padrão. Expo, React Native, TypeScript, SQLite (SQL.js/IndexedDB na web), PWA e Supabase. Produção: https://kynex.hcordeirobrito.workers.dev/. Android nativo é alvo futuro; iOS e desktop via PWA atualmente. Não confundir PWA com APK.
 
-A 0.5.6 foi publicada segundo o proprietário, que confirmou cadastro, SMTP, Google OAuth e mensagens. Isso não substitui auditoria técnica. Ofensivas individual e em dupla estão com regressão; feed não homologado; páginas legais ainda inexistentes; limite relatado de dez usuários Google precisa ser investigado, não presumido. A conta unificada deve permitir autenticação por e-mail e Google, recuperação, nome de usuário único, perfil e Social; preservar modo local e sincronização privada opcional. IA permanece engavetada; Personal por regras determinísticas, editáveis, sem prescrição. Academias, professores e integrações de saúde/smartwatch ficam para escopo posterior aprovado.
+0.5.7 — Stabilization: referência atual em docs/STABILIZATION_0.5.7.md. Consultar release.json, commit e evidências de QA antes de declarar publicação. IA permanece engavetada; Personal por regras determinísticas. Guardar o escopo de saúde, relógios, academias e professores para fases aprovadas.
 
 ## 2. Fonte de verdade e escopo
 
@@ -15,8 +15,8 @@ Antes de editar, ler este arquivo, instruções AGENTS.md mais específicas, REA
 ### Próximos marcos
 
 - 0.5.7 — Stabilization: corrigir ofensivas, preservar histórico e validar migração/importação 0.4/0.5, publicar páginas legais reais, auditar feed, autenticação, sincronização, segurança e limite Google. Priorizar regressões e proteção de dados.
-- 0.5.8 — Social Expansion (proposta, aprovação separada): grupos privados por convite, chat coletivo, feed voluntário, permissões, bloqueio, denúncia e moderação; eventos e calendário conforme escopo aprovado.
-- 0.5.9 — Quality Assurance (proposta): auditoria de segurança, desempenho, compatibilidade, recuperação e qualidade.
+- 0.5.8 — Community (proposta, aprovação separada): grupos privados por convite, chat coletivo, feed voluntário, permissões, bloqueio, denúncia e moderação; eventos e calendário conforme escopo aprovado.
+- 0.5.9 — Polish & QA (proposta): auditoria de segurança, desempenho, compatibilidade, recuperação e qualidade.
 - 0.6 — redesign (direção aprovada, escopo detalhado a aprovar): design system próprio, interface nativa e minimalista, roxo como destaque, menos cards aninhados, sombras e gradientes, hierarquia tipográfica, espaçamento consistente e uma ação principal por tela. Prototipar e obter aprovação antes de substituir interfaces. Preservar funções e dados. Replanejar os marcos antigos de saúde e recuperação com o proprietário; não cancelá-los implicitamente.
 
 Não iniciar uma versão posterior sem autorização. Não incluir grupos ou redesign completo na 0.5.7 sem aprovação específica.

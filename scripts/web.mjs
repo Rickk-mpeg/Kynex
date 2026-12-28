@@ -46,7 +46,7 @@ if (!html.includes('/kynex-sql.js'))
 <link rel="apple-touch-icon" href="/icon-180.png">
 <meta name="referrer" content="no-referrer">
 <meta name="kynex-build" content="${version}+${build}">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self' blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' https://lh3.googleusercontent.com https://*.supabase.co wss://*.supabase.co data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self' blob:">
 <script src="/kynex-sql.js"></script>
 <script defer src="/boot.js"></script>
 </head>`,
@@ -76,6 +76,11 @@ for (const route of [
 }
 const hash = createHash('sha256').update(readFileSync('index.html'));
 for (const file of files) hash.update(file).update(readFileSync('.' + file));
+for (const page of ['privacidade', 'termos']) {
+  const path = '/' + page + '/';
+  hash.update(path).update(readFileSync('.' + path + 'index.html'));
+  files.push(path);
+}
 const worker = readFileSync('../../../scripts/offline.js', 'utf8');
 writeFileSync(
   'sw.js',

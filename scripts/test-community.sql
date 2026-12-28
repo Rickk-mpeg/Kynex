@@ -21,12 +21,17 @@ begin
  assert r->'portraits'->>pr::text is not null;
  post:=(r->'feed'->0->>'id')::uuid;
  assert post is not null;
+ assert (r->'feed'->0->>'pair')::uuid = pr;
+ assert r->'feed'->0->>'mine'='false';
  perform public.kynex_social(y,'like',post,'',gen_random_uuid());
  perform public.kynex_social(y,'like',post,'',gen_random_uuid());
  perform public.kynex_social(y,'comment',post,'Legal',gen_random_uuid());
  r:=public.kynex_social(x,'post',null,'Pedal',msg);
  assert jsonb_array_length(r->'feed')=1;
  assert jsonb_array_length(r->'feed'->0->'responses')=2;
+ assert (r->'feed'->0->'responses'->0->>'pair')::uuid=pr;
+ assert r->'feed'->0->'responses'->0->>'mine'='false';
+ assert public.kynex_social(y)->'feed'->0->'responses'->0->>'mine'='true';
  assert public.kynex_social(z)->'feed'='[]'::jsonb;
  begin
  perform public.kynex_social(y,'photo',pr,'bad',msg);assert false;
@@ -48,6 +53,7 @@ begin
  assert public.kynex_social(x)->'challenge'->pr::text->>'people'='2';
  perform public.kynex_social(y,'block',pr);
  assert public.kynex_social(y)->'challenge'='{}'::jsonb;
+ assert public.kynex_social(y)->'portraits'='{}'::jsonb;
  assert public.kynex_social(y)->'streaks'='{}'::jsonb;
  assert jsonb_array_length(public.kynex_social(y)->'feed')=1;
  begin

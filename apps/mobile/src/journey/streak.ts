@@ -1,3 +1,5 @@
+import { eligible, sports } from '../activity/track.ts';
+import type { Result } from '../activity/repository';
 import { wallet } from './wallet.ts';
 import { continuity } from './continuity.ts';
 import type { SQLiteDatabase } from 'expo-sqlite';
@@ -69,8 +71,9 @@ export function streakStore(db: SQLiteDatabase, owner: string) {
     };
     const base = states.get(shiftDay(today, -1))?.count ?? prior;
     const count = enabled
-      ? (states.get(today)?.count ??
-        base + Number(done.has(today) || (!!base && protectedOn(today))))
+      ? done.has(today)
+        ? base + 1
+        : (states.get(today)?.count ?? base + Number(!!base && protectedOn(today)))
       : consecutive(done, safe, today);
     const goals = db.getAllSync<Goal>(
       'SELECT target,completed FROM streak_goals WHERE owner=? ORDER BY selected DESC,rowid DESC',
@@ -131,6 +134,50 @@ export function streakStore(db: SQLiteDatabase, owner: string) {
       }
     }
   }
+  // Reconstitui apenas o índice derivado. Nenhum bônus ou celebração é reproduzido.
+  function repairHistory(now: number) {
+    const today = dayKey(now);
+    const known = new Set(
+      db.getAllSync<{ day: string }>('SELECT day FROM streak_days WHERE owner=?', owner)
+        .map((row) => row.day),
+    );
+    let repaired = false;
+    function add(day: string, id: string, zone?: string) {
+      if (known.has(day) || day > today || !/^\d{4}-\d\d-\d\d$/.test(day) || shiftDay(day, 0) !== day)
+        return;
+      db.runSync(
+        'INSERT OR IGNORE INTO streak_days(owner,day,source,zone,celebrated) VALUES(?,?,?,?,1)',
+        owner, day, id, zone ?? null,
+      );
+      known.add(day);
+      repaired = true;
+    }
+    for (const row of db.getAllSync<{ id: string; payload: string }>(
+      "SELECT id,payload FROM strength_records WHERE owner=? AND kind='history' ORDER BY rowid",
+      owner,
+    )) {
+      const w = JSON.parse(row.payload) as Workout;
+      // Datas guardadas não mudam ao abrir a conta em outro fuso.
+      if (w.id !== row.id || !w.localDate || known.has(w.localDate) || !Array.isArray(w.entries))
+        continue;
+      if (w.ended !== null && w.started <= w.ended && w.ended <= now && validActivity(w))
+        add(w.localDate, w.id, w.zone);
+    }
+    for (const row of db.getAllSync<{ id: string; day: string; summary: string }>(
+      'SELECT id,day,summary FROM tracks WHERE owner=? AND day IS NOT NULL AND day<=? ORDER BY rowid',
+      owner, today,
+    )) {
+      if (known.has(row.day)) continue;
+      const t = JSON.parse(row.summary) as Result;
+      if (
+        t.id === row.id && t.status === 'review' && sports.includes(t.sport) &&
+        t.valid === true && Number.isFinite(t.ended) && t.started <= t.ended && t.ended <= now &&
+        Number.isFinite(t.elapsed) && Number.isFinite(t.meters) && Number.isInteger(t.pointCount) &&
+        eligible(t.elapsed, t.meters, t.pointCount)
+      ) add(row.day, row.id);
+    }
+    return repaired;
+  }
   function reward(id: string, day: string, at: number, zone: string) {
     const added = db.runSync(
       'INSERT OR IGNORE INTO streak_days(owner,day,source,zone) VALUES(?,?,?,?)',
@@ -148,14 +195,18 @@ export function streakStore(db: SQLiteDatabase, owner: string) {
   }
   return {
     read,
-    advance(now: number) {
-      if (!daily.settings().length) return;
+    advance(now: number, checkHistory = true) {
+      const repaired = checkHistory && repairHistory(now);
+      if (!daily.settings().length) {
+        if (repaired) settle(now);
+        return;
+      }
       const s = read(now);
       if (!s.todayRule) return;
       const closed = daily.close(now, s.done, s.safe, s.prior);
       // Avoid a second full read on every foreground timer tick with no day transition.
       if (
-        closed.length ||
+        repaired || closed.length ||
         (s.target && s.count >= s.target && !s.goals[0]?.completed) ||
         s.count >= (s.milestones[0]?.target ?? 0) + 30
       )

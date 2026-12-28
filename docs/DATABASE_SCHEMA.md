@@ -1,3 +1,5 @@
+> Atualização 0.5.7: o banco remoto usa public.profiles, activity_archive e social_signal; as 12 tabelas privadas em kynex_private usam RLS. Migrações históricas foram executadas no editor SQL, sem histórico CLI. Não usar db push ou reset sem reconciliação. As migrações de foto de conta, ofensiva e consentimento de mídia estão em supabase/migrations/20261227234*, 20261227235*; a nova assinatura cloud_exchange recebe include_photos e include_routes. O SQLite local mantém esquema versionado, dados por dono, cloud_import e cloud_meta/base/queue/conflicts. Ver [relatório](STABILIZATION_0.5.7.md). O texto abaixo descreve os modelos anteriores.
+
 > O SQLite local chegou à versão 4. [Journey](JOURNEY.md#032) detalha a migração, o extrato e as preferências. A estrutura abaixo é o modelo de referência para etapas futuras.
 
 > [0.4 web pilot](PWA_0.4.md) supersedes older platform and Social plans. Public PWA, local workouts and optional open Social registration. No APK or workout synchronization in this milestone.

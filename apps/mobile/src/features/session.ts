@@ -1,3 +1,4 @@
+import { accountMethods, cachedAccount } from '../data/account';
 import {
   accessError,
   callbackError,
@@ -37,6 +38,8 @@ import {
 const demoId = 'demo-local';
 
 type State = {
+  identity?: ReturnType<typeof cachedAccount>;
+  methods?: ReturnType<typeof accountMethods>;
   ready: boolean;
   busy: boolean;
   loadingProfile: boolean;
@@ -73,6 +76,14 @@ export function useSession() {
   return useSyncExternalStore(subscribe, () => state);
 }
 function patch(changes: Partial<State>) {
+  if ('account' in changes && changes.account?.id !== state.account?.id) {
+    state = { ...state, identity: undefined, methods: undefined };
+    const owner = changes.account?.id;
+    if (owner && !demo && Platform.OS === 'web') {
+      try { state.identity = cachedAccount(owner, localStorage.getItem(ownerKey + '.profile.' + owner)); }
+      catch { /* Sem cache. */ }
+    }
+  }
   state = { ...state, ...changes };
   socialOwner(state.account?.id);
   listeners.forEach((listener) => listener());
@@ -121,6 +132,22 @@ async function enter(id: string, recovery = false) {
   if (!recovery) await sync();
 }
 
+export function cacheIdentity(owner: string, handle: string, connected: boolean, portrait?: string) {
+  if (owner !== state.account?.id || state.recovery || demo) return;
+  const raw = JSON.stringify({ owner, handle, connected, portrait });
+  patch({ identity: cachedAccount(owner, raw) });
+  if (Platform.OS === 'web') {
+    try { localStorage.setItem(ownerKey + '.profile.' + owner, raw); }
+    catch { /* A foto continua disponível na conta. */ }
+  }
+}
+
+export async function readIdentity(owner: string) {
+  if (owner !== state.account?.id || state.recovery || demo || !state.online) return;
+  const { data, error } = await remote().rpc('account_identity', { op: 'get' });
+  if (!error && data?.owner === owner) cacheIdentity(owner, data.handle, data.connected, data.portrait);
+}
+
 async function sync() {
   const account = state.account;
   if (demo || !account || state.recovery || !state.online || !configured) return;
@@ -136,11 +163,14 @@ async function sync() {
     await SecureStore.deleteItemAsync(sessionKey);
     return;
   }
+  if (state.account?.id !== account.id) return;
+  patch({ methods: accountMethods(data.user.identities) });
   const profile = await syncProfile(client, account.id, account.pending ? account.profile : null);
   if (state.account?.id !== account.id) return;
   if (profile) {
     store.save(profile, false);
     patch({ account: store.read(account.id), error: '' });
+    await readIdentity(account.id);
   } else if (account.profile) {
     patch({ error: 'Perfil remoto não encontrado. A cópia deste aparelho foi preservada.' });
   }
@@ -192,6 +222,12 @@ export function initialize() {
     prepareCloud(db);
     store = localStore(db);
     if (demo) {
+      if (Platform.OS === 'web' && configured &&
+          db.getFirstSync("SELECT 1 FROM cloud_import WHERE source='demo-local'")) {
+        localStorage.setItem('kynex.email','enabled');
+        location.replace('/conta/');
+        return;
+      }
       patch({ ready: true, account: store.read(demoId) });
       return;
     }
@@ -330,6 +366,7 @@ export function finishProfile(name: string, handle = '') {
       );
     }
     refreshLocal(id);
+    if (!demo) await readIdentity(id);
   });
 }
 
@@ -407,6 +444,10 @@ export function deleteAccount(owner: string) {
         error: 'Para excluir a conta, saia e entre novamente. Confirme em até cinco minutos.',
       });
     patch({ account: null, recovery: false, notice: 'Conta excluída.' });
+    if (Platform.OS === 'web') {
+      localStorage.removeItem(ownerKey + '.profile.' + owner);
+      localStorage.removeItem('kynex.photoChoice.' + owner);
+    }
     await Promise.all(
       [ownerKey, recoveryKey, sessionKey].map((key) => SecureStore.deleteItemAsync(key)),
     );

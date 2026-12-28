@@ -16,13 +16,13 @@ export function useJourney(owner?: string) {
   useFocusEffect(
     useCallback(() => {
       if (!owner) return;
-      function update() {
+      function update(checkHistory = true) {
         const time = Date.now();
         try {
           const db = trainingDatabase();
           db.withTransactionSync(() => {
             plans(db, owner!, randomUUID).extend(time);
-            streakStore(db, owner!).advance(time);
+            streakStore(db, owner!).advance(time, checkHistory);
             ledger(db, owner!).reconcile(time);
           });
           setError('');
@@ -42,7 +42,7 @@ export function useJourney(owner?: string) {
         const d = new Date();
         timer = setTimeout(
           () => {
-            update();
+            update(false);
             schedule();
           },
           Math.min(
