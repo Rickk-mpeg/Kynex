@@ -9,7 +9,7 @@ A trilha registra o papel de conexão e o papel efetivo do PostgreSQL, o horári
 ## Triagem e resposta
 
 1. Consultar a fila diariamente durante o piloto. Priorizar ameaças, exposição de dados, assédio e contato inadequado com menores. Diante de risco iminente, acionar imediatamente o responsável de proteção e os canais oficiais cabíveis. Usar `escalated` para suspender o encerramento até revisão humana.
-2. Verificar apenas o registro de origem identificado por `source` e `source_key`. Em `reports`, a chave é `pair` e a denúncia legada bloqueia a conversa toda. Nas outras três tabelas a chave é `id`. A fila dispensa cópias do conteúdo, da imagem e do denunciante. A evidência pode ser limitada a texto, categoria, referência ou resumo criptográfico da imagem. A exclusão da relação pode remover o registro legado. Não presumir que exista uma cópia recuperável.
+2. Verificar apenas o registro de origem identificado por `source` e `source_key`. Em `reports`, a chave é `pair` e a denúncia legada bloqueia a conversa toda. Nas demais tabelas a chave é `id`. A fila dispensa cópias do conteúdo, da imagem e do denunciante. A evidência pode ser limitada a texto, categoria, referência ou resumo criptográfico da imagem. A exclusão da relação pode remover o registro legado. Não presumir que exista uma cópia recuperável.
 3. Restringir a análise ao necessário. Não divulgar quem denunciou, copiar imagens privadas, solicitar material sensível, abrir histórico de treino ou reunir os envolvidos em conversa. Não enviar evidências pelo Git, logs, ferramentas de chat ou e-mail. Para atendimento e contestação usar kynex.app@gmail.com, sem anexos sensíveis.
 4. Conferir os fatos e as permissões. Os controles existentes permitem bloquear, moderar conteúdo de grupo e remover integrantes conforme o papel. Encaminhar ao responsável situações que exigem ação administrativa adicional. A decisão registrada não exclui conteúdo nem suspende contas. Usar `action_taken` somente depois de verificar a ação autorizada. Quando a prova for insuficiente, usar `insufficient`. Na ausência de violação, usar `no_violation`.
 5. Reabrir por `triage` caso surjam fatos novos, uma contestação ou autorização de retomada após escalonamento. Em caso de conflito de revisão, reler o caso antes de decidir.
@@ -31,6 +31,8 @@ Executar a chamada parametrizada abaixo com o UUID do caso, a revisão observada
 select kynex_private.review_case($1::uuid,$2::int,$3::text);
 ```
 
+As denúncias em uma mensagem específica ficam em `direct_reports`. Só o destinatário com amizade ativa pode enviar um motivo para aquela mensagem. Ficam o texto, o identificador e, para foto, o resumo criptográfico. O botão de denúncia da conversa inteira continua bloqueando o contato. Bloquear alguém no grupo dispensa amizade e impede contato entre os dois UUIDs de conta mesmo após recriar o perfil Social.
+
 ## Retenção
 
 O piloto propõe reavaliar a necessidade das evidências 90 dias após o encerramento. A revisão jurídica desse prazo e do atendimento a menores segue pendente. Não há expurgo automático. Verificar semanalmente os casos vencidos.
@@ -46,4 +48,4 @@ Se houver justificativa documentada para conservar a evidência, registrar `reta
 
 ## Validação
 
-Em ambiente descartável, executar `node scripts/test-db.mjs`. O script `test-community-review.sql` verifica bloqueio de papéis da aplicação, quatro origens, transições, decisões concorrentes com revisão desatualizada, reavaliação, deduplicação e exclusão de dois denunciantes da mesma publicação. Ainda é necessário confirmar no Supabase as permissões reais e o procedimento de identificação do operador.
+Em ambiente descartável, executar `node scripts/test-db.mjs`. O script `test-community-review.sql` verifica bloqueio de papéis da aplicação, cinco origens, transições, decisões concorrentes com revisão desatualizada, reavaliação, deduplicação e exclusão de dois denunciantes da mesma publicação. Ainda é necessário confirmar no Supabase as permissões reais e o procedimento de identificação do operador.

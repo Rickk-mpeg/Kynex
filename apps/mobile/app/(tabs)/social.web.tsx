@@ -1,3 +1,4 @@
+import { usePrefs } from '../../src/journey/preferenceStore';
 import { useSocialDraft } from '../../src/social/socialDraft';
 import { FriendsFeed } from '../../src/social/FriendsFeed.web';
 import { Groups } from '../../src/social/Groups.web';
@@ -26,6 +27,25 @@ import {
   type Action,
   type SocialState,
 } from '../../src/social/client.web';
+
+function MessageReport({ owner, pair, id }: { owner: string; pair: string; id: number }) {
+  const [open, show] = useState(false);
+  const [state, set] = useState<'ready'|'saving'|'done'|'error'>('ready');
+  const reasons = { harassment: 'Assédio', inappropriate: 'Conteúdo inadequado', privacy: 'Privacidade', spam: 'Spam', other: 'Outro' };
+  if (state === 'done') return <Body>Denúncia registrada.</Body>;
+  if (!open) return <Button quiet label="Denunciar mensagem" onPress={() => show(true)} />;
+  return <>
+    <Body>Escolha um motivo para enviar a denúncia. A equipe recebe a referência, o texto e a identificação técnica da foto. O contato não será avisado. Para impedir novas mensagens, use Bloquear.</Body>
+    {state === 'error' && <Body>Não foi possível confirmar. Tente novamente.</Body>}
+    {Object.entries(reasons).map(([reason, label]) =>
+      <Button key={reason} quiet disabled={state === 'saving'} label={label} onPress={async () => {
+        set('saving');
+        try { await community(owner, 'message_report', { pair, id, reason }); set('done'); }
+        catch { set('error'); }
+      }} />)}
+    <Button quiet disabled={state === 'saving'} label="Cancelar denúncia" onPress={() => show(false)} />
+  </>;
+}
 
 function Code({ value }: { value: string }) {
   const [copied, set] = useState(false);
@@ -76,6 +96,7 @@ function AccountSocial({ owner, section, thread, group, area, event }: {
   const router = useRouter();
   const select = (aba: string) => router.setParams({ aba, conversa: '', grupo: '', area: '', evento: '' });
   const open = useCallback((peer?: string) => router.setParams({ aba: 'Chats', conversa: peer ?? '', grupo: '', area: '', evento: '' }), [router]);
+  const preferences = usePrefs(owner ?? '');
   const [groupRefresh, refreshGroups] = useState(0);
   const [mutes, setMutes] = useState<Record<string, {muted:boolean}>>({});
   const [invite] = useState(() => {
@@ -401,7 +422,7 @@ function AccountSocial({ owner, section, thread, group, area, event }: {
           {friend.duo ? (
             <>
               <Body>
-                {friend.theirs ? 'Seu amigo já confirmou hoje.' : 'Aguardando seu amigo.'}
+                {friend.theirs ? 'Seu amigo já confirmou hoje.' : 'Sem confirmação de atividade do seu amigo.'}
               </Body>
               {friend.mine ? (
                 <Body strong>Você já confirmou hoje ✓</Body>
@@ -480,6 +501,7 @@ function AccountSocial({ owner, section, thread, group, area, event }: {
                 {m.mine ? 'Você · enviada' : friend.name} ·{' '}
                 {new Date(m.at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
               </Text>
+              {!demo && owner && !m.mine && <MessageReport owner={owner} pair={id} id={m.id} />}
             </View>
           ))}
           {!demo && more && messages.length >= 50 && (
@@ -696,11 +718,17 @@ function AccountSocial({ owner, section, thread, group, area, event }: {
                     label={
                       data.sharedStreak != null
                         ? 'Ocultar ofensiva de hoje'
-                        : 'Mostrar ofensiva aos amigos hoje'
+                        : !demo && (!preferences.value.visible || preferences.pending || preferences.failed)
+                          ? 'Configurar visibilidade da ofensiva'
+                          : 'Mostrar ofensiva aos amigos hoje'
                     }
                     onPress={() => {
                       if (data.sharedStreak != null) {
                         void run('streak', undefined, '');
+                        return;
+                      }
+                      if (!demo && (!preferences.value.visible || preferences.pending || preferences.failed)) {
+                        router.push('/ofensiva');
                         return;
                       }
                       const n = streakStore(trainingDatabase(), owner).read().count;

@@ -194,7 +194,14 @@ begin
    return '{"ok":true}';
  end if;
  if not kynex_private.group_access(gid,me) then raise exception 'unavailable';end if;
- if action='group_detail' then
+ if action='group_block' then
+   peer:=(payload->>'member')::uuid;
+   if peer=me or not exists(select from kynex_private.group_members where group_id=gid and member_id=peer)
+     then raise exception 'unavailable'; end if;
+   insert into kynex_private.pairs(a,b,status) values(me,peer,'blocked')
+    on conflict (least(a,b),greatest(a,b)) do update set status='blocked';
+   return '{"ok":true}';
+ elsif action='group_detail' then
    return kynex_private.group_summary(gid,me)||jsonb_build_object('limit',g.member_limit,
      'members',coalesce((select jsonb_agg(jsonb_build_object('id',m.member_id,'username',s.alias,'role',m.role,'me',m.member_id=me)
         order by (m.role='owner') desc,(m.role='admin') desc,m.joined) from kynex_private.group_members m

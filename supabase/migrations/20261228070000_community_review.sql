@@ -5,9 +5,43 @@ create unique index feed_reports_active_once on kynex_private.feed_reports
  (reporter,target,comment_member) nulls not distinct where reporter is not null;
 alter table kynex_private.feed_reports drop constraint feed_reports_reporter_target_comment_member_key;
 
+-- Uma denúncia por mensagem recebida. Conservar apenas a evidência selecionada.
+create table kynex_private.direct_reports (
+ id uuid primary key default gen_random_uuid(),
+ reporter uuid references kynex_private.members on delete set null,
+ sender uuid references kynex_private.members on delete set null,
+ source_id bigint not null,
+ reason text not null check(reason in ('harassment','inappropriate','spam','privacy','other')),
+ evidence text not null,
+ image_hash bytea,
+ created timestamptz not null default clock_timestamp(),
+ unique(reporter,source_id)
+);
+create index direct_reports_sender on kynex_private.direct_reports(sender);
+alter table kynex_private.direct_reports enable row level security;
+revoke all on kynex_private.direct_reports from public,anon,authenticated;
+create function kynex_private.message_report(payload jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare u uuid:=kynex_private.guard('message_report',15); me uuid; msg kynex_private.messages;
+begin
+ if jsonb_typeof(payload) is distinct from 'object' or octet_length(payload::text)>512 or
+    coalesce(payload->>'reason','') not in ('harassment','inappropriate','spam','privacy','other')
+ then raise exception 'invalid_request';end if;
+ select id into me from kynex_private.members where account=u;
+ select m.* into msg from kynex_private.messages m join kynex_private.pairs p on m.pair=p.id
+ where m.id=(payload->>'id')::bigint and p.id=(payload->>'pair')::uuid and p.status='accepted'
+   and me in (p.a,p.b) and m.sender<>me for share of p,m;
+ if not found then raise exception 'unavailable';end if;
+ insert into kynex_private.direct_reports(reporter,sender,source_id,reason,evidence,image_hash)
+ values(me,msg.sender,msg.id,payload->>'reason',msg.body,sha256(msg.picture)) on conflict do nothing;
+ return '{"ok":true}';
+end $$;
+revoke all on function kynex_private.message_report(jsonb) from public,anon,authenticated;
+grant execute on function kynex_private.message_report(jsonb) to authenticated;
+
 create table kynex_private.review_cases (
  id uuid primary key default gen_random_uuid(),
- source text not null check(source in ('reports','group_reports','group_content_reports','feed_reports')),
+ source text not null check(source in ('reports','group_reports','group_content_reports','feed_reports','direct_reports')),
  source_key text not null,
  reason text not null,
  received timestamptz not null,
@@ -56,6 +90,8 @@ create trigger queue_conversation after insert on kynex_private.reports
 create trigger queue_group after insert on kynex_private.group_reports
  for each row execute function kynex_private.queue_review();
 create trigger queue_content after insert on kynex_private.group_content_reports
+ for each row execute function kynex_private.queue_review();
+create trigger queue_direct after insert on kynex_private.direct_reports
  for each row execute function kynex_private.queue_review();
 create trigger queue_feed after insert on kynex_private.feed_reports
  for each row execute function kynex_private.queue_review();

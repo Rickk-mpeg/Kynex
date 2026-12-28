@@ -134,7 +134,10 @@ begin
    content_kind:=case action when 'chat' then 'message' when 'feed' then 'post' else 'comment' end;
    select coalesce(jsonb_agg(to_jsonb(q) order by q.id desc),'[]') into result from (
     select c.id,c.body,c.created as "at",coalesce(m.alias,'Conta removida') as username,
-      replace(encode(m.portrait,'base64'),E'\n','') as avatar,
+      case when m.id=me or (exists(select from kynex_private.group_members gm
+        where gm.member_id=m.id and gm.group_id=gid) and exists(select from kynex_private.pairs p
+        where p.status='accepted' and m.id in(p.a,p.b) and me in(p.a,p.b)))
+        then replace(encode(m.portrait,'base64'),E'\n','') end as avatar,
       coalesce(c.author=me,false) as mine,c.picture is not null as photo,c.activity,
       (select count(*) from kynex_private.group_reactions r
        where r.group_id=gid and r.post_id=c.id and not kynex_private.group_blocked(me,r.member_id)) as "reactionCount",

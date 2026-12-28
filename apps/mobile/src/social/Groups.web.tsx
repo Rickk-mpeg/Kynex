@@ -290,6 +290,8 @@ function PrivateGroups({ owner, refresh, initialGroup, initialTab, event, naviga
         <Body strong>Integrantes</Body>
         {group.members.map(member => <View key={member.id} style={{ gap: 6 }}>
           <Body>@{member.username} · {roles[member.role]}{member.me ? ' · Você' : ''}</Body>
+          {!member.me && <Button quiet disabled={busy || !!confirm} label={'Bloquear @' + member.username} onPress={() =>
+            ask('Bloquear contato?', 'Vocês perderão acesso ao conteúdo dos grupos em comum enquanto participarem juntos. O bloqueio impede contato direto e convites e permanece ao recriar o Social. Se você for proprietário, transfira a propriedade antes se quiser sair.', 'group_block', { group: group.id, member: member.id }, 'Contato bloqueado.', dismissGroup)} />}
           {!member.me && ((group.role === 'owner' && member.role !== 'owner') || (group.role === 'admin' && member.role === 'member')) && <>
             <Button quiet disabled={busy || !!confirm} label={'Remover @' + member.username} onPress={() =>
               ask('Remover integrante?', 'O integrante não terá mais acesso ao conteúdo privado.', 'group_remove', { group: group.id, member: member.id }, 'Integrante removido.')} />

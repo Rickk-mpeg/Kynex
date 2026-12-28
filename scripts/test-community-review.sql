@@ -21,6 +21,7 @@ begin
  insert into kynex_private.members(alias,digest) values('Teste B',sha256('B')) returning id into y;
  insert into kynex_private.pairs(a,b) values(x,y) returning id into pair_id;
  insert into kynex_private.reports(pair,reporter) values(pair_id,x);
+ insert into kynex_private.direct_reports(source_id,reporter,sender,reason,evidence) values(33,x,y,'privacy','texto privado');
  insert into kynex_private.group_reports(subject_group,reason,reporter) values(gid,'harassment',x);
  insert into kynex_private.group_content_reports(source_id,reporter,kind,reason,evidence)
   values(42,x,'comment','privacy','texto privado');
@@ -28,8 +29,8 @@ begin
  begin
   insert into kynex_private.feed_reports(reporter,target,reason) values(x,t,'privacy');assert false;
  exception when unique_violation then null;end;
- assert (select count(*) from kynex_private.review_cases)=5;
- assert (select count(distinct source) from kynex_private.review_cases)=4;
+ assert (select count(*) from kynex_private.review_cases)=6;
+ assert (select count(distinct source) from kynex_private.review_cases)=5;
  assert not exists(select from kynex_private.review_cases r where to_jsonb(r)::text like '%texto privado%' or to_jsonb(r)::text like '%'||x::text||'%');
  select id into strict ticket from kynex_private.review_cases where source='group_content_reports';
  begin perform kynex_private.review_case(ticket,0,'action_taken');assert false;
@@ -49,6 +50,6 @@ begin
  assert (select count(*) from kynex_private.review_history where case_id=ticket and acting_role=current_user and login_role=session_user)=5;
  delete from kynex_private.members where id in(x,y);
  assert (select count(*) from kynex_private.feed_reports where target=t and reporter is null)=2;
- assert (select count(*) from kynex_private.review_cases)=5;
+ assert (select count(*) from kynex_private.review_cases)=6;
 end$$;
 rollback;

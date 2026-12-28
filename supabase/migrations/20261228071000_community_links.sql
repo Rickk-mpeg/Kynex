@@ -30,6 +30,7 @@ end $$;
 create or replace function public.community_api(action text,payload jsonb default '{}')
 returns jsonb language sql security invoker set search_path='' as $$
  select case when action='destination' then kynex_private.notice_target(payload)
+   when action='message_report' then kynex_private.message_report(payload)
    else kynex_private.community_api(action,payload) end
 $$;
 

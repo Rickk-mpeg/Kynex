@@ -90,6 +90,12 @@ try {
   await denied(b.client.rpc('cloud_exchange', { expected: a.owner, after_rev: 0, changes: [] }));
   await a.social('send', pair, 'Mensagem de teste', randomUUID());
   assert.ok((await b.prefs('notifications')).some(n => n.kind === 'message'));
+  const received = (await b.social('state', pair)).messages.at(-1);
+  assert.ok(received && !received.mine);
+  const complaint = { pair, id: received.id, reason: 'privacy' };
+  await denied(a.client.rpc('community_api', { action: 'message_report', payload: complaint }));
+  await b.prefs('message_report', complaint);
+  await b.prefs('message_report', complaint);
   const group = (await a.call('group_api', 'group_create', { name: 'Grupo de QA', nonce: randomUUID() })).id;
   const noChat = () => denied(b.client.rpc('group_content', { action: 'chat', payload: { group } }));
   await noChat();
