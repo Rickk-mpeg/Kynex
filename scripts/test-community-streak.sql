@@ -146,9 +146,12 @@ begin
  delete from kynex_private.nudge_days where first_account=acct_a and second_account=acct_b;
  insert into kynex_private.participation values(acct_a,today);
  begin perform public.community_api('nudge',link);assert false;exception when raise_exception then assert sqlerrm='unavailable';end;
+ update kynex_private.pairs set days=4 where id=pid;
+ update kynex_private.pairs set days=1 where id=pid;
+ assert public.community_api('duos')->pid::text->>'best'='4';
  update kynex_private.pairs set inherited_days=27 where id=pid;
  perform public.community_api('end_duo',link);
- assert (select not duo and automatic_from is null and inherited_days=0 and days=0 from kynex_private.pairs where id=pid);
+ assert (select not duo and best_duo=0 and automatic_from is null and inherited_days=0 and days=0 from kynex_private.pairs where id=pid);
  perform public.account_social('propose',pid);
  perform set_config('request.jwt.claim.sub',acct_a::text,true);
  perform public.account_social('agree',pid);

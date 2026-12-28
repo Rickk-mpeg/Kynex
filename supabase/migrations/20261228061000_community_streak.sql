@@ -154,13 +154,27 @@ begin
 exception when data_exception then return true;
 end $$;
 
+-- Registrar apenas valores observados na relação atual. Não reconstruir dias ausentes.
+alter table kynex_private.pairs add column best_duo integer not null default 0 check(best_duo>=0);
+create function kynex_private.remember_duo() returns trigger language plpgsql set search_path='' as $$
+begin
+ new.best_duo:=case when new.duo and new.status='accepted'
+   then greatest(new.days,case when old.duo then greatest(old.best_duo,old.days) else 0 end)
+   else 0 end;
+ return new;
+end $$;
+revoke all on function kynex_private.remember_duo() from public,anon,authenticated;
+create trigger remember_duo before update of days,duo,status on kynex_private.pairs
+ for each row execute function kynex_private.remember_duo();
+
 create function kynex_private.duo_detail(p kynex_private.pairs, sender uuid, recipient uuid, d date)
 returns jsonb language plpgsql stable set search_path='' as $$
 declare active boolean:=p.status='accepted' and p.duo and recipient is not null;
  mine boolean:=active and kynex_private.quiet_day(sender,d);
  theirs boolean:=active and kynex_private.quiet_day(recipient,d);
 begin
- return jsonb_build_object('mineProtected',mine,'theirsProtected',theirs,
+ return jsonb_build_object('best',case when active then greatest(p.best_duo,p.days) end,
+   'mineProtected',mine,'theirsProtected',theirs,
    'muted',exists(select from kynex_private.pair_mutes where owner=sender and pair=p.id),
    'canNudge',active and not mine and not theirs
      and (case when (select id from kynex_private.members where account=recipient)=p.a

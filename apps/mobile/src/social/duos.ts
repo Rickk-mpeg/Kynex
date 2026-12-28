@@ -1,6 +1,7 @@
 import type { Pair } from './client.web';
 
 export type Detail = {
+  best?: number;
   mineProtected: boolean;
   theirsProtected: boolean;
   canNudge: boolean;

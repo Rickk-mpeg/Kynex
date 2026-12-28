@@ -144,6 +144,7 @@ function Participant({ pair, detail, avatar, busy, run }: {
           </Actions>
           {expanded && (
             <>
+              {detail?.best != null && <Body>Maior sequência registrada nesta dupla · {detail.best} {detail.best === 1 ? 'dia' : 'dias'}</Body>}
               <Body>
                 Apenas confirmações sincronizadas aparecem aqui. Descanso e proteção podem preservar
                 a dupla sem somar atividade. O toque é opcional, no máximo uma vez por dia por dupla.
