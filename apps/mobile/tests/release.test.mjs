@@ -130,14 +130,17 @@ test('first completion, milestone selection and concurrent attempts', () => {
   assert.equal(now.milestones.length, 1);
   assert.deepEqual(now.options, []);
 });
-test('strict validity and partial history, no extra rewards', () => {
+test('partial history earns daily streak but not full workout XP', () => {
   const { repo, s, j } = setup();
   const w = start('p', { ...template, entries: [entry, entry] }, time(1) - 2000);
   repo.begin(w);
   repo.change('p', (w) => completeNext(w, 0, 0, time(1) - 1000, 'a'));
   const partial = repo.finish(w, time(1));
   assert.equal(validActivity(partial), false);
-  assert.equal(s.read(time(1)).count, 0);
+  assert.equal(s.read(time(1)).count, 1);
+  assert.equal(s.read(time(1)).active, true);
+  assert.equal(s.register(partial), false);
+  assert.equal(s.read(time(1)).total, 1);
   assert.deepEqual(j.xp(), []);
   assert.equal(partial.entries[0].closedAt, time(1));
   assert.equal(partial.entries[1].closed, false);
