@@ -103,3 +103,18 @@ test('falha ao reparar a projeção reverte somente a transação de reparo', ()
   advance(2);
   assert.equal(store.read(at(2)).count, 1);
 });
+
+test('hotfix: um exercício válido de ficha parcial e histórico legado sem localDate', () => {
+  const { db, advance, store, insert } = setup();
+  insert('legacy', 1, { localDate: undefined, zone: 'America/Sao_Paulo' });
+  insert('partial-valid', 2, { entries: [{ logs: [{ done: true }] }, { logs: [] }] });
+  insert('no-confirmed', 3, { entries: [{ logs: [{ done: false }] }] });
+  db.runSync("INSERT INTO strength_records VALUES('alice','history','bad',1,'broken')");
+  advance(3);
+  assert.deepEqual([...store.read(at(3)).done].sort(), [day(1), day(2)]);
+  assert.equal(store.read(at(3)).total, 2);
+  assert.equal(wallet(db, 'alice').balance(), 0);
+  assert.equal(ledger(db, 'alice').entries().length, 0);
+  advance(3);
+  assert.equal(store.read(at(3)).total, 2);
+});

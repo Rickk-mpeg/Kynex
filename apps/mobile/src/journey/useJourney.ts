@@ -20,9 +20,9 @@ export function useJourney(owner?: string) {
         const time = Date.now();
         try {
           const db = trainingDatabase();
+          db.withTransactionSync(() => streakStore(db, owner!).advance(time, checkHistory));
           db.withTransactionSync(() => {
             plans(db, owner!, randomUUID).extend(time);
-            streakStore(db, owner!).advance(time, checkHistory);
             ledger(db, owner!).reconcile(time);
           });
           setError('');

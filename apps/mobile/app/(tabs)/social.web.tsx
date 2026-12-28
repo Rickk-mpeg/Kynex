@@ -6,7 +6,8 @@ import { Choices, Expand } from '../../src/strength/parts';
 import { trainingDatabase, useSession, cacheIdentity, readIdentity } from '../../src/features/session';
 import { streakStore } from '../../src/journey/streak';
 import { useCallback, useRef, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { status as cloudStatus } from '../../src/data/cloud';
 import { Alert, Text, View } from 'react-native';
 import { Flame, UsersRound } from 'lucide-react-native';
 import { Body, Button, Card, Field, Screen, Title, useColors, row } from '../../src/ui/kit';
@@ -51,6 +52,7 @@ function confirm(label: string, detail: string, job: () => void) {
 }
 export default function Social() {
   const c = useColors();
+  const router = useRouter();
   const owner = useSession().account?.id;
   const [section, select] = useState('Amigos');
   const [invite] = useState(() => {
@@ -382,7 +384,12 @@ export default function Social() {
               ) : demo ? (
                 button('Confirmar meu dia', 'check', id)
               ) : (
-                <Body>Aguardando atividade sincronizada.</Body>
+                <>
+                  <Body>{owner && cloudStatus(trainingDatabase(), owner).enabled
+                    ? 'Aguardando atividade sincronizada. O registro offline conta ao sincronizar.'
+                    : 'Sincronização privada desativada. A dupla não recebe a confirmação até você ativá-la.'}</Body>
+                  <Button quiet label="Revisar sincronização" onPress={() => router.push('/perfil')} />
+                </>
               )}
               <Button
                 label="Encerrar ofensiva"
