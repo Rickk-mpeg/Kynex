@@ -10,3 +10,9 @@ O perfil autenticado usa o UUID do Supabase Auth. A conta controla o identificad
 - Documentos públicos em [Privacidade](https://kynex.hcordeirobrito.workers.dev/privacidade/) e [Termos](https://kynex.hcordeirobrito.workers.dev/termos/). Contato kynex.app@gmail.com. A revisão jurídica e protocolos de atendimento/moderação para menores requerem validação humana.
 
 Consultar evidências e limitações em [Estabilização 0.5.7](STABILIZATION_0.5.7.md). Para o modelo histórico de acesso via chave legada, ver [PWA 0.4](PWA_0.4.md).
+
+## Community 0.5.8
+
+O servidor usa o sujeito autenticado, valida o vínculo com o membro e exige participação atual no grupo. Bloqueios persistem ao remover e recriar o Social na mesma conta. Conteúdos, mídia, destinos de avisos e presença são reautorizados. Denúncias não integram o feed ou os avisos. A [operação de moderação](MODERACAO.md) requer um operador identificável. Revisar retenção, proteção de menores e textos legais com o responsável antes de ampliar a beta.
+
+A central usa avisos genéricos, paginação e sinal Realtime restrito ao titular. A janela de silêncio segue Brasília. Não há infraestrutura habilitada de inscrição, assinatura, revogação e entrega Web Push. A permissão de avisos de descanso não equivale a consentimento para notificações sociais. Rascunhos ficam na memória. Links de navegação podem permanecer no histórico local do navegador. Encerrar acesso no servidor não apaga capturas ou cópias externas.

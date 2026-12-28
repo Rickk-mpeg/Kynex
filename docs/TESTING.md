@@ -23,3 +23,11 @@ Aceitação: nenhum bug crítico de perda de dados ou privacidade, testes pertin
 - Pendente em aparelhos físicos: instalação Android/iOS, reabertura offline, câmera, som, vibração, recarga direta de rotas e duas pessoas conversando e confirmando a ofensiva.
 
 Esta revisão documental não executa novamente testes de código. Os resultados acima se referem à entrega registrada da 0.4.
+
+## Community 0.5.8
+
+Executar `node scripts/test-db.mjs` na raiz para montar banco em memória com papéis simulados, aplicar a base, ensaiar a verificação de catálogo e testar as migrações. Nunca rodar os scripts de dados sintéticos contra contas reais.
+
+Com Supabase local já preparado, migrações da candidata, e-mail confirmado via Mailpit na porta 54324, API em 127.0.0.1:54321 e chave pública local em EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY, rodar `npm run test:auth` e `node apps/mobile/tests/community.local.mjs` a partir da raiz. O segundo teste requer a variável exportada no processo, cria duas contas efêmeras, registra caminhadas fictícias e verifica operações permitidas e negadas. As contas permanecem somente no banco local descartável até seu encerramento. Não colocar chaves ou senhas no repositório.
+
+Conferir no navegador o [guia](COMMUNITY_GUIA.md), os links de notificações após sair do grupo e a persistência offline. Testar Realtime com sessões em dispositivos separados e instalação, retomada e atualização da PWA antes de considerar a homologação física concluída.

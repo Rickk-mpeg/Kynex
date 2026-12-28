@@ -17,7 +17,7 @@ A lista inclui requisitos de versões futuras. O escopo vigente está no [roadma
 - Gravar corrida, caminhada e pedal com GPS, pausa, retomada, parciais, mapa, ritmo/velocidade, importação e registro manual. Treinos planejados e provas como eventos; orientação local por voz de etapas previamente definidas, sem prescrição automática.
 - XP, níveis, fogo, escudos, conquistas e widgets; descanso, feriados com fechamento e pausas de saúde protegidos. Mascote adiado.
 - Saúde: registros manuais e opcionais em fase futura. Integrações automáticas de saúde e smartwatch adiadas para depois da 1.0. Controle de mídia em fase posterior.
-- Personal funciona com regras locais determinísticas e sugestões editáveis, sem IA. Social na PWA: cadastro aberto, amizades mediante aceite, mensagens, ofensivas em dupla por atividade válida sincronizada de ambos, independentes do XP individual, bloqueio e denúncia. Grupos e compartilhamento de atividades serão avaliados depois. IA, professores e academias estão adiados.
+- Personal funciona com regras locais determinísticas e sugestões editáveis, sem IA. Social na PWA: cadastro aberto, amizades mediante aceite, mensagens, ofensivas em dupla por atividade válida sincronizada de ambos, independentes do XP individual, bloqueio e denúncia. Grupos e compartilhamento de atividades fazem parte da candidata 0.5.8. IA, professores e academias estão adiados.
 ## Aceitação global
 Nenhum dado fictício apresentado como real; nenhuma cobrança automática; navegação e estados vazios funcionais; registro offline recuperável; permissões opcionais não impedem funções não relacionadas.
 

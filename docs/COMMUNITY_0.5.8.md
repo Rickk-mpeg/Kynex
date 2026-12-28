@@ -67,3 +67,9 @@ Agente links2 implementou destino autorizado para avisos, ocultação de nomes a
 ### Correções após dd573f1
 
 QA independente qa58 apontou três riscos. Implementados bloqueio entre integrantes sem amizade, retenção do bloqueio por UUID canônico na recriação do perfil Social e avatar restrito ao próprio autor ou amigo aceito que permanece no grupo. Adicionada denúncia individual de mensagem recebida, com evidência limitada e sem bloqueio forçado. A rota Social com parâmetros de navegação conhecidos pode reabrir offline usando somente o HTML genérico. Não são armazenados parâmetros ou respostas privadas pelo service worker. Nova execução Auth local e duas sessões isoladas aprovada, inclusive denúncia negada ao autor e repetição aceita do destinatário. Migrações da candidata ainda não aplicadas em produção.
+
+## Estado de retomada vigente em 28/12/2026
+
+Este registro substitui as pendências históricas já resolvidas acima. [Relatório e matriz A a X](COMMUNITY_QA_0.5.8.md). Último código do aplicativo e banco em 238494c69cf34ca8fb61e4e9abddca736da001cb, CI 52370520847 aprovado. Esta revisão inclui documentação e scripts/community-preflight.sql integrado a scripts/test-db.mjs. Obter o SHA exato do checkpoint na ponta de feature/community-0.5.8 e a lista de arquivos com git diff --name-only origin/main...HEAD. Sem implementação concorrente em andamento.
+
+As nove adições de 061000 a 073000 estão versionadas, sem aplicação em produção. 22 migrações, pré-verificação e 18 scripts SQL aprovados no ambiente descartável. Testes Node, Jest, Auth local real, integração com duas contas, Chromium com service worker e compilação web passaram. Confirmar o CI do SHA mais recente. Próxima ação no ambiente autorizado é restaurar acesso ao projeto correto, conferir histórico e catálogo antes das adições e homologar permissões, Realtime e PWA instalada. Ver condições de publicação no relatório. Produção preservada em 0.5.7. Não iniciar 0.5.9.
