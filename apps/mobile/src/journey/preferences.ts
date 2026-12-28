@@ -9,9 +9,9 @@ export const categories:Record<string,string>={
   group_invite:'Convite de grupo',group_membership:'Participação em grupo',group_message:'Mensagem de grupo',group_event:'Evento do grupo'
 };
 export function validPrefs(p:Preferences){
-  return !!p && [p.time,p.quietStart,p.quietEnd].every(t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) &&
+  return !!p && [p.time,p.quietStart,p.quietEnd].every(t=>typeof t==='string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t)) &&
     [p.configured,p.reminder,p.nudges,p.visible,p.alerts].every(b=>typeof b==='boolean') &&
-    Array.isArray(p.disabled) && p.disabled.every(v=>Object.hasOwn(categories,v));
+    Array.isArray(p.disabled) && p.disabled.every(v=>typeof v==='string' && Object.hasOwn(categories,v)) && p.disabled.length<=12;
 }
 export function quiet(p:Preferences,time:string){
   const {quietStart:a,quietEnd:b}=p;

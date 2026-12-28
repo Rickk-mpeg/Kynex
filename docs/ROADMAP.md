@@ -1,6 +1,6 @@
 # Roadmap KYNEX
 
-**0.5.7 — Stabilization, beta.** [Abrir aplicativo](https://kynex.hcordeirobrito.workers.dev/) · [Relatório atual](STABILIZATION_0.5.7.md).
+**Produção 0.5.7 — Stabilization, beta. Candidata 0.5.8-rc.1 — Community em validação.** [Abrir aplicativo](https://kynex.hcordeirobrito.workers.dev/) · [Relatório atual](STABILIZATION_0.5.7.md).
 
 As entregas anteriores estão preservadas. Esta versão prioriza acesso via navegador e testes sem computador. A publicação da beta não equivale à aprovação para lançamento estável.
 
@@ -15,7 +15,7 @@ As entregas anteriores estão preservadas. Esta versão prioriza acesso via nave
 | **0.5 Record** | Corrida, caminhada e ciclismo, histórico, GPS em primeiro plano, pausa, parciais e rota; Personal, Agenda e Social ampliado | Implementado; homologação física pendente |
 | 0.5.1–0.5.6 | Infraestrutura, Auth, sincronização privada e Social | Entregas anteriores |
 | **0.5.7 Stabilization** | Conta e avatar, recuperação, sincronização, ofensivas, GPS, documentos legais, QA | Candidata de estabilização; evidências no relatório |
-| 0.5.8 Community | Grupos privados, convites, administração, conversa coletiva texto/foto, feed de amigos e grupos, compartilhamento voluntário, reações, comentários, notificações, silenciar, bloqueio, denúncia, moderação, eventos e calendário coletivo | Aprovação separada |
+| 0.5.8 Community | Grupos privados, convites, administração, conversa coletiva texto/foto, feed de amigos e grupos, compartilhamento voluntário, reações, comentários, notificações, silenciar, bloqueio, denúncia, moderação, eventos e calendário coletivo | Aprovada e em validação; [checkpoint](COMMUNITY_0.5.8.md) |
 | 0.5.9 Polish & QA | Segurança, desempenho, armazenamento, compressão, PWA, atualizações, acessibilidade, testes multiplataforma, backup/rollback e cotas | Aprovação separada |
 | 0.6 UI Update | Design System 1.0, identidade roxa, tipografia e navegação, temas, redução de ruído e protótipos aprovados | Aprovação separada |
 | Futuro | Saúde manual (sono, energia e disposição), recuperação, gráficos, gamificação refinada, controle de mídia e expansão de biblioteca | Preservados para replanejamento |

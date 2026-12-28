@@ -1,3 +1,6 @@
+import { FriendsFeed } from '../../src/social/FriendsFeed.web';
+import { Groups } from '../../src/social/Groups.web';
+import { community } from '../../src/social/communityApi';
 import { Connect } from '../../src/social/Connect.web';
 import { demo } from '../../src/features/demo';
 import { remote, configured } from '../../src/data/remote';
@@ -56,7 +59,9 @@ export default function Social() {
   const owner = useSession().account?.id;
   const { aba } = useLocalSearchParams<{ aba?: string }>();
   const [section, select] = useState('Amigos');
-  useEffect(() => { if (aba && ['Feed', 'Amigos', 'Grupos', 'Chats'].includes(aba)) select(aba); }, [aba]);
+  const [groupRefresh, refreshGroups] = useState(0);
+  const [mutes, setMutes] = useState<Record<string, {muted:boolean}>>({});
+  useEffect(() => { const timer=setTimeout(()=>{if (aba && ['Feed', 'Amigos', 'Grupos', 'Chats'].includes(aba)) select(aba);},0); return ()=>clearTimeout(timer); }, [aba]);
   const [invite] = useState(() => {
     try {
       return invitation(sessionStorage.getItem('kynex.invite') ?? location.hash);
@@ -178,18 +183,18 @@ export default function Social() {
                   filter: 'owner=eq.' + owner,
                 },
                 () => {
-                  if (!document.hidden) void run('state', thread);
+                  if (!document.hidden) { void run('state', thread); refreshGroups(v => v+1); }
                 },
               )
               .subscribe()
           : null;
       const onVisible = () => {
-        if (!document.hidden && signedIn) void run('state', thread);
+        if (!document.hidden && signedIn) { void run('state', thread); refreshGroups(v=>v+1); }
       };
       document.addEventListener('visibilitychange', onVisible);
       const timer = setInterval(
         () => {
-          if (!document.hidden && signedIn) void run('state', thread);
+          if (!document.hidden && signedIn) { void run('state', thread); refreshGroups(v=>v+1); }
         },
         demo ? 8000 : 30000,
       );
@@ -201,6 +206,14 @@ export default function Social() {
       };
     }, [run, thread, signedIn, owner]),
   );
+  useEffect(() => {
+    if (!owner || demo || !thread) return;
+    let active = true;
+    community<Record<string, {muted:boolean}>>(owner,'duos').then(value => {
+      if (active) setMutes(value);
+    }).catch(() => { if(active)setMutes({}); });
+    return () => {active=false};
+  }, [owner,thread]);
   function button(label: string, action: Action, peer?: string, quiet = false) {
     return <Button label={label} disabled={busy} quiet={quiet} onPress={() => run(action, peer)} />;
   }
@@ -341,6 +354,11 @@ export default function Social() {
           }}
         />
         <Title>{friend.name}</Title>
+        {owner && mutes[id] && <Button quiet disabled={busy} label={mutes[id].muted?'Reativar avisos da conversa':'Silenciar conversa'} onPress={async()=>{
+          if(lock.current)return;lock.current=true;wait(true);
+          try{const muted=!mutes[id]?.muted;await community(owner,'mute_pair',{pair:id,muted});setMutes(prev=>({...prev,[id]:{muted}}));}
+          catch{fail('Não foi possível confirmar o silenciamento.');}finally{lock.current=false;wait(false);}
+        }}/>}
         {data.streaks?.[id] != null && (
           <Body>Ofensiva informada hoje · {data.streaks[id]} dias</Body>
         )}
@@ -511,7 +529,8 @@ export default function Social() {
         value={section}
         pick={select}
       />
-      {section === 'Feed' && data.community && <Feed run={run} busy={busy} data={data} />}
+      {section === 'Feed' && data.community && (owner && !demo ? <FriendsFeed owner={owner} refresh={groupRefresh}/> : <Feed run={run} busy={busy} data={data} />)}
+      {section === 'Grupos' && owner && <Groups owner={owner} refresh={groupRefresh} />}
       {section === 'Chats' && (
         <>
           {!data.friends.some(f => f.status === 'accepted') && <Body>Nenhuma conversa disponível.</Body>}

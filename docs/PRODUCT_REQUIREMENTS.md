@@ -20,3 +20,6 @@ A lista inclui requisitos de versões futuras. O escopo vigente está no [roadma
 - Personal funciona com regras locais determinísticas e sugestões editáveis, sem IA. Social na PWA: cadastro aberto, amizades mediante aceite, mensagens, ofensivas em dupla por atividade válida sincronizada de ambos, independentes do XP individual, bloqueio e denúncia. Grupos e compartilhamento de atividades serão avaliados depois. IA, professores e academias estão adiados.
 ## Aceitação global
 Nenhum dado fictício apresentado como real; nenhuma cobrança automática; navegação e estados vazios funcionais; registro offline recuperável; permissões opcionais não impedem funções não relacionadas.
+
+## Community 0.5.8 (candidata)
+Ofensiva com calendário e configuração, dupla voluntária, descanso e recuperação protegidos; toques de apoio opcionais. Social privado por amizade aceita ou grupo mediante convite. Publicações voluntárias de modalidade, texto e imagem com prévia, chat, denúncia, bloqueio, moderação e calendário do grupo independentes da agenda privada. Avisos internos, horários silenciosos e silenciamento. Nenhuma localização exata, rota, nota privada ou histórico completo é publicado automaticamente. Não há ranking de treino nem obrigação de exercício ou presença. A homologação e limites estão no relatório Community.

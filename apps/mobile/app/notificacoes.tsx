@@ -1,6 +1,8 @@
 import {useCallback,useRef,useState} from 'react';
 import {useFocusEffect,useRouter} from 'expo-router';
 import {Body,Button,Card,Screen,Title} from '../src/ui/kit';
+import {AppState} from 'react-native';
+import {configured, remote} from '../src/data/remote';
 import {useSession} from '../src/features/session';
 import {categories} from '../src/journey/preferences';
 import {community} from '../src/social/communityApi';
@@ -16,12 +18,21 @@ export default function Notifications(){
   try{
    const page=await community<Notice[]>(owner,'notifications',before?{before}:{});
    if(seq!==version.current)return;
-   next(page.length>0);
+   next(page.length===30);
    set(prev=>before?[...prev,...page.filter(n=>!prev.some(i=>i.id===n.id))]:page);
   }catch{if(seq===version.current)fail('Não foi possível buscar os avisos.')}
   finally{if(seq===version.current)wait(false)}
  },[owner,online]);
- useFocusEffect(useCallback(()=>{void load();return ()=>{version.current++}},[load]));
+ useFocusEffect(useCallback(()=>{
+   if(!owner || owner==='demo-local' || !configured || !online)return;
+   void load();
+   let timer:ReturnType<typeof setTimeout>;
+   const channel=remote().channel('notices-'+owner).on('postgres_changes',{
+     event:'*',schema:'public',table:'social_signal',filter:'owner=eq.'+owner
+   },()=>{clearTimeout(timer);timer=setTimeout(()=>void load(),350)}).subscribe();
+   const sub=AppState.addEventListener('change',state=>{if(state==='active')void load()});
+   return ()=>{version.current++;clearTimeout(timer);sub.remove();void remote().removeChannel(channel)};
+ },[load,owner,online]));
  async function mark(n?:Notice){
   if(!owner||busy||!online)return;
   wait(true);fail('');
@@ -39,7 +50,7 @@ export default function Notifications(){
   <Button quiet label="‹ Voltar" onPress={()=>router.canGoBack()?router.back():router.replace('/social')}/>
   <Title>Notificações</Title>
   <Button quiet label="Preferências de avisos" onPress={()=>router.push('/ofensiva')}/>
-  {!online?<Body>Sem conexão. Reconecte para consultar os avisos.</Body>:<>
+  {owner==='demo-local'||!configured?<Body>Entre na conta KYNEX para consultar os avisos sociais.</Body>:!online?<Body>Sem conexão. Reconecte para consultar os avisos.</Body>:<>
    {busy&&<Body>Atualizando…</Body>}
    {!!error&&<Body>{error}</Body>}
    <Button quiet disabled={busy} label="Atualizar avisos" onPress={()=>void load()}/>

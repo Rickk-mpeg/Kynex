@@ -21,10 +21,11 @@ function queue(job:()=>Promise<void>){
 }
 export function syncPrefs(owner:string,online:boolean,value?:Preferences){
   return queue(async()=>{
-    if(owner!==lastOwner)return;
+    if(owner!==lastOwner)throw Error('Conta alterada.');
     const key=prefKey(owner);
     const local=owner==='demo-local';
     const draft=value?{value,pending:!local}:decodePrefs(await getItemAsync(key));
+    if(value && !validPrefs(value))throw Error('Preferências inválidas.');
     if(value)await setItemAsync(key,JSON.stringify(draft));
     publish(owner,{...draft,loaded:true,failed:false});
     if(local||!online||accountScope()!==owner)return;
@@ -41,6 +42,7 @@ export function usePrefSync(owner:string|undefined,online:boolean){
   useEffect(()=>{
     lastOwner=owner??'';
     snapshot=empty;
+    observers.forEach(cb=>cb());
     if(owner)void syncPrefs(owner,online).catch(()=>publish(owner,{...empty,loaded:true,failed:true}));
     return ()=>{lastOwner='';snapshot=empty};
   },[owner,online]);
