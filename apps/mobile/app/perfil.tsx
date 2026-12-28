@@ -1,3 +1,4 @@
+import { Legal } from '../src/features/Legal';
 import { AccountTools } from '../src/features/AccountTools';
 import { socialKey } from '../src/social/identity';
 import { BodyPicker } from '../src/journey/BodyPicker';
@@ -45,6 +46,7 @@ export default function Profile() {
         <AccountTools owner={account.id} disabled={busy || !online} />
       )}
       <ThemePicker />
+      <Legal />
       {Platform.OS === 'web' && demo && configured && (
         <Button
           label="Usar conta por e-mail"

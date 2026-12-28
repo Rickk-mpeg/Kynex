@@ -76,6 +76,11 @@ for (const route of [
 }
 const hash = createHash('sha256').update(readFileSync('index.html'));
 for (const file of files) hash.update(file).update(readFileSync('.' + file));
+for (const page of ['privacidade', 'termos']) {
+  const path = '/' + page + '/';
+  hash.update(path).update(readFileSync('.' + path + 'index.html'));
+  files.push(path);
+}
 const worker = readFileSync('../../../scripts/offline.js', 'utf8');
 writeFileSync(
   'sw.js',

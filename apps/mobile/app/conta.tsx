@@ -1,3 +1,4 @@
+import { Legal } from '../src/features/Legal';
 import { BodyPicker } from '../src/journey/BodyPicker';
 import { demo } from '../src/features/demo';
 import { useEffect, useRef, useState } from 'react';
@@ -193,6 +194,7 @@ function Credentials() {
         <Text style={{ color: c.muted, fontSize: 16 }}>Your way to be healthy.</Text>
       </View>
       <Title>{titles[mode]}</Title>
+      <Legal />
       {Platform.OS === 'web' && !recovery && (
         <Button
           quiet
