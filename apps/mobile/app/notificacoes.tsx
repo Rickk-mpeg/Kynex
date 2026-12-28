@@ -8,11 +8,15 @@ import {categories} from '../src/journey/preferences';
 import {community} from '../src/social/communityApi';
 type Notice={id:number;at:string;kind:string;read:boolean;pair?:string};
 export default function Notifications(){
- const {account,online}=useSession(),owner=account?.id,router=useRouter();
+ const {account,online}=useSession();
+ return <AccountNotices key={account?.id+String(online)} owner={account?.id} online={online}/>;
+}
+function AccountNotices({owner,online}:{owner?:string;online:boolean}){
+ const router=useRouter();
  const [items,set]=useState<Notice[]>([]),[error,fail]=useState(''),[busy,wait]=useState(false),[more,next]=useState(false);
- const version=useRef(0);
+ const version=useRef(0),opening=useRef(false);
  const load=useCallback(async(before?:number)=>{
-  if(!owner||!online)return;
+  if(!owner||!online||opening.current)return;
   const seq=++version.current;
   wait(true);fail('');
   try{
@@ -31,20 +35,27 @@ export default function Notifications(){
      event:'*',schema:'public',table:'social_signal',filter:'owner=eq.'+owner
    },()=>{clearTimeout(timer);timer=setTimeout(()=>void load(),350)}).subscribe();
    const sub=AppState.addEventListener('change',state=>{if(state==='active')void load()});
-   return ()=>{version.current++;clearTimeout(timer);sub.remove();void remote().removeChannel(channel)};
+   return ()=>{version.current++;opening.current=false;clearTimeout(timer);sub.remove();void remote().removeChannel(channel)};
  },[load,owner,online]));
  async function mark(n?:Notice){
-  if(!owner||busy||!online)return;
+  if(!owner||busy||!online||opening.current)return;
+  opening.current=true;
+  const seq=++version.current;
   wait(true);fail('');
   try{
    if(!n?.read)await community(owner,'read',n?{id:n.id}:{});
+   if(seq!==version.current)return;
    set(prev=>prev.map(i=>!n||i.id===n.id?{...i,read:true}:i));
    if(n){
     if(n.kind==='nudge'||n.kind.startsWith('duo_'))router.push('/ofensiva-amigos');
-    else router.push({pathname:'/social',params:{aba:n.kind.startsWith('group_')?'Grupos':n.kind==='message'?'Chats':['reaction','comment'].includes(n.kind)?'Feed':'Amigos'}});
+    else if(n.kind==='message'&&n.pair)router.push({pathname:'/social',params:{aba:'Chats',conversa:n.pair}});
+    else if(n.kind.startsWith('group_')||(!n.pair&&['reaction','comment'].includes(n.kind))){
+      const target=n.kind==='group_invite'?{}:await community<Record<string,string>>(owner,'destination',{id:n.id});
+      if(seq===version.current)router.push({pathname:'/social',params:{aba:'Grupos',...target}});
+    }else router.push({pathname:'/social',params:{aba:['reaction','comment'].includes(n.kind)?'Feed':'Amigos'}});
    }
-  }catch{fail('Não foi possível marcar a leitura.')}
-  finally{wait(false)}
+  }catch{if(seq===version.current)fail('Não foi possível concluir. Atualize os avisos e tente de novo.')}
+  finally{if(seq===version.current){opening.current=false;wait(false)}}
  }
  return <Screen>
   <Button quiet label="‹ Voltar" onPress={()=>router.canGoBack()?router.back():router.replace('/social')}/>

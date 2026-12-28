@@ -1,3 +1,4 @@
+import { useSocialDraft } from '../../src/social/socialDraft';
 import { FriendsFeed } from '../../src/social/FriendsFeed.web';
 import { Groups } from '../../src/social/Groups.web';
 import { community } from '../../src/social/communityApi';
@@ -53,15 +54,30 @@ function confirm(label: string, detail: string, job: () => void) {
     { text: label, style: 'destructive', onPress: job },
   ]);
 }
+function routeId(value?: string) {
+  return typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)
+    ? value.toLowerCase() : undefined;
+}
 export default function Social() {
+  const { account, online } = useSession();
+  const { aba, conversa, grupo, area, evento } = useLocalSearchParams<{
+    aba?: string; conversa?: string; grupo?: string; area?: string; evento?: string;
+  }>();
+  const section = aba && ['Feed', 'Amigos', 'Grupos', 'Chats', 'Meu perfil'].includes(aba) ? aba : 'Amigos';
+  const thread = section === 'Chats' ? routeId(conversa) : undefined;
+  if (!online) return <Screen tab><Title>Social</Title><Body>Sem conexão. Consulte o Social quando voltar à internet.</Body></Screen>;
+  return <AccountSocial key={account?.id + ':' + (thread ?? '')} owner={account?.id} section={section}
+    thread={thread} group={routeId(grupo)} area={area} event={routeId(evento)} />;
+}
+function AccountSocial({ owner, section, thread, group, area, event }: {
+  owner?: string; section: string; thread?: string; group?: string; area?: string; event?: string;
+}) {
   const c = useColors();
   const router = useRouter();
-  const owner = useSession().account?.id;
-  const { aba } = useLocalSearchParams<{ aba?: string }>();
-  const [section, select] = useState('Amigos');
+  const select = (aba: string) => router.setParams({ aba, conversa: '', grupo: '', area: '', evento: '' });
+  const open = useCallback((peer?: string) => router.setParams({ aba: 'Chats', conversa: peer ?? '', grupo: '', area: '', evento: '' }), [router]);
   const [groupRefresh, refreshGroups] = useState(0);
   const [mutes, setMutes] = useState<Record<string, {muted:boolean}>>({});
-  useEffect(() => { const timer=setTimeout(()=>{if (aba && ['Feed', 'Amigos', 'Grupos', 'Chats'].includes(aba)) select(aba);},0); return ()=>clearTimeout(timer); }, [aba]);
   const [invite] = useState(() => {
     try {
       return invitation(sessionStorage.getItem('kynex.invite') ?? location.hash);
@@ -71,8 +87,8 @@ export default function Social() {
   });
   const [data, set] = useState<SocialState | null>();
   const [name, setName] = useState(''),
-    [code, setCode] = useState(invite),
-    [message, setMessage] = useState('');
+    [code, setCode] = useState(invite);
+  const { text: message, edit, prepare } = useSocialDraft(owner ?? '', 'direct', 'message', thread);
   const [error, fail] = useState(''),
     [busy, wait] = useState(false),
     [adding, add] = useState(!!invite);
@@ -81,13 +97,12 @@ export default function Social() {
   const [unread, setUnread] = useState<Record<string, number>>({});
   const [history, setHistory] = useState<PageMessage[]>([]);
   const [more, setMore] = useState(true);
-  const [thread, open] = useState<string>();
-  const [retryId, retry] = useState<string>();
+
   const lock = useRef(false),
     seq = useRef(0);
   const friend = data?.friends.find((f) => f.id === thread && f.status === 'accepted');
   const run = useCallback(
-    async (action: Action = 'state', peer?: string, value?: string, nonce?: string) => {
+    async (action: Action = 'state', peer?: string, value?: string, nonce?: string, confirmed?: () => void) => {
       if (lock.current || !enabled) return;
       const write = action !== 'state';
       if (write) {
@@ -126,10 +141,7 @@ export default function Social() {
             'Acesso criado',
             'Guarde sua chave privada em Meu perfil. Para adicionar amigos, compartilhe o link de convite.',
           );
-        if (action === 'send') {
-          setMessage('');
-          retry(undefined);
-        }
+        if (action === 'send') confirmed?.();
         if (
           action === 'request' ||
           action === 'join' ||
@@ -145,12 +157,14 @@ export default function Social() {
             sessionStorage.removeItem('kynex.invite');
           }
         }
-        if (!result || !result.friends.some((f) => f.id === thread)) {
+        if (thread && !result?.friends.some((f) => f.id === thread && f.status === 'accepted')) {
           open(undefined);
-          setMessage('');
-          retry(undefined);
         }
       } catch (e) {
+        if (id === seq.current && thread && action === 'state') {
+          set(undefined);
+          setHistory([]);
+        }
         if (id === seq.current)
           fail(
             e instanceof Error && e.name === 'Error'
@@ -164,7 +178,7 @@ export default function Social() {
         }
       }
     },
-    [thread, owner],
+    [thread, owner, open],
   );
   const signedIn = !!data?.me;
   useFocusEffect(
@@ -237,6 +251,7 @@ export default function Social() {
       <Screen tab>
         <Title>Social</Title>
         {notice}
+        {thread && !!error && <Button quiet label="‹ Todas as conversas" onPress={() => open(undefined)} />}
         {data === undefined ? (
           !error && <Body>Carregando…</Body>
         ) : !demo ? (
@@ -344,13 +359,11 @@ export default function Social() {
     return (
       <Screen tab>
         <Button
-          label="‹ Todos os amigos"
+          label="‹ Todas as conversas"
           quiet
           disabled={busy}
           onPress={() => {
             open(undefined);
-            setMessage('');
-            retry(undefined);
           }}
         />
         <Title>{friend.name}</Title>
@@ -434,8 +447,7 @@ export default function Social() {
             value={message}
             editable={!busy}
             onChangeText={(v) => {
-              setMessage(v);
-              retry(undefined);
+              edit({ text: v });
             }}
             maxLength={500}
           />
@@ -443,9 +455,8 @@ export default function Social() {
             label="Enviar"
             disabled={busy || !message.trim()}
             onPress={() => {
-              const nonce = retryId ?? crypto.randomUUID();
-              retry(nonce);
-              void run('send', id, message.trim(), nonce);
+              const attempt = prepare();
+              if (attempt) void run('send', id, message.trim(), attempt.nonce, attempt.confirm);
             }}
           />
           {data.community && <SendImage key={id} peer={id} run={run} busy={busy} />}
@@ -530,7 +541,9 @@ export default function Social() {
         pick={select}
       />
       {section === 'Feed' && data.community && (owner && !demo ? <FriendsFeed owner={owner} refresh={groupRefresh}/> : <Feed run={run} busy={busy} data={data} />)}
-      {section === 'Grupos' && owner && <Groups owner={owner} refresh={groupRefresh} />}
+      {section === 'Grupos' && owner && <Groups owner={owner} refresh={groupRefresh} initialGroup={group}
+        initialTab={area==='chat'||area==='feed'?area:undefined} event={area==='agenda'?event:undefined}
+        navigate={id=>router.setParams({aba:'Grupos',grupo:id??'',area:'',evento:''})} />}
       {section === 'Chats' && (
         <>
           {!data.friends.some(f => f.status === 'accepted') && <Body>Nenhuma conversa disponível.</Body>}

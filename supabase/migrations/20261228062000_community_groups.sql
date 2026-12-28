@@ -16,6 +16,7 @@ create table kynex_private.group_members (
  member_id uuid references kynex_private.members on delete cascade,
  role text not null check(role in ('owner','admin','member')),
  muted boolean not null default false,
+ chat_muted boolean not null default false,
  joined timestamptz not null default clock_timestamp(),
  primary key(group_id,member_id)
 );
@@ -185,7 +186,11 @@ begin
    return '{"ok":true}';
  elsif action='group_mute' then
    if jsonb_typeof(payload->'muted') is distinct from 'boolean' then raise exception 'invalid_request';end if;
-   update kynex_private.group_members set muted=(payload->>'muted')::boolean where group_id=gid and member_id=me;
+   if payload ? 'scope' and coalesce(payload->>'scope','') not in ('activity','chat') then raise exception 'invalid_request';end if;
+   update kynex_private.group_members set
+     muted=case when payload->>'scope'='chat' then muted else (payload->>'muted')::boolean end,
+     chat_muted=case when payload->>'scope'='activity' then chat_muted else (payload->>'muted')::boolean end
+    where group_id=gid and member_id=me;
    return '{"ok":true}';
  end if;
  if not kynex_private.group_access(gid,me) then raise exception 'unavailable';end if;

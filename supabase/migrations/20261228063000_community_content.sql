@@ -85,7 +85,7 @@ returns jsonb language sql stable set search_path='' as $$
         where c.group_id=g_id and c.kind='message' and c.author is distinct from m_id
         and c.id>coalesce((select r.seen from kynex_private.group_receipts r where r.group_id=g_id and r.member_id=m_id),0)
         and kynex_private.content_visible(g_id,m_id,c) limit 100) tail) else 0 end,
-   'muted',m.muted,'restricted',not kynex_private.group_access(g_id,m_id),
+   'muted',m.muted,'chatMuted',m.chat_muted,'restricted',not kynex_private.group_access(g_id,m_id),
    'description',case when kynex_private.group_access(g_id,m_id) then g.description else '' end,
    'avatar',case when kynex_private.group_access(g_id,m_id) then g.avatar end))
  from kynex_private.community_groups g join kynex_private.group_members m on m.group_id=g.id
@@ -192,7 +192,7 @@ begin
    if content_kind='message' then
      perform kynex_private.community_notify(m.account,'group_message','group_msg:'||item_id::text)
        from kynex_private.group_members g join kynex_private.members m on m.id=g.member_id
-       where g.group_id=gid and g.member_id<>me and not g.muted and kynex_private.group_access(gid,g.member_id);
+       where g.group_id=gid and g.member_id<>me and not g.chat_muted and kynex_private.group_access(gid,g.member_id);
    elsif content_kind='comment' and parent_item.author is distinct from me then
      select m.account into target_account from kynex_private.group_members g join kynex_private.members m on m.id=g.member_id
      where g.group_id=gid and g.member_id=parent_item.author and not g.muted and kynex_private.group_access(gid,g.member_id);

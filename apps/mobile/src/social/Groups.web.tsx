@@ -12,7 +12,7 @@ import { GroupEvents } from './GroupEvents.web';
 
 type Role = 'owner' | 'admin' | 'member';
 type Group = {
-  id: string; name: string; role: Role; unread: number; muted: boolean; description: string;
+  id: string; name: string; role: Role; unread: number; muted: boolean; chatMuted?: boolean; description: string;
   avatar?: string | null; restricted?: boolean;
 };
 type Invite = { id: string; name: string; expires: string; username: string };
@@ -82,10 +82,14 @@ function GroupForm({ group, busy, submit, cancel }: {
   </Card>;
 }
 
-function PrivateGroups({ owner, refresh }: { owner: string; refresh: number }) {
+type GroupProps = {
+  owner: string; refresh: number; initialGroup?: string; initialTab?: 'chat'|'feed'; event?: string;
+  navigate?: (id?: string) => void;
+};
+function PrivateGroups({ owner, refresh, initialGroup, initialTab, event, navigate }: GroupProps) {
   const c = useColors();
   const [list, setList] = useState<List>();
-  const [selected, setSelected] = useState<string>();
+  const [selected, setSelected] = useState<string | undefined>(initialGroup);
   const [detail, setDetail] = useState<Detail>();
   const [form, setForm] = useState<'create' | 'edit'>();
   const [username, setUsername] = useState('');
@@ -98,7 +102,7 @@ function PrivateGroups({ owner, refresh }: { owner: string; refresh: number }) {
   const active = useRef(false);
   const writing = useRef(false);
   const serial = useRef(0);
-  const visible = useRef<string | undefined>(undefined);
+  const visible = useRef<string | undefined>(initialGroup);
   const handledRefresh = useRef(refresh);
   const valid = useCallback((ticket: number) =>
     active.current && accountScope() === owner && serial.current === ticket, [owner]);
@@ -120,9 +124,14 @@ function PrivateGroups({ owner, refresh }: { owner: string; refresh: number }) {
         setSelected(undefined);
         setDetail(undefined);
         setForm(undefined);
+        setConfirm(undefined);
+        setReport(undefined);
+        setNotice('O grupo está indisponível para esta conta.');
       }
     } catch {
       if (valid(id)) {
+        setConfirm(undefined);
+        setReport(undefined);
         setList(undefined);
         setDetail(undefined);
         setError('Não foi possível consultar os grupos. Atualize antes de tentar novamente.');
@@ -164,6 +173,7 @@ function PrivateGroups({ owner, refresh }: { owner: string; refresh: number }) {
   };
   function open(group: Group) {
     if (busy || group.restricted) return;
+    if (navigate) return navigate(group.id);
     setNotice('');
     setReport(undefined);
     setReason(undefined);
@@ -175,6 +185,7 @@ function PrivateGroups({ owner, refresh }: { owner: string; refresh: number }) {
     void reload(group.id);
   }
   function close() {
+    if (initialGroup) navigate?.();
     visible.current = undefined;
     setSelected(undefined);
     setDetail(undefined);
@@ -188,6 +199,7 @@ function PrivateGroups({ owner, refresh }: { owner: string; refresh: number }) {
     setConfirm({ title, description, run: () => void run(action, payload, success, after) });
   }
   function dismissGroup() {
+    if (initialGroup) navigate?.();
     visible.current = undefined;
     setSelected(undefined);
     setDetail(undefined);
@@ -214,13 +226,14 @@ function PrivateGroups({ owner, refresh }: { owner: string; refresh: number }) {
         <GroupForm busy={busy} cancel={() => setForm(undefined)} submit={(name, description, avatar, nonce) =>
           void run('group_create', { name, description, avatar, nonce }, 'Grupo criado.', result => {
             setForm(undefined);
+            if (navigate && result.id) return navigate(result.id);
             visible.current = result.id;
             setSelected(result.id);
           })} />}
       {!list.groups.length && <Body>Nenhum grupo. Crie um grupo ou aceite um convite de um amigo.</Body>}
       {list.groups.map(g => <Card key={g.id}>
         <View style={row}><Avatar data={g.restricted ? undefined : g.avatar} /><View style={{ flex: 1 }}>
-          <Body strong>{g.name}</Body><Body>{roles[g.role]}{g.muted ? ' · Silenciado' : ''}{!g.restricted && g.unread > 0 ? ' · ' + g.unread + ' não lidas' : ''}</Body>
+          <Body strong>{g.name}</Body><Body>{roles[g.role]}{g.muted && g.chatMuted ? ' · Silenciado' : g.muted ? ' · Atividades silenciadas' : g.chatMuted ? ' · Chat silenciado' : ''}{!g.restricted && g.unread > 0 ? ' · ' + g.unread + ' não lidas' : ''}</Body>
         </View></View>
         {!g.restricted && <>
           {!!g.description && <Body>{g.description}</Body>}
@@ -247,12 +260,16 @@ function PrivateGroups({ owner, refresh }: { owner: string; refresh: number }) {
     </>}
     {selected && <>
       <Button label="‹ Todos os grupos" quiet disabled={busy} onPress={close} />
+      {group && event && selected === initialGroup && <GroupEvents key={event} owner={owner} group={group.id} refresh={refresh} focus={event} />}
+      {group && initialTab && selected === initialGroup && <GroupStream key={group.id} owner={owner} group={group.id} refresh={refresh} canModerate={!!canAdmin} initialTab={initialTab} />}
       {group && <Card>
         <View style={row}><Avatar data={group.avatar} /><View style={{ flex: 1 }}><Body strong>{group.name}</Body><Body>{roles[group.role]}</Body></View></View>
         {!!group.description && <Body>{group.description}</Body>}
         <Body>Membros · {group.members.length}/{group.limit}</Body>
-        <Button label={group.muted ? 'Reativar notificações' : 'Silenciar grupo'} quiet disabled={busy || !!confirm} onPress={() =>
-          groupAction('group_mute', group.id, group.muted ? 'Notificações reativadas.' : 'Grupo silenciado.', { muted: !group.muted })} />
+        <Button label={group.chatMuted ? 'Reativar avisos do chat' : 'Silenciar chat do grupo'} quiet disabled={busy || !!confirm} onPress={() =>
+          groupAction('group_mute', group.id, 'Preferência do chat salva.', { scope: 'chat', muted: !group.chatMuted })} />
+        <Button label={group.muted ? 'Reativar avisos de atividade' : 'Silenciar atividades do grupo'} quiet disabled={busy || !!confirm} onPress={() =>
+          groupAction('group_mute', group.id, 'Preferência de atividades salva.', { scope: 'activity', muted: !group.muted })} />
         {canAdmin && form !== 'edit' && <Button label="Editar informações" quiet disabled={busy || !!confirm} onPress={() => setForm('edit')} />}
         {canAdmin && form === 'edit' && <GroupForm key={group.id} group={group} busy={busy} cancel={() => setForm(undefined)}
           submit={(name, description, avatar) => void run('group_edit', { group: group.id, name, description, avatar }, 'Informações atualizadas.', () => setForm(undefined))} />}
@@ -293,8 +310,8 @@ function PrivateGroups({ owner, refresh }: { owner: string; refresh: number }) {
           ask('Sair do grupo?', 'Você perderá o acesso aos conteúdos privados. Cópias em outros dispositivos podem continuar existindo.', 'group_leave', { group: group.id }, 'Você saiu do grupo.', dismissGroup)} />}
       </Card>}
       {group && <>
-        <GroupStream key={group.id} owner={owner} group={group.id} refresh={refresh} canModerate={!!canAdmin} />
-        <GroupEvents key={group.id} owner={owner} group={group.id} refresh={refresh} />
+        {(!initialTab || selected !== initialGroup) && <GroupStream key={group.id} owner={owner} group={group.id} refresh={refresh} canModerate={!!canAdmin} />}
+        {(!event || selected !== initialGroup) && <GroupEvents key={group.id} owner={owner} group={group.id} refresh={refresh} />}
       </>}
     </>}
     {report && <Card>
@@ -308,9 +325,10 @@ function PrivateGroups({ owner, refresh }: { owner: string; refresh: number }) {
   </>;
 }
 
-export function Groups({ owner, refresh }: { owner: string; refresh: number }) {
+export function Groups(props: GroupProps) {
+  const { owner, initialGroup, initialTab, event } = props;
   const { account, online } = useSession();
   if (!owner || owner === 'demo-local' || owner !== account?.id) return <Body>Entre em sua conta KYNEX para acessar grupos privados.</Body>;
   if (!online) return <Body>Sem conexão. Os grupos serão consultados quando a internet voltar.</Body>;
-  return <PrivateGroups key={owner} owner={owner} refresh={refresh} />;
+  return <PrivateGroups key={[owner,initialGroup,initialTab,event].join(':')} {...props} />;
 }

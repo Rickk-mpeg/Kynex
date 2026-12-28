@@ -21,16 +21,19 @@ function localDate(e:EventItem){
  const v=Object.fromEntries(parts.map(p=>[p.type,p.value]));
  return v.year+'-'+v.month+'-'+v.day+'T'+v.hour+':'+v.minute;
 }
-export function GroupEvents({owner,group,refresh}:{owner:string;group:string;refresh:number}){
+export function GroupEvents({owner,group,refresh,focus}:{owner:string;group:string;refresh:number;focus?:string}){
+ const [focused,select]=useState(focus);
  const [data,set]=useState<EventItem[]>(),[more,setMore]=useState(false),[form,edit]=useState<Form>(),[error,fail]=useState(''),[busy,wait]=useState(false),[cancel,confirm]=useState<string>();
  const [now]=useState(Date.now);
  const version=useRef(0), lock=useRef(false);
  const invalidate=useCallback(()=>{version.current++},[]);
  const load=useCallback(async(after?:EventItem)=>{
    const seq=++version.current;
-   try{const items=await community<EventItem[]>(owner,'event_list',{group,...(after?{afterStart:after.starts,afterId:after.id}:{})});if(seq===version.current){set(prev=>after?[...(prev??[]),...items.filter(i=>!prev?.some(v=>v.id===i.id))]:items);setMore(items.length===20);fail('')}}
-   catch{if(seq===version.current){set(undefined);setMore(false);fail('Agenda indisponível. Atualize para conferir o acesso.');}}
- },[owner,group]);
+   try{const items=focused
+     ? await community<EventItem[]>(owner,'event_focus',{group,id:focused})
+     : await community<EventItem[]>(owner,'event_list',{group,...(after?{afterStart:after.starts,afterId:after.id}:{})});if(seq===version.current){set(prev=>after?[...(prev??[]),...items.filter(i=>!prev?.some(v=>v.id===i.id))]:items);setMore(items.length===20);fail('')}}
+   catch{if(seq===version.current){set(undefined);setMore(false);edit(undefined);confirm(undefined);fail('Agenda indisponível. Atualize para conferir o acesso.');}}
+ },[owner,group,focused]);
  useEffect(()=>{const timer=setTimeout(()=>{set(undefined);setMore(false);edit(undefined);confirm(undefined)},0);return ()=>clearTimeout(timer)},[owner,group]);
  useEffect(()=>{const timer=setTimeout(()=>void load(),0);return ()=>{clearTimeout(timer);invalidate()}},[load,refresh,invalidate]);
  async function run(action:string,payload:Record<string,unknown>){
@@ -46,8 +49,9 @@ export function GroupEvents({owner,group,refresh}:{owner:string;group:string;ref
   {!!error&&<Body>{error}</Body>}
   <Button quiet label="Atualizar calendário" disabled={busy} onPress={()=>void load()}/>
   {!data&&!error&&<Body>Consultando eventos…</Body>}
-  {data?.length===0&&<Body>Nenhum evento neste calendário.</Body>}
-  {data&&!form&&<Button label="Criar evento" disabled={busy} onPress={()=>edit(empty())}/>}
+  {focused&&<Button quiet label="Ver calendário completo" disabled={busy} onPress={()=>select(undefined)}/>}
+  {data?.length===0&&<Body>{focused?'Evento indisponível.':'Nenhum evento neste calendário.'}</Body>}
+  {data&&!form&&!focused&&<Button label="Criar evento" disabled={busy} onPress={()=>edit(empty())}/>}
   {form&&<>
     <Field label="Título" maxLength={100} value={form.title} onChangeText={title=>update({title})}/>
     <Field label="Descrição (sem informações sensíveis)" maxLength={400} value={form.description} onChangeText={description=>update({description})}/>
