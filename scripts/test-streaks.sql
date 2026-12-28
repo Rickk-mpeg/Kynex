@@ -65,7 +65,7 @@ declare
  t bigint;
 begin
  select p.id into strict pid from kynex_private.pairs p
- join kynex_private.members m on m.id=p.a where m.account=b;
+ join kynex_private.members m on m.id=p.a where m.account='bfd01111-1842-4571-bbd2-000000000002'::uuid;
  -- Lacuna num dia útil, coberta apenas depois por uma proteção privada.
  gap:=today-1;
  while extract(isodow from gap)>5 loop gap:=gap-1; end loop;

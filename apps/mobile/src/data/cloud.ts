@@ -344,6 +344,8 @@ export async function synchronize(
     const { data, error } = await client.rpc('cloud_exchange', {
       expected: owner,
       after_rev: cursor,
+      include_photos: opts.photos,
+      include_routes: opts.routes,
       changes,
     });
     if (!active()) return;

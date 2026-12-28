@@ -132,7 +132,9 @@ test('duas instalações, mesma conta, histórico, carga, XP e repetição sem d
   const rows = new Map();
   const api = {
     auth: { getUser: async () => ({ data: { user: { id: owner } } }) },
-    async rpc(_, { changes, expected, after_rev }) {
+    async rpc(_, { changes, expected, after_rev, include_photos, include_routes }) {
+      assert.equal(include_photos, false);
+      assert.equal(include_routes, false);
       assert.equal(expected, owner);
       const accepted = changes.map(({ kind, key, body }) => {
         const id = kind + key;

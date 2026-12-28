@@ -242,6 +242,10 @@ export function DataTools({ owner, online }: { owner: string; online: boolean })
                 'Só prossiga se você criou o perfil neste navegador e tem autorização para acessar os dados. A prévia não altera a conta.',
                 () => {
                   if (!active()) return;
+                  if (localStorage.getItem('kynex.social.session.v1')) {
+                    Alert.alert('Preserve o Social antigo', 'Antes de importar, vincule a chave antiga à conta correta. Para copiá-la, saia da conta, abra o perfil local e acesse Social → Meu perfil. Guarde a chave e saia do Social antigo se não quiser vinculá-lo.');
+                    return;
+                  }
                   try { inspect(backup(db, 'demo-local'), 'local'); }
                   catch { failed(); }
                 })}
