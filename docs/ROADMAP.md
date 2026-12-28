@@ -1,6 +1,6 @@
 # Roadmap KYNEX
 
-**Versão 0.5.0 — Record, beta de homologação.** [Abrir aplicativo](https://kynex-04.snowypause64.chatgpt.site/) · [Guia técnico](PWA_0.4.md).
+**0.5.7 — Stabilization, beta.** [Abrir aplicativo](https://kynex.hcordeirobrito.workers.dev/) · [Relatório atual](STABILIZATION_0.5.7.md).
 
 As entregas anteriores estão preservadas. Esta versão prioriza acesso via navegador e testes sem computador. A publicação da beta não equivale à aprovação para lançamento estável.
 
@@ -13,13 +13,15 @@ As entregas anteriores estão preservadas. Esta versão prioriza acesso via nave
 | 0.3.3 | Demonstração histórica no Expo Go para Android e iOS | Legado de desenvolvimento |
 | **0.4 PWA e Social** | Hospedagem pública, perfil local, cache, Social por apelido, amizades, mensagens e ofensivas em dupla | Beta publicada; 149 testes automatizados na entrega, testes físicos pendentes |
 | **0.5 Record** | Corrida, caminhada e ciclismo, histórico, GPS em primeiro plano, pausa, parciais e rota; Personal, Agenda e Social ampliado | Implementado; homologação física pendente |
-| 0.6 Saúde e recuperação | Registros manuais locais de sono, energia, disposição e recuperação; gráficos opcionais | Planejado |
-| 0.7 Social | Ampliar Social existente com grupos e compartilhamento voluntário, moderação e privacidade | Planejado |
-| 0.8 Gamificação e refinamento | Estatísticas, usabilidade e recompensas sem incentivar excesso de treino | Planejado |
-| 0.9 QA | Segurança, desempenho, migrações, sincronização e preparação de distribuição | Planejado |
+| 0.5.1–0.5.6 | Infraestrutura, Auth, sincronização privada e Social | Entregas anteriores |
+| **0.5.7 Stabilization** | Conta e avatar, recuperação, sincronização, ofensivas, GPS, documentos legais, QA | Candidata de estabilização; evidências no relatório |
+| 0.5.8 Community | Grupos privados, convites, administração, conversa coletiva texto/foto, feed de amigos e grupos, compartilhamento voluntário, reações, comentários, notificações, silenciar, bloqueio, denúncia, moderação, eventos e calendário coletivo | Aprovação separada |
+| 0.5.9 Polish & QA | Segurança, desempenho, armazenamento, compressão, PWA, atualizações, acessibilidade, testes multiplataforma, backup/rollback e cotas | Aprovação separada |
+| 0.6 UI Update | Design System 1.0, identidade roxa, tipografia e navegação, temas, redução de ruído e protótipos aprovados | Aprovação separada |
+| Futuro | Saúde manual (sono, energia e disposição), recuperação, gráficos, gamificação refinada, controle de mídia e expansão de biblioteca | Preservados para replanejamento |
 | 1.0 Estável | Android e PWA com funcionalidades essenciais aprovadas | Planejado |
 | Pós-1.0 | IA Personal e corrida, smartwatch, integrações automáticas de saúde, iOS nativo e módulos de academias/professores | Adiado; aprovação separada |
 
-Pendências atuais: validar PWA em celulares, offline após fechamento, recursos de mídia/alertas, fluxo Social entre dispositivos, autenticação com recuperação, política de dados e controles de abuso. Sincronização de treinos, expansão substancial da biblioteca, APK e documentação jurídica completa permanecem pendentes; não foram entregues no recorte da 0.4.
+Pendências de homologação: testes de integração Auth e dois dispositivos reais, instalação offline, mídia, atualização, revisão jurídica, recuperação real de históricos e monitoramento de cotas. A publicação e o resultado dos testes devem ser conferidos no relatório atual.
 
 Fases são propostas, sem datas garantidas. Não ativar cobrança ou avançar automaticamente. Respeitar as decisões mais recentes e aprovar o escopo de cada próxima versão.
