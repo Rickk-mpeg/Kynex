@@ -25,13 +25,14 @@ export function GroupEvents({owner,group,refresh}:{owner:string;group:string;ref
  const [data,set]=useState<EventItem[]>(),[more,setMore]=useState(false),[form,edit]=useState<Form>(),[error,fail]=useState(''),[busy,wait]=useState(false),[cancel,confirm]=useState<string>();
  const [now]=useState(Date.now);
  const version=useRef(0), lock=useRef(false);
+ const invalidate=useCallback(()=>{version.current++},[]);
  const load=useCallback(async(after?:EventItem)=>{
    const seq=++version.current;
    try{const items=await community<EventItem[]>(owner,'event_list',{group,...(after?{afterStart:after.starts,afterId:after.id}:{})});if(seq===version.current){set(prev=>after?[...(prev??[]),...items.filter(i=>!prev?.some(v=>v.id===i.id))]:items);setMore(items.length===20);fail('')}}
    catch{if(seq===version.current){set(undefined);setMore(false);fail('Agenda indisponível. Atualize para conferir o acesso.');}}
  },[owner,group]);
  useEffect(()=>{const timer=setTimeout(()=>{set(undefined);setMore(false);edit(undefined);confirm(undefined)},0);return ()=>clearTimeout(timer)},[owner,group]);
- useEffect(()=>{const timer=setTimeout(()=>void load(),0);return ()=>{clearTimeout(timer);version.current++}},[load,refresh]);
+ useEffect(()=>{const timer=setTimeout(()=>void load(),0);return ()=>{clearTimeout(timer);invalidate()}},[load,refresh,invalidate]);
  async function run(action:string,payload:Record<string,unknown>){
   if(lock.current)return;lock.current=true;wait(true);fail('');
   try{await community(owner,action,{...payload,group});edit(undefined);confirm(undefined);await load()}

@@ -16,13 +16,14 @@ function Posts({owner,refresh}:{owner:string;refresh:number}){
  const [image,setImage]=useState<{id:string;rgb:string;refresh:number}>();
  const [report,reportItem]=useState<{post:string;id?:string;writer?:string}>(),[reason,choose]=useState('');
  const nonce=useRef<string|undefined>(undefined),replyNonce=useRef<string|undefined>(undefined),file=useRef<HTMLInputElement>(null),generation=useRef(0),posting=useRef(false);
+ const invalidate=useCallback(()=>{generation.current++},[]);
  const load=useCallback(async(cursor?:Post)=>{
   const token=++generation.current;fail('');
   try{const items=await community<Post[]>(owner,'feed_list',cursor?{beforeAt:cursor.at,beforeId:cursor.id}:{});
    if(token!==generation.current)return;set(prev=>cursor?[...prev,...items.filter(x=>!prev.some(p=>p.id===x.id))]:items);next(items.length===20);
   }catch{if(token===generation.current){set([]);fail('Feed indisponível. Atualize para consultar o acesso.');}}
  },[owner]);
- useEffect(()=>{const timer=setTimeout(()=>void load(),0);return ()=>{clearTimeout(timer);generation.current++}},[load,refresh]);
+ useEffect(()=>{const timer=setTimeout(()=>void load(),0);return ()=>{clearTimeout(timer);invalidate()}},[load,refresh,invalidate]);
  async function readComments(post:string,cursor?:Comment){
   try{const rows=await community<Comment[]>(owner,'feed_comments',{post,...(cursor?{beforeAt:cursor.at,beforeId:cursor.id}:{})});
   open(post);setComments(prev=>cursor?[...prev,...rows]:rows);nextComments(rows.length===20)}

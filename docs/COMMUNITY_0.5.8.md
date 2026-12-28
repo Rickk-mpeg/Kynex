@@ -25,3 +25,28 @@ Resultados de retomada: typecheck e lint sem erro na primeira execução; npm te
 - Calendário coletivo independente, nome, descrição, horário, fuso, edição, cancelamento, resposta de presença, opção exportar .ics com título genérico. Não afeta treinos/XP. Limite 200 eventos por grupo; paginação 20. Avisos encaminham à seção Grupos, não ao evento exato.
 - Limitações abertas: rascunhos em memória; sem Web Push, lembrete apenas em primeiro plano; deep links sociais por seção; sem painel dedicado de moderação/retenção, sem revisão jurídica; métricas de cotas e retenção de mídia exigem revisão; falta homologação Auth real, sessões QA de produção e dispositivos reais. Testes SQL PGlite não equivalem ao banco de produção. Candidata não foi publicada; migrações 20261228061000 a 20261228065000 não aplicadas. Acesso pelo conector Supabase ao projeto correto negado anteriormente; não usar projeto alternativo. Nenhum dado existente foi alterado ou cobrança ativada.
 - Evidência: suíte descartável 18 migrações e 14 scripts SQL aprovada, incluindo grupo, eventos, conteúdo e feed de amigos. Build web local 0.5.8-rc.1 e check-release aprovados (52 caminhos). SHA de build local reflete a base local; não é evidência de implantação. Produção reconferida 0.5.7 build c7d97967ccc0. Antes de merge, rodar CI no SHA da candidata, testar Auth/isolamento reais e revisão de políticas/cotas e mídia, validar migrações no projeto correto e revisão jurídica, só então publicar. Não avançar 0.5.9.
+
+## QA e ponto de retomada — candidata integrada
+
+PR rascunho [#15](https://github.com/Rickk-mpeg/Kynex/pull/15), head inicial a388a5ba55156a9f74fed4f23407ff4c02e7c5ae, main intacta. Status do CI precisa ser conferido na ponta atual. Não mergear por número da versão.
+
+| Critério | Estado e evidência |
+| --- | --- |
+| A–G Ofensiva individual, confirmação, histórico, configuração, dupla e Amigos | Implementado e validado localmente (Node/Jest e SQL). Aguardar validação manual PWA e duas sessões reais. |
+| H Toque | Implementado e validado em SQL descartável: consentimento, limite, silêncio, proteção e bloqueio. Estado de atividade offline só conhecido após sincronização. |
+| I–J Grupos, convites, permissões | Implementado e validado em SQL e Jest; validação real pendente. |
+| K–N Chat, feed, consentimento, reações/comentários | Implementado e validado em SQL descartável; Jest de grupos, validação manual adicional do feed de amigos e upload de fotos. |
+| O Avisos | Implementado, aguardando validação manual. Sem Web Push. Links por seção, não por registro específico. |
+| P Moderação e privacidade | Parcialmente implementado; bloqueio, denúncia, mute e remoção testados. Falta procedimento operacional de revisão, política de retenção e revisão jurídica. |
+| Q Eventos | Implementado e validado em SQL descartável, interface aguardando homologação manual. |
+| R–T Isolamento, dados e offline | Implementado e validado em testes SQL/SQLite; confirmação real em produção ainda pendente. Rascunhos em memória, não persistentes entre reaberturas. |
+| U Infraestrutura | Nenhum serviço pago introduzido; cotas efetivas precisam ser reconferidas. |
+| V Testes | npm ci anterior passou; typecheck passou; lint sem erros; npm test 169 Node e 38 Jest, test:ios 38 Jest, 18 migrações/14 scripts SQL, build:web + check-release 52 caminhos. test:auth bloqueado por falta de instância local/configuração. |
+| W Publicação | Bloqueado até validar migrações e CI, revisão de segurança e integração Auth. Produção verificada 0.5.7. |
+| X Limitações | Registradas neste checkpoint. |
+
+### Próxima sessão
+
+1. Verificar CI do PR, resolver avisos/erros reais. Revisar autorização em cada RPC, volume de bytea e expiração/retensão de denúncias, revisão humana de moderação e circunstâncias de bloqueio.
+2. Verificar projeto Supabase ujjanxahcznhbwvvwcgx. Criar contas sintéticas via Auth autorizado com credenciais seguras fora do Git; validar sessões isoladas e acesso negado, mídia e grupos, configurações e offline. Não usar contas pessoais. Não reaplicar migrations históricas. Ensaiar as cinco adições em ambiente descartável, conferir cotas, backup e compatibilidade. 
+3. Homologar manualmente PWA nos dispositivos, atualização e chat/feed, revisar política/termos, completar pendências aceitas. Só depois atualizar metadados para 0.5.8 final e aplicar migrações aditivas, fazer merge, verificar Worker, release.json, smoke tests e rollback se necessário. Manter 0.5.9 e 0.6 fora do escopo.
