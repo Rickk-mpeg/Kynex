@@ -4,7 +4,7 @@ import { tracks } from '../../src/activity/repository';
 import { labels } from '../../src/personal/repository';
 import { Ignition } from '../../src/journey/StreakCard';
 import { streakStore } from '../../src/journey/streak';
-import { validActivity } from '../../src/journey/rewards';
+import { streakActivity, validActivity } from '../../src/journey/rewards';
 
 import { changed } from '../../src/data/trainingChanges';
 import { useCallback, useMemo, useState } from 'react';
@@ -375,6 +375,9 @@ function Workspace({ owner }: { owner: string }) {
         <>
           <Title>{validActivity(summary) ? 'Treino concluído' : 'Registro parcial'}</Title>
           {lit && <Ignition owner={owner} />}
+          {!validActivity(summary) && streakActivity(summary) && (
+            <Body>Atividade registrada na ofensiva. O registro parcial não equivale à ficha completa.</Body>
+          )}
           <Summary workout={summary} />
           <Button label="Ver histórico" onPress={() => setPage('Histórico')} />
         </>

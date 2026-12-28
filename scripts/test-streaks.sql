@@ -39,6 +39,9 @@ begin
  r:=public.account_social('state')->'friends'->0;
  assert r->>'theirs'='true' and not coalesce((r->>'mine')::boolean,false) and r->>'days'='0';
  assert not (r ?| array['route','summary','sport','meters','state']);
+ item:=jsonb_build_array(jsonb_build_object('kind','strength_records','key','["history","partial",1]','base',0,
+   'body',jsonb_build_object('id','partial','kind','history','revision',1,'payload',jsonb_build_object(
+      'id','partial','started',t-61000,'ended',t,'entries','[{"logs":[{"done":true}]},{"logs":[]}]'::jsonb)::text)));
  perform public.cloud_exchange(a,0,item);
  perform public.cloud_exchange(a,0,item);
  r:=public.account_social('state')->'friends'->0;

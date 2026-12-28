@@ -146,3 +146,27 @@ test('installed update waits for all windows and never reloads an active workout
   await new Promise((r) => setImmediate(r));
   assert.match(events[0], /Salve seus dados/);
 });
+
+test('PWA: sessão parcial salva, acende a ofensiva e sobrevive à reabertura SQL.js', async () => {
+  const Sql = await init();
+  const { repository } = await import('../src/strength/model.ts');
+  const { streakStore } = await import('../src/journey/streak.ts');
+  const now = Date.now();
+  let bytes;
+  const db = adapt(new Sql.Database(), (s) => { bytes = s; });
+  migrate(db);
+  const repo = repository(db, 'qa');
+  const w = {
+    id: 'qa-session', name: 'QA', started: now-1000, ended: null,
+    paused: null, pausedMs: 0, entries: [
+      { id: 'a', logs: [{ done: true }] }, { id: 'b', logs: [] },
+    ],
+  };
+  repo.begin(w);
+  repo.finish(w, now);
+  assert.equal(streakStore(db, 'qa').read(now).count, 1);
+  const reopened = adapt(new Sql.Database(bytes), () => {});
+  assert.equal(streakStore(reopened, 'qa').read(now).active, true);
+  assert.equal(streakStore(reopened, 'qa').read(now).total, 1);
+  assert.equal(streakStore(reopened, 'other').read(now).total, 0);
+});

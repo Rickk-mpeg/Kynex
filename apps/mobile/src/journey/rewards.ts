@@ -21,6 +21,16 @@ export const validActivity = (w: Workout) =>
       (!e.minimum || (/^\d{1,2}$/.test(e.minimum) && +e.minimum > 0)) &&
       classification(e) !== 'Incompleto',
   );
+// A daily record is independent of completing the entire planned workout.
+export const streakActivity = (w: Workout) =>
+  Number.isFinite(w.ended) &&
+  Array.isArray(w.entries) &&
+  w.entries.some(
+    (e) =>
+      Array.isArray(e?.logs) &&
+      (!e.minimum || (/^\d{1,2}$/.test(e.minimum) && +e.minimum > 0)) &&
+      classification(e) !== 'Incompleto',
+  );
 export function ledger(db: SQLiteDatabase, owner: string) {
   const give = (
     id: string,

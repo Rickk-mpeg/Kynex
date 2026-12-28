@@ -143,7 +143,7 @@ export default function Home() {
             e o custo sobe 50 XP por nível.
           </Body>
           <Body>
-            A ofensiva inclui os dias protegidos após a configuração. Uma falta sem proteção quebra
+            Uma atividade registrada com ao menos um exercício válido conta na ofensiva, mesmo que a ficha não esteja completa. A sequência inclui os dias protegidos após a configuração. Uma falta sem proteção quebra
             a sequência depois da meia-noite. Após configurar os dias protegidos, marcar descanso
             não altera a escala.
           </Body>

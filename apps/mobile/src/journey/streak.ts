@@ -6,7 +6,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import type { Workout } from '../strength/model';
 import type { JourneyEvent } from './model';
 import { dayKey, localZone, sessionDay, shiftDay, weekend } from './dates.ts';
-import { validActivity } from './rewards.ts';
+import { streakActivity } from './rewards.ts';
 import { available } from './freezes.ts';
 import { targets, goalProgress } from './streakGoals.ts';
 
@@ -156,19 +156,31 @@ export function streakStore(db: SQLiteDatabase, owner: string) {
       "SELECT id,payload FROM strength_records WHERE owner=? AND kind='history' ORDER BY rowid",
       owner,
     )) {
-      const w = JSON.parse(row.payload) as Workout;
-      // Datas guardadas não mudam ao abrir a conta em outro fuso.
-      if (w.id !== row.id || !w.localDate || known.has(w.localDate) || !Array.isArray(w.entries))
-        continue;
-      if (w.ended !== null && w.started <= w.ended && w.ended <= now && validActivity(w))
-        add(w.localDate, w.id, w.zone);
+      let w: Workout;
+      try { w = JSON.parse(row.payload) as Workout; } catch { continue; }
+      if (!w || w.id !== row.id || !Number.isFinite(w.started) ||
+          !Number.isFinite(w.ended) || w.ended === null || w.started > w.ended ||
+          w.ended > now || !streakActivity(w)) continue;
+      // Keep recorded dates; derive legacy dates from completion and its original zone.
+      let day = w.localDate ?? sessionDay(w);
+      if (!w.localDate && w.zone) {
+        try {
+          const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: w.zone, year: 'numeric', month: '2-digit', day: '2-digit',
+          }).formatToParts(w.ended);
+          day = ['year', 'month', 'day'].map(k => parts.find(p => p.type === k)?.value).join('-');
+        } catch { /* Legacy unknown zone: use the same fallback as the history. */ }
+      }
+      add(day, w.id, w.zone);
     }
     for (const row of db.getAllSync<{ id: string; day: string; summary: string }>(
       'SELECT id,day,summary FROM tracks WHERE owner=? AND day IS NOT NULL AND day<=? ORDER BY rowid',
       owner, today,
     )) {
       if (known.has(row.day)) continue;
-      const t = JSON.parse(row.summary) as Result;
+      let t: Result;
+      try { t = JSON.parse(row.summary) as Result; } catch { continue; }
+      if (!t) continue;
       if (
         t.id === row.id && t.status === 'review' && sports.includes(t.sport) &&
         t.valid === true && Number.isFinite(t.ended) && t.started <= t.ended && t.ended <= now &&
@@ -214,7 +226,7 @@ export function streakStore(db: SQLiteDatabase, owner: string) {
     },
     reconcileProtection: settle,
     register(w: Workout) {
-      if (!validActivity(w) || w.ended === null) return false;
+      if (!streakActivity(w) || w.ended === null) return false;
       return reward(w.id, sessionDay(w), w.ended, w.zone ?? localZone());
     },
     reward,
