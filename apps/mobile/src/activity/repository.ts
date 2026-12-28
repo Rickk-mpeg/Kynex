@@ -3,7 +3,7 @@ import { dayKey, localZone, sessionDay } from '../journey/dates.ts';
 import { ledger, validActivity } from '../journey/rewards.ts';
 import { streakStore } from '../journey/streak.ts';
 import { seconds, type Workout } from '../strength/model.ts';
-import { qualifies, type Track } from './track.ts';
+import { begin, qualifies, sports, type Sport, type Track } from './track.ts';
 
 type Row = { day: string; summary: string; route: string };
 export type Result = Omit<Track, 'points'> & {
@@ -77,6 +77,24 @@ export function tracks(db: SQLiteDatabase, owner: string) {
     history,
     save,
     checkpoint,
+    manual(id: string, sport: Sport, ended: number, minutes: string, distance: string) {
+      const elapsed = Number(minutes) * 60000;
+      const meters = distance ? Math.round(Number(distance.replace(',', '.')) * 1000) : 0;
+      if (!sports.includes(sport) || !Number.isSafeInteger(ended) || ended < elapsed ||
+          !/^\d{1,4}$/.test(minutes) || elapsed < 60000 || elapsed > 86400000 ||
+          (distance && (!/^\d{1,4}([,.]\d{1,3})?$/.test(distance) || meters <= 0)))
+        throw Error('Confira a duração e a distância informadas.');
+      const { points, ...summary } = begin(id, sport, ended - elapsed);
+      const result: Result = {
+        ...summary, since: null, status: 'review', last: ended, day: dayKey(ended),
+        meters, elapsed, ended, valid: false, pointCount: points.length,
+      };
+      // A manual summary is always partial. Never synthesize GPS points or award credit.
+      db.runSync(
+        "INSERT INTO tracks VALUES(?,?,?,?,'[]')",
+        owner, id, result.day, JSON.stringify(result),
+      );
+    },
     route(id: string): Track['points'] {
       const row = db.getFirstSync<Row>(
         'SELECT route FROM tracks WHERE owner=? AND id=? AND day IS NOT NULL',
@@ -130,7 +148,7 @@ export function timeline(owner: string, workouts: Workout[], runs: Result[]) {
       ...shared,
       id: track.id,
       type: track.sport,
-      source: 'gps' as const,
+      source: track.pointCount === 0 ? ('manual' as const) : ('gps' as const),
       day: track.day,
       started: track.started,
       ended: track.ended,

@@ -8,6 +8,7 @@ import { Body, Button, Card, Field, Title } from '../ui/kit';
 import { Choices, Expand } from '../strength/parts';
 import { clock } from '../strength/Session';
 import { Route } from './Route';
+import { acquire } from './preflight';
 import { watch } from './location';
 import {
   elapsed,
@@ -24,6 +25,10 @@ import { tracks, type Result } from './repository';
 
 const km = (meters: number) => (meters / 1000).toFixed(2).replace('.', ',') + ' km';
 function stats(t: Track | Result, ms: number) {
+  if ('pointCount' in t && t.pointCount === 0) {
+    return 'Manual · ' + clock(Math.floor(ms / 1000)) +
+      (t.meters > 0 ? ' · ' + km(t.meters) : ' · Distância não informada');
+  }
   return (
     km(t.meters) +
     ' · ' +
@@ -41,7 +46,9 @@ export function SavedTrack({ owner, item }: { owner: string; item: Result }) {
       name={item.sport + ' · ' + item.day.split('-').reverse().join('/')}
       detail={stats(item, item.elapsed)}
     >
-      {item.remote ? (
+      {item.pointCount === 0 ? (
+        <Body>Atividade informada manualmente, sem rota GPS.</Body>
+      ) : item.remote ? (
         <Body>Rota privada no aparelho de origem.</Body>
       ) : (
         <SavedRoute read={() => repo.route(item.id)} />
@@ -104,75 +111,124 @@ export function Recorder({ owner, done }: { owner: string; done: () => void }) {
     },
     [repo],
   );
+  const [acquiring, seek] = useState(false);
+  const [manual, enter] = useState(false);
+  const [minutes, duration] = useState('');
+  const [distance, measure] = useState('');
   const recording = t?.status === 'recording';
+  const tracking = recording || acquiring;
   useFocusEffect(
     useCallback(() => {
-      if (!recording) return;
-      let live = true,
-        stop: (() => void) | undefined;
-      let lastWrite = Date.now();
+      if (!tracking) return;
+      let lastWrite = 0;
       const pause = (msg: string) => {
-        if (!live || ref.current?.status !== 'recording') return;
+        seek(false);
         status(msg);
-        persist(transition(ref.current, 'paused', Date.now()));
+        if (ref.current?.status === 'recording')
+          persist(transition(ref.current, 'paused', Date.now()));
       };
-      const sub = AppState.addEventListener('change', (state) => {
-        if (state !== 'active') pause('Gravação pausada ao sair da tela.');
-      });
-      const interval = setInterval(() => tick(Date.now()), 1000);
-      status('Buscando sinal de GPS…');
-      watch((p) => {
+      const stop = acquire(watch, (p, initial) => {
         const current = ref.current;
-        if (!live || current?.status !== 'recording') return;
-        status(
-          p.accuracy > 40
-            ? 'Sinal fraco · ponto ignorado'
-            : 'Precisão GPS · ±' + Math.ceil(p.accuracy) + ' m',
-        );
-        const next = sample(current, p);
-        if (current === next) {
-          if (p.at < current.last) status('Aguardando uma posição atualizada.');
+        if (initial) {
+          const track = current
+            ? transition(current, 'recording', p.at)
+            : begin(randomUUID(), sport, p.at);
+          const first = sample(track, p);
+          if (first === track) {
+            pause('Posição desatualizada. Tente novamente.');
+            return;
+          }
+          lastWrite = p.at;
+          tick(Date.now());
+          persist(first);
+          seek(false);
           return;
         }
+        if (current?.status !== 'recording') return;
+        const next = sample(current, p);
+        if (current === next) return;
         ref.current = next;
         set(next);
-        if (!current.points.length || p.at - lastWrite >= 5000) {
+        if (p.at - lastWrite >= 5000) {
           persist(next);
           lastWrite = p.at;
         }
-      }, pause)
-        .then((cancel) => {
-          if (live) stop = cancel;
-          else cancel();
-        })
-        .catch((e) => pause(e.message || 'GPS indisponível.'));
+      }, status, pause);
+      const sub = AppState.addEventListener('change', (state) => {
+        if (state === 'background' || (state === 'inactive' && ref.current?.status === 'recording')) {
+          stop();
+          pause('Gravação pausada ao sair da tela.');
+        }
+      });
+      const interval = setInterval(() => tick(Date.now()), 1000);
       return () => {
-        pause('Gravação pausada ao sair da tela.');
-        live = false;
-        stop?.();
+        stop();
+        if (ref.current?.status === 'recording') pause('Gravação pausada ao sair da tela.');
+        else seek(false);
         sub.remove();
         clearInterval(interval);
       };
-    }, [recording, persist]),
+    }, [tracking, persist, sport]),
   );
   if (!t)
     return (
       <>
         <Title>Ao ar livre</Title>
-        <Choices values={sports} value={sport} pick={(v) => pick(v as Sport)} />
-        <Card>
-          <Body strong>GPS em primeiro plano</Body>
-          <Body>
-            Mantenha esta tela aberta e desbloqueada. Ao sair, a gravação pausa. A rota fica só
-            neste aparelho.
-          </Body>
-          <Button
-            label={'Iniciar ' + sport.toLowerCase()}
-            onPress={() => {
-              if (!ref.current) persist(begin(randomUUID(), sport, Date.now()));
-            }}
-          />
-        </Card>
+        {acquiring ? (
+          <Body strong>{sport}</Body>
+        ) : (
+          <Choices values={sports} value={sport} pick={(v) => pick(v as Sport)} />
+        )}
+        {manual ? (
+          <Card>
+            <Body strong>Registrar {sport.toLowerCase()} sem GPS</Body>
+            <Body>Informe a atividade encerrada agora. Sem rota, XP ou crédito na ofensiva.</Body>
+            <Field
+              label="Duração em minutos inteiros"
+              keyboardType="number-pad"
+              value={minutes}
+              onChangeText={duration}
+              maxLength={4}
+            />
+            <Field
+              label="Distância em km (opcional)"
+              keyboardType="decimal-pad"
+              value={distance}
+              onChangeText={measure}
+              maxLength={8}
+            />
+            {!!error && <Body>{error}</Body>}
+            <Button label="Salvar registro manual" disabled={!minutes} onPress={() => {
+              try {
+                repo.manual(randomUUID(), sport, Date.now(), minutes.trim(), distance.trim());
+              } catch {
+                warn('Verifique a duração de 1 a 1440 minutos, a distância opcional e o armazenamento.');
+                return;
+              }
+              changed(owner);
+              done();
+            }} />
+            <Button quiet label="Voltar ao GPS" onPress={() => { warn(''); enter(false); }} />
+          </Card>
+        ) : (
+          <Card>
+            <Body strong>GPS em primeiro plano</Body>
+            <Body>
+              Mantenha esta tela aberta e desbloqueada. A gravação começa com o primeiro
+              ponto preciso e pausa ao sair. A rota é privada por padrão.
+            </Body>
+            {!!signal && <Body>{signal}</Body>}
+            {!!error && <Body>{error}</Body>}
+            {acquiring ? (
+              <Button quiet label="Cancelar busca" onPress={() => { seek(false); status(''); }} />
+            ) : (
+              <>
+                <Button label={'Iniciar ' + sport.toLowerCase()} onPress={() => seek(true)} />
+                <Button quiet label="Registrar sem GPS" onPress={() => enter(true)} />
+              </>
+            )}
+          </Card>
+        )}
       </>
     );
   const ms = elapsed(t, now),
@@ -240,14 +296,21 @@ export function Recorder({ owner, done }: { owner: string; done: () => void }) {
       ) : (
         <>
           <Button
-            label={recording ? 'Pausar gravação' : 'Retomar gravação'}
-            onPress={() => change(recording ? 'paused' : 'recording')}
+            label={acquiring ? 'Cancelar busca' : recording ? 'Pausar gravação' : 'Retomar gravação'}
+            onPress={() => {
+              if (acquiring) {
+                seek(false);
+                status('Busca cancelada.');
+              } else if (recording) change('paused');
+              else seek(true);
+            }}
           />
-          <Button quiet label="Finalizar percurso" onPress={() => change('review')} />
+          <Button quiet disabled={acquiring} label="Finalizar percurso" onPress={() => change('review')} />
         </>
       )}
       <Button
         quiet
+        disabled={acquiring}
         label="Descartar percurso"
         onPress={() =>
           Alert.alert(
