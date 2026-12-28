@@ -131,7 +131,7 @@ function restore(db: SQLiteDatabase, owner: string, item: Snapshot) {
   }
 }
 // Append-only exchange. Fail closed on an ID conflict, before replacing any local data.
-export async function exchange(db: SQLiteDatabase, owner: string, client: SupabaseClient) {
+async function inspectArchive(db: SQLiteDatabase, owner: string, client: SupabaseClient) {
   const identity = await client.auth.getUser();
   if (identity.error || identity.data.user?.id !== owner) throw Error('Conta diferente.');
   const local = snapshots(db, owner);
@@ -163,14 +163,43 @@ export async function exchange(db: SQLiteDatabase, owner: string, client: Supaba
     }
   }
   const outgoing = local.filter((a) => !known.has(a.id));
+  return { incoming, outgoing };
+}
+
+function applyArchive(db: SQLiteDatabase, owner: string, incoming: Snapshot[]) {
+  db.withTransactionSync(() => {
+    for (const item of incoming.sort((a, b) => a.ended - b.ended)) {
+      if (db.getFirstSync("SELECT 1 FROM strength_records WHERE owner=? AND id=? AND kind IN ('history','active')", owner, item.id) ||
+          db.getFirstSync('SELECT 1 FROM tracks WHERE owner=? AND id=?', owner, item.id))
+        throw Error('Atividade já existente');
+      restore(db, owner, item);
+    }
+  });
+}
+
+// This recovery path never posts local data to the historical archive.
+export async function previewArchive(db: SQLiteDatabase, owner: string, client: SupabaseClient) {
+  const { incoming } = await inspectArchive(db, owner, client);
+  return {
+    workouts: incoming.filter(r => r.type === 'Musculação').length,
+    cardio: incoming.filter(r => r.type !== 'Musculação').length,
+    async restore(active: () => boolean) {
+      const { data, error } = await client.auth.getUser();
+      if (error || data.user?.id !== owner || !active()) throw Error('Sessão alterada');
+      applyArchive(db, owner, incoming);
+      return incoming.length;
+    },
+  };
+}
+
+export async function exchange(db: SQLiteDatabase, owner: string, client: SupabaseClient) {
+  const { incoming, outgoing } = await inspectArchive(db, owner, client);
   for (let i = 0; i < outgoing.length; i += 20) {
     const { error } = await client
       .from('activity_archive')
       .insert(outgoing.slice(i, i + 20).map((payload) => ({ id: payload.id, owner, payload })));
     if (error) throw Error('Falha no envio. Repita a sincronização.');
   }
-  db.withTransactionSync(() => {
-    for (const item of incoming.sort((a, b) => a.ended - b.ended)) restore(db, owner, item);
-  });
+  applyArchive(db, owner, incoming);
   return { sent: outgoing.length, received: incoming.length };
 }
