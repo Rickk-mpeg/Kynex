@@ -43,9 +43,21 @@ export function continuity(db: SQLiteDatabase, owner: string, policy = rules) {
     const closed: Day[] = [];
     if (!first) return closed;
     const today = dayKey(now);
-    const past = states();
-    let count = past.at(-1)?.count ?? prior;
-    let day = past.length ? shiftDay(past.at(-1)!.day, 1) : first;
+    // Uma segunda instalação pode fechar dias antes de receber atividades offline.
+    // Reaproveite o prefixo consistente e refaça só o trecho afetado, na mesma transação.
+    const previous = new Map(states().map((item) => [item.day, item]));
+    const past: Day[] = [];
+    let day = first;
+    let count = prior;
+    for (; day < today; day = shiftDay(day, 1)) {
+      const old = previous.get(day);
+      if (!old || (done.has(day) && old.state !== 'activity')) break;
+      if (old.state === 'idle' && count > 0) break;
+      if (old.state !== 'lost' && old.count !== count + Number(!!count || old.state === 'activity'))
+        break;
+      count = old.count;
+      past.push(old);
+    }
     const starts = past.flatMap((d) => (d.freezeStart === d.day ? [d.day] : []));
     let start = starts.at(-1);
     if (start && past.some((d) => d.day > start! && (d.state === 'activity' || d.state === 'lost')))
@@ -55,14 +67,18 @@ export function continuity(db: SQLiteDatabase, owner: string, policy = rules) {
     for (; day < today; day = shiftDay(day, 1)) {
       const rule = all.find((r) => r.since <= day)!;
       let state: State = 'idle';
-      if (done.has(day)) {
+      const old = previous.get(day);
+      if (done.has(day) || old?.state === 'activity') {
         state = 'activity';
         count++;
         start = undefined;
         covered = 0;
-      } else if (safe.has(day) || weekend(day) || JSON.parse(rule.days).includes(weekday(day))) {
+      } else if (old?.state === 'protected' || safe.has(day) || weekend(day) || JSON.parse(rule.days).includes(weekday(day))) {
         state = 'protected';
         if (count) count++;
+      } else if (old?.state === 'blocker' && count) {
+        state = 'blocker';
+        count++;
       } else if (count) {
         const month = day.slice(0, 7);
         if (
@@ -78,7 +94,7 @@ export function continuity(db: SQLiteDatabase, owner: string, policy = rules) {
           state = 'freeze';
           count++;
           covered++;
-        } else if (policy.automatic && paid.consume(day, now)) {
+        } else if (policy.automatic && !old && paid.consume(day, now)) {
           state = 'blocker';
           count++;
         } else {
@@ -89,7 +105,9 @@ export function continuity(db: SQLiteDatabase, owner: string, policy = rules) {
       }
       closed.push({ day, state, count, freezeStart: state === 'freeze' ? (start ?? null) : null });
       db.runSync(
-        'INSERT INTO continuity_days VALUES(?,?,?,?,?,?)',
+        `INSERT INTO continuity_days VALUES(?,?,?,?,?,?)
+         ON CONFLICT(owner,day) DO UPDATE SET state=excluded.state,
+         count=excluded.count,freezeStart=excluded.freezeStart`,
         owner,
         day,
         state,
