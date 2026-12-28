@@ -70,6 +70,8 @@ for (const route of [
   'recuperacao',
   'progressao',
   'ofensiva',
+  'ofensiva-amigos',
+  'notificacoes',
 ]) {
   mkdirSync(route, { recursive: true });
   copyFileSync('index.html', route + '/index.html');

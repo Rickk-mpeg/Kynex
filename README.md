@@ -1,6 +1,8 @@
 # KYNEX — Your way to be healthy
 
-**0.5.7 — Stabilization (beta)**
+**0.5.8-rc.1 — Community (candidata em desenvolvimento)**
+
+Produção permanece na 0.5.7 até homologação. [Checkpoint e QA](docs/COMMUNITY_0.5.8.md) · [Ofensivas, grupos e avisos](docs/COMMUNITY_GUIA.md) · [Moderação](docs/MODERACAO.md).
 
 [**Abrir KYNEX**](https://kynex.hcordeirobrito.workers.dev/) · [Política de Privacidade](https://kynex.hcordeirobrito.workers.dev/privacidade/) · [Termos de Uso](https://kynex.hcordeirobrito.workers.dev/termos/)
 

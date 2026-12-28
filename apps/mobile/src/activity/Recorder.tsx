@@ -85,7 +85,7 @@ function SavedRoute({ read }: { read: () => Track['points'] }) {
   const [points] = useState(read);
   return <Route points={points} />;
 }
-export function Recorder({ owner, done }: { owner: string; done: () => void }) {
+export function Recorder({ owner, done }: { owner: string; done: (id?: string) => void }) {
   const repo = useMemo(() => tracks(trainingDatabase(), owner), [owner]);
   const [t, set] = useState(() => {
     const old = repo.current();
@@ -285,7 +285,7 @@ export function Recorder({ owner, done }: { owner: string; done: () => void }) {
                 repo.save(t.id, t.notes);
                 ref.current = undefined;
                 changed(owner);
-                done();
+                done(t.id);
               } catch {
                 warn('Não foi possível salvar. Tente novamente.');
               }

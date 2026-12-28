@@ -15,7 +15,7 @@ Antes de editar, ler este arquivo, instruções AGENTS.md mais específicas, REA
 ### Próximos marcos
 
 - 0.5.7 — Stabilization: corrigir ofensivas, preservar histórico e validar migração/importação 0.4/0.5, publicar páginas legais reais, auditar feed, autenticação, sincronização, segurança e limite Google. Priorizar regressões e proteção de dados.
-- 0.5.8 — Community (proposta, aprovação separada): grupos privados por convite, chat coletivo, feed voluntário, permissões, bloqueio, denúncia e moderação; eventos e calendário conforme escopo aprovado.
+- 0.5.8 — Community (aprovada, em homologação, ver docs/COMMUNITY_0.5.8.md) — grupos privados por convite, chat coletivo, feed voluntário, permissões, bloqueio, denúncia e moderação; eventos e calendário conforme escopo aprovado.
 - 0.5.9 — Polish & QA (proposta): auditoria de segurança, desempenho, compatibilidade, recuperação e qualidade.
 - 0.6 — redesign (direção aprovada, escopo detalhado a aprovar): design system próprio, interface nativa e minimalista, roxo como destaque, menos cards aninhados, sombras e gradientes, hierarquia tipográfica, espaçamento consistente e uma ação principal por tela. Prototipar e obter aprovação antes de substituir interfaces. Preservar funções e dados. Replanejar os marcos antigos de saúde e recuperação com o proprietário; não cancelá-los implicitamente.
 
@@ -53,7 +53,7 @@ Autorizado: leitura, desenvolvimento, testes sintéticos, mudanças compatíveis
 
 Manter R$ 0: GitHub, Cloudflare Workers e Supabase Free; Google OAuth e SMTP existente são integrações autorizadas. Não comprar domínio nem ativar faturamento. Verificar cotas reais, alertar a 60%, revisar a 80%, restringir expansão a 90% e interromper operações que excedam limites. Não contornar limites de provedores.
 
-Produção via main, `npm run build:web`, `npx wrangler deploy`; previews não são produção. Usar apenas URL e chave publicável Supabase no cliente. Segredos SMTP/OAuth e service role exclusivamente no ambiente servidor autorizado, nunca no Git ou logs. Conferir projeto Supabase correto antes de qualquer escrita. As nove migrações históricas foram aplicadas manualmente; reconciliar histórico e objetos antes de `db push`, não reaplicar cegamente. Manter migrações versionadas e compatíveis; testar recuperação e rollback sem apagar dados.
+Produção via main, `npm run build:web`, `npx wrangler deploy`; previews não são produção. Usar apenas URL e chave publicável Supabase no cliente. Segredos SMTP/OAuth e service role exclusivamente no ambiente servidor autorizado, nunca no Git ou logs. Conferir projeto Supabase correto antes de qualquer escrita. A base auditada inclui 13 migrações até a correção 055000 e não há histórico da CLI no catálogo verificado. Executar scripts/community-preflight.sql em modo de leitura antes da primeira adição da 0.5.8 e reconciliar histórico e objetos antes de `db push`, não reaplicar cegamente. Manter migrações versionadas e compatíveis; testar recuperação e rollback sem apagar dados.
 
 ## 6. Dados, importação e sincronização
 
@@ -65,7 +65,7 @@ Auditar `apps/mobile/src/features/DataTools.tsx`, `apps/mobile/src/data/cloud.ts
 
 Reproduzir regressão desde 0.4; investigar registro de atividade concluída, elegibilidade, datas/fuso, persistência, atualização de estado, importação e sincronização. Corrigir causa raiz. Ofensiva individual e em dupla devem refletir eventos válidos e não duplicados; dupla exige aceite e confirmação válida de ambos conforme regras vigentes, respeitando descanso, recuperação e dias protegidos. Não exigir exercício em dia de descanso nem estimular excesso de atividade. Não inventar dias ou recompensas ao recuperar histórico. Testar meia-noite, offline, reabertura, importação, troca de conta, sincronização e repetição.
 
-Social privado por padrão: amizade mediante aceite, nome único, mensagens e mídia autorizadas, bloqueio, denúncia e controles de abuso. Auditar feed existente antes de expandir; publicação voluntária, audiência explícita e remoção. Grupos futuros privados por convite, papéis e RLS por membro; não expor localização, saúde ou histórico automaticamente. Priorizar segurança de menores e controles de contato; não criar rankings que pressionem exercício ou aparência.
+Social privado por padrão: amizade mediante aceite, nome único, mensagens e mídia autorizadas, bloqueio, denúncia e controles de abuso. Auditar feed existente antes de expandir; publicação voluntária, audiência explícita e remoção. Grupos privados por convite, papéis e RLS por membro; não expor localização, saúde ou histórico automaticamente. Priorizar segurança de menores e controles de contato; não criar rankings que pressionem exercício ou aparência.
 
 ## 8. Design e qualidade
 

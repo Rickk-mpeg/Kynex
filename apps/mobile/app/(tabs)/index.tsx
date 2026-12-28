@@ -1,10 +1,11 @@
+import { Reminder } from '../../src/journey/StreakSetup';
 import { PermissionOnboarding } from '../../src/features/Permissions';
 import { layout } from '../../src/ui/layout';
 import { StreakCard } from '../../src/journey/StreakCard';
 import { useState } from 'react';
 import { Platform, Pressable, View, Text, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
-import { CalendarDays, Dumbbell, UserRound } from 'lucide-react-native';
+import { Bell, CalendarDays, Dumbbell, UserRound } from 'lucide-react-native';
 import { Body, Button, Card, Screen, Title, Wordmark, row, useColors } from '../../src/ui/kit';
 import { useSession } from '../../src/features/session';
 import { useJourney } from '../../src/journey/useJourney';
@@ -36,6 +37,10 @@ export default function Home() {
     <Screen tab>
       <View style={[row, { justifyContent: 'space-between' }]}>
         <Wordmark />
+        <View style={row}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Notificações" onPress={() => router.push('/notificacoes')} style={{padding:13}}>
+          <Bell color={c.accent} />
+        </Pressable>
         <Pressable
           accessibilityLabel="Meu perfil"
           onPress={() => router.push('/perfil')}
@@ -43,6 +48,7 @@ export default function Home() {
         >
           <UserRound color={c.accent} />
         </Pressable>
+        </View>
       </View>
       {Platform.OS === 'web' &&
         (process.env.EXPO_PUBLIC_SUPABASE_URL || process.env.EXPO_PUBLIC_SOCIAL_URL) &&
@@ -63,6 +69,7 @@ export default function Home() {
         </Title>
       </View>
       <PermissionOnboarding key={account.id} owner={account.id} />
+      <Reminder owner={account.id} now={data.now} covered={data.daily.active || data.daily.protectedOn(data.daily.today)} />
       {!data.strength.templates.some((t) => t.entries.length > 0) && (
         <Card>
           <Body strong>Monte seu primeiro treino com o Personal</Body>

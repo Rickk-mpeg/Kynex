@@ -1,0 +1,68 @@
+begin;
+insert into auth.users(id,email_confirmed_at)
+ select ('c5801000-0000-4000-a000-00000000000'||n)::uuid,now() from generate_series(1,3)n;
+set local role anon;
+do $$begin
+ begin perform public.community_api('destination','{"id":1}');assert false;exception when insufficient_privilege then null;end;
+end$$;
+set local role authenticated;
+do $$
+declare aa uuid:='c5801000-0000-4000-a000-000000000001'; bb uuid:='c5801000-0000-4000-a000-000000000002';
+ cc uuid:='c5801000-0000-4000-a000-000000000003'; pid uuid; code uuid; gid uuid; eid uuid; inv uuid;
+ opts jsonb; prefs jsonb; notices jsonb; focus jsonb; eid_notice jsonb;
+begin
+ perform set_config('request.jwt.claim.sub',aa::text,true);
+ perform public.account_identity('connect','qa_link580_a');
+ prefs:=public.community_api('preferences')||'{"configured":true,"quietStart":"00:00","quietEnd":"00:00"}';
+ perform public.community_api('save_preferences',prefs);
+ code:=(public.account_social('directory',null,'yes')->'me'->>'code')::uuid;
+ perform set_config('request.jwt.claim.sub',bb::text,true);
+ perform public.account_identity('connect','qa_link580_b');
+ perform public.community_api('save_preferences',prefs);
+ pid:=(public.account_social('request',code)->'friends'->0->>'id')::uuid;
+ perform set_config('request.jwt.claim.sub',aa::text,true);
+ perform public.account_social('accept',pid);
+ gid:=(public.group_api('group_create',jsonb_build_object('name','Grupo privado','nonce',gen_random_uuid()))->>'id')::uuid;
+ opts:=jsonb_build_object('group',gid);
+ perform public.group_api('group_invite',opts||'{"username":"qa_link580_b"}');
+ inv:=(public.group_api('group_detail',opts)->'sent'->0->>'id')::uuid;
+ perform set_config('request.jwt.claim.sub',bb::text,true);
+ perform public.group_api('group_accept',jsonb_build_object('invite',inv));
+ perform set_config('request.jwt.claim.sub',aa::text,true);
+ assert public.community_api('destination',jsonb_build_object('id',public.community_api('notifications')->0->'id'))=jsonb_build_object('grupo',gid);
+ perform public.group_content('send',opts||jsonb_build_object('body','Teste','nonce',gen_random_uuid()));
+ eid:=(public.group_events('event_create',opts||jsonb_build_object('title','Evento privado','local',
+   to_char((now()+interval '1 day') at time zone 'America/Sao_Paulo','YYYY-MM-DD"T"HH24:MI'),'zone','America/Sao_Paulo','nonce',gen_random_uuid()))->>'id')::uuid;
+ focus:=opts||jsonb_build_object('id',eid);
+ perform set_config('request.jwt.claim.sub',bb::text,true);
+ notices:=public.community_api('notifications');
+ assert notices->0->>'kind'='group_event';
+ eid_notice:=jsonb_build_object('id',notices->0->'id');
+ assert public.community_api('destination',eid_notice)=jsonb_build_object('grupo',gid,'area','agenda','evento',eid);
+ assert public.community_api('destination',jsonb_build_object('id',notices->1->'id'))=jsonb_build_object('grupo',gid,'area','chat');
+ assert public.group_events('event_focus',focus)->0->>'title'='Evento privado';
+ perform public.group_api('group_mute',opts||'{"scope":"chat","muted":true}');
+ assert public.group_api('group_detail',opts)->>'chatMuted'='true';
+ assert public.group_api('group_detail',opts)->>'muted'='false';
+ perform set_config('request.jwt.claim.sub',aa::text,true);
+ perform public.group_content('send',opts||jsonb_build_object('body','Silenciosa','nonce',gen_random_uuid()));
+ perform set_config('request.jwt.claim.sub',bb::text,true);
+ assert public.community_api('notifications')=notices;
+ perform public.group_api('group_mute',opts||'{"scope":"activity","muted":true}');
+ perform public.group_api('group_mute',opts||'{"scope":"chat","muted":false}');
+ assert public.group_api('group_detail',opts)->>'chatMuted'='false';
+ assert public.group_api('group_detail',opts)->>'muted'='true';
+ perform set_config('request.jwt.claim.sub',cc::text,true);
+ perform public.account_identity('connect','qa_link580_c');
+ assert public.community_api('destination',eid_notice)='{}';
+ begin perform public.group_events('event_focus',focus);assert false;exception when raise_exception then assert sqlerrm='unavailable';end;
+ perform set_config('request.jwt.claim.sub',bb::text,true);
+ perform public.account_social('block',pid);
+ assert public.group_api('group_list')->'groups'->0->>'name'='Grupo com acesso restrito';
+ assert public.community_api('destination',eid_notice)='{}';
+ begin perform public.group_events('event_focus',focus);assert false;exception when raise_exception then assert sqlerrm='unavailable';end;
+ perform public.group_api('group_leave',opts);
+ assert public.community_api('destination',eid_notice)='{}';
+ begin perform public.group_events('event_focus',focus);assert false;exception when raise_exception then assert sqlerrm='unavailable';end;
+end$$;
+rollback;

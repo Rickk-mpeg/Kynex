@@ -66,3 +66,31 @@ All training rows belong to an owner. Normal sign-out removes account cache and 
 ### Upgrade checks
 
 Use a disposable copy including its associated image directory. Compare counts, owner isolation, active deadline, original history snapshots, photos, preferences, planned events and XP before and after upgrade and a second open. Force a failed conversion and verify transaction rollback. A failed upgrade must stop with original rows intact. Do not open v5 using a v4 client. Restore a matched pre-upgrade copy if recovery is needed.
+
+## Community 0.5.8 em homologação
+
+Base até 20261228055000. Conferir projeto, RLS, histórico manual, backup disponível e objetos reais antes de executar qualquer mudança. [Verificação de catálogo](../scripts/community-preflight.sql) apenas lê metadados e interrompe diante de divergências conhecidas. Não substitui a revisão das definições, permissões e políticas. Não executar a sequência completa em produção.
+
+| Sufixo de 20261228 | Mudança |
+|---|---|
+| 061000 | Preferências, silêncio, recorde de dupla, limites de toque, geração e leitura de avisos |
+| 062000 | Grupos e papéis, convites, sucessão de proprietário, bloqueio e denúncia |
+| 063000 | Mensagens, publicações, mídia, reações, comentários, leitura, cotas e moderação |
+| 064000 | Eventos privados e respostas de participação |
+| 065000 | Ampliação de posts e responses, evidências do feed de amigos |
+| 070000 | Fila privada, trilha de decisões, denúncias individuais e deduplicação compatível com exclusão |
+| 071000 | Resolução de destino e revogação de visibilidade |
+| 072000 | Contabilização transacional de fotos do piloto |
+| 073000 | Bloqueios persistentes entre UUIDs de Auth |
+
+Ensaiar as nove adições em ordem em ambiente autorizado. Na aplicação, manter o lote transacional, inclusive o inventário com lock da 072000. As migrações atualizam definições e restrições compatíveis e não apagam registros existentes. Não expor kynex_private pela API. Se houver erro, reverter a transação antes do commit. Em falha de aplicativo após publicação, restaurar o Worker verificado e preservar as tabelas. A restauração hospedada ainda exige ensaio.
+
+A reserva do piloto conta bytes lógicos de imagens do feed de amigos, chat e feed de grupo e avatares de grupo. Não inclui fotos pessoais, mídia legada, índices, backups ou banda. A remoção libera saldo lógico na mesma transação. Não há objetos soltos no Storage. O teto inicial de 64 MiB pode ser reduzido pelo operador. O banco recusa novo crescimento ao atingir 90% da reserva. Consultar sem ler conteúdo pessoal.
+
+```sql
+select used_bytes, ceiling_bytes, round(100.0*used_bytes/ceiling_bytes,2) as percentual,
+       pg_database_size(current_database()) as banco_bytes
+from kynex_private.community_media_budget;
+```
+
+Acompanhar separadamente nos painéis do provedor banco, tráfego, Storage, Auth, Realtime, notificações, Workers, builds e Actions. Aos 60% monitorar, 80% investigar, 90% restringir crescimento opcional, 100% interromper operações que excedam a franquia. Não ativar faturamento.

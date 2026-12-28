@@ -1,0 +1,45 @@
+begin;
+insert into auth.users(id,email_confirmed_at)
+ select ('a5800000-0000-4000-a000-00000000000'||n)::uuid,now() from generate_series(1,3)n;
+set local role authenticated;
+do $$
+declare aa uuid:='a5800000-0000-4000-a000-000000000001'; bb uuid:='a5800000-0000-4000-a000-000000000002'; cc uuid:='a5800000-0000-4000-a000-000000000003';
+ pair_id uuid; pub_id uuid; code uuid; comment_id uuid:=gen_random_uuid(); request_id uuid:=gen_random_uuid(); reply jsonb; writer_id uuid;
+begin
+ perform set_config('request.jwt.claim.sub',aa::text,true);
+ perform public.account_identity('connect','qa_feed580_a');
+ code:=(public.account_social('directory',null,'yes')->'me'->>'code')::uuid;
+ pub_id:=(public.friends_feed('publish',jsonb_build_object('nonce',request_id,'body','Olá','photo',repeat('A',230400)))->>'id')::uuid;
+ assert (public.friends_feed('publish',jsonb_build_object('nonce',request_id,'body','Olá'))->>'id')::uuid=pub_id;
+ assert jsonb_array_length(public.friends_feed('list'))=1;
+ perform set_config('request.jwt.claim.sub',bb::text,true);
+ perform public.account_identity('connect','qa_feed580_b');
+ assert public.friends_feed('list')='[]';
+ begin perform public.friends_feed('photo',jsonb_build_object('post',pub_id));assert false;exception when raise_exception then assert sqlerrm='unavailable';end;
+ pair_id:=(public.account_social('request',code)->'friends'->0->>'id')::uuid;
+ perform set_config('request.jwt.claim.sub',aa::text,true);
+ perform public.account_social('accept',pair_id);
+ perform set_config('request.jwt.claim.sub',bb::text,true);
+ assert public.friends_feed('list')->0->>'body'='Olá';
+ assert length(public.friends_feed('photo',jsonb_build_object('post',pub_id))->>'rgb')=230400;
+ perform public.friends_feed('react',jsonb_build_object('post',pub_id,'active',true,'nonce',gen_random_uuid()));
+ assert public.friends_feed('list')->0->>'reacted'='true';
+ perform public.friends_feed('react',jsonb_build_object('post',pub_id,'active',false));
+ assert public.friends_feed('list')->0->>'reacted'='false';
+ perform public.friends_feed('comment',jsonb_build_object('post',pub_id,'nonce',comment_id,'body','Bem-vindo'));
+ reply:=public.friends_feed('comments',jsonb_build_object('post',pub_id));
+ assert reply->0->>'body'='Bem-vindo';
+ writer_id:=(reply->0->>'writer')::uuid;
+ perform public.friends_feed('report',jsonb_build_object('post',pub_id,'reason','other'));
+ perform set_config('request.jwt.claim.sub',cc::text,true);
+ perform public.account_identity('connect','qa_feed580_c');
+ begin perform public.friends_feed('comments',jsonb_build_object('post',pub_id));assert false;exception when raise_exception then assert sqlerrm='unavailable';end;
+ perform set_config('request.jwt.claim.sub',aa::text,true);
+ perform public.friends_feed('delete_comment',jsonb_build_object('post',pub_id,'id',comment_id,'writer',writer_id));
+ assert public.friends_feed('comments',jsonb_build_object('post',pub_id))='[]';
+ perform public.account_social('block',pair_id);
+ perform set_config('request.jwt.claim.sub',bb::text,true);
+ assert public.friends_feed('list')='[]';
+ begin perform public.friends_feed('photo',jsonb_build_object('post',pub_id));assert false;exception when raise_exception then assert sqlerrm='unavailable';end;
+end$$;
+rollback;

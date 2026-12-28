@@ -68,3 +68,7 @@ The local balance starts at two, with a cap of three. A newly rewarded weekly re
 ### Calendar refresh and completion
 
 Agenda renders its events, confirmed history and daily flame from one Journey snapshot. The selected day follows local midnight until a different date is selected. Browsed dates remain civil dates when the timezone changes. A newly recorded past protection can reconnect a goal. Reconcile that goal and its milestones in the same save operation without inserting activity or spending a freeze. A rounded percentage stays at most 99 while a day remains.
+
+## Experiência 0.5.8
+
+A rota /ofensiva consulta os registros de Journey e continuidade. O feedback ocorre na transição elegível, uma vez por dia. O calendário distingue treino, proteção, descanso, perda, dia futuro e ausência de registro. /ofensiva-amigos usa as amizades canônicas. O recorde compartilhado só usa contadores observados na dupla atual e não inventa histórico anterior. A configuração local é separada pelo UUID. Mudanças offline ficam pendentes de confirmação. O servidor consulta a participação e as proteções sincronizadas antes de aceitar um toque, sem expor o motivo da proteção. Os detalhes e limites estão no [guia](COMMUNITY_GUIA.md).

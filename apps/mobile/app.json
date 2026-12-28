@@ -3,7 +3,7 @@
     "name": "KYNEX",
     "slug": "kynex",
     "scheme": "kynex",
-    "version": "0.5.7",
+    "version": "0.5.8-rc.1",
     "platforms": [
       "android",
       "ios",

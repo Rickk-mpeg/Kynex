@@ -108,9 +108,10 @@ export async function request(
     const { remote } = await import('../data/remote');
     const client = remote();
     const session = await client.auth.getSession();
-    if (session.data.session?.user.id !== accountScope() || key !== socialKey())
+    if (!session.data.session?.access_token || session.data.session.user.id !== accountScope() || key !== socialKey())
       throw Error('Entre novamente.');
-    const { data, error } = await client.rpc('account_social', { action, peer, value, nonce });
+    const { data, error } = await client.rpc('account_social', { action, peer, value, nonce })
+      .setHeader('Authorization', 'Bearer ' + session.data.session.access_token);
     if (key !== socialKey()) throw Error('Conta alterada.');
     if (error) throw Error(errors[error.message] ?? 'Não foi possível concluir. Tente novamente.');
     return action === 'delete' ? null : data;

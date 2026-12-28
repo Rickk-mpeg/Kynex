@@ -12,7 +12,10 @@ try {
     ...readdirSync('supabase/migrations')
       .filter((n) => n.endsWith('.sql'))
       .sort()
-      .map((n) => 'supabase/migrations/' + n),
+      .flatMap((n) => [
+        ...(n === '20261228061000_community_streak.sql' ? ['scripts/community-preflight.sql'] : []),
+        'supabase/migrations/' + n,
+      ]),
     ...readdirSync('scripts')
       .filter((n) => /^test-.*\.sql$/.test(n))
       .sort()

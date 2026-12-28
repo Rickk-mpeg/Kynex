@@ -18,16 +18,19 @@ self.addEventListener('activate', (event) =>
 self.addEventListener('fetch', (event) => {
   const req = event.request,
     url = new URL(req.url);
+  // Reutilizar só o HTML público. Não gravar parâmetros de navegação nem respostas da API.
+  const socialRoute = req.mode === 'navigate' && /^\/social\/?$/.test(url.pathname) &&
+    [...url.searchParams.keys()].every(key => ['aba','grupo','conversa','area','evento'].includes(key));
   if (
     req.method !== 'GET' ||
     url.origin !== location.origin ||
-    url.search ||
+    (url.search && !socialRoute) ||
     req.headers.has('authorization')
   )
     return;
   const path =
     req.mode === 'navigate' &&
-    /^\/(conta|atividades|agenda|personal|social|loja|perfil|recuperacao|progressao|ofensiva)?\/?$/.test(
+    /^\/(conta|atividades|agenda|personal|social|loja|perfil|recuperacao|progressao|ofensiva|ofensiva-amigos|notificacoes)?\/?$/.test(
       url.pathname,
     )
       ? '/'

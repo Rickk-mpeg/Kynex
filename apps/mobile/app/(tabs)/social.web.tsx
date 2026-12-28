@@ -1,3 +1,8 @@
+import { usePrefs } from '../../src/journey/preferenceStore';
+import { useSocialDraft } from '../../src/social/socialDraft';
+import { FriendsFeed } from '../../src/social/FriendsFeed.web';
+import { Groups } from '../../src/social/Groups.web';
+import { community } from '../../src/social/communityApi';
 import { Connect } from '../../src/social/Connect.web';
 import { demo } from '../../src/features/demo';
 import { remote, configured } from '../../src/data/remote';
@@ -5,8 +10,8 @@ import { Feed, Search, Avatar, SendImage, Photo } from '../../src/social/Communi
 import { Choices, Expand } from '../../src/strength/parts';
 import { trainingDatabase, useSession, cacheIdentity, readIdentity } from '../../src/features/session';
 import { streakStore } from '../../src/journey/streak';
-import { useCallback, useRef, useState } from 'react';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { status as cloudStatus } from '../../src/data/cloud';
 import { Alert, Text, View } from 'react-native';
 import { Flame, UsersRound } from 'lucide-react-native';
@@ -22,6 +27,25 @@ import {
   type Action,
   type SocialState,
 } from '../../src/social/client.web';
+
+function MessageReport({ owner, pair, id }: { owner: string; pair: string; id: number }) {
+  const [open, show] = useState(false);
+  const [state, set] = useState<'ready'|'saving'|'done'|'error'>('ready');
+  const reasons = { harassment: 'Assédio', inappropriate: 'Conteúdo inadequado', privacy: 'Privacidade', spam: 'Spam', other: 'Outro' };
+  if (state === 'done') return <Body>Denúncia registrada.</Body>;
+  if (!open) return <Button quiet label="Denunciar mensagem" onPress={() => show(true)} />;
+  return <>
+    <Body>Escolha um motivo para enviar a denúncia. A equipe recebe a referência, o texto e a identificação técnica da foto. O contato não será avisado. Para impedir novas mensagens, use Bloquear.</Body>
+    {state === 'error' && <Body>Não foi possível confirmar. Tente novamente.</Body>}
+    {Object.entries(reasons).map(([reason, label]) =>
+      <Button key={reason} quiet disabled={state === 'saving'} label={label} onPress={async () => {
+        set('saving');
+        try { await community(owner, 'message_report', { pair, id, reason }); set('done'); }
+        catch { set('error'); }
+      }} />)}
+    <Button quiet disabled={state === 'saving'} label="Cancelar denúncia" onPress={() => show(false)} />
+  </>;
+}
 
 function Code({ value }: { value: string }) {
   const [copied, set] = useState(false);
@@ -50,11 +74,31 @@ function confirm(label: string, detail: string, job: () => void) {
     { text: label, style: 'destructive', onPress: job },
   ]);
 }
+function routeId(value?: string) {
+  return typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)
+    ? value.toLowerCase() : undefined;
+}
 export default function Social() {
+  const { account, online } = useSession();
+  const { aba, conversa, grupo, area, evento } = useLocalSearchParams<{
+    aba?: string; conversa?: string; grupo?: string; area?: string; evento?: string;
+  }>();
+  const section = aba && ['Feed', 'Amigos', 'Grupos', 'Chats', 'Meu perfil'].includes(aba) ? aba : 'Amigos';
+  const thread = section === 'Chats' ? routeId(conversa) : undefined;
+  if (!online) return <Screen tab><Title>Social</Title><Body>Sem conexão. Consulte o Social quando voltar à internet.</Body></Screen>;
+  return <AccountSocial key={account?.id + ':' + (thread ?? '')} owner={account?.id} section={section}
+    thread={thread} group={routeId(grupo)} area={area} event={routeId(evento)} />;
+}
+function AccountSocial({ owner, section, thread, group, area, event }: {
+  owner?: string; section: string; thread?: string; group?: string; area?: string; event?: string;
+}) {
   const c = useColors();
   const router = useRouter();
-  const owner = useSession().account?.id;
-  const [section, select] = useState('Amigos');
+  const select = (aba: string) => router.setParams({ aba, conversa: '', grupo: '', area: '', evento: '' });
+  const open = useCallback((peer?: string) => router.setParams({ aba: 'Chats', conversa: peer ?? '', grupo: '', area: '', evento: '' }), [router]);
+  const preferences = usePrefs(owner ?? '');
+  const [groupRefresh, refreshGroups] = useState(0);
+  const [mutes, setMutes] = useState<Record<string, {muted:boolean}>>({});
   const [invite] = useState(() => {
     try {
       return invitation(sessionStorage.getItem('kynex.invite') ?? location.hash);
@@ -64,8 +108,8 @@ export default function Social() {
   });
   const [data, set] = useState<SocialState | null>();
   const [name, setName] = useState(''),
-    [code, setCode] = useState(invite),
-    [message, setMessage] = useState('');
+    [code, setCode] = useState(invite);
+  const { text: message, edit, prepare } = useSocialDraft(owner ?? '', 'direct', 'message', thread);
   const [error, fail] = useState(''),
     [busy, wait] = useState(false),
     [adding, add] = useState(!!invite);
@@ -74,13 +118,12 @@ export default function Social() {
   const [unread, setUnread] = useState<Record<string, number>>({});
   const [history, setHistory] = useState<PageMessage[]>([]);
   const [more, setMore] = useState(true);
-  const [thread, open] = useState<string>();
-  const [retryId, retry] = useState<string>();
+
   const lock = useRef(false),
     seq = useRef(0);
   const friend = data?.friends.find((f) => f.id === thread && f.status === 'accepted');
   const run = useCallback(
-    async (action: Action = 'state', peer?: string, value?: string, nonce?: string) => {
+    async (action: Action = 'state', peer?: string, value?: string, nonce?: string, confirmed?: () => void) => {
       if (lock.current || !enabled) return;
       const write = action !== 'state';
       if (write) {
@@ -119,10 +162,7 @@ export default function Social() {
             'Acesso criado',
             'Guarde sua chave privada em Meu perfil. Para adicionar amigos, compartilhe o link de convite.',
           );
-        if (action === 'send') {
-          setMessage('');
-          retry(undefined);
-        }
+        if (action === 'send') confirmed?.();
         if (
           action === 'request' ||
           action === 'join' ||
@@ -138,12 +178,14 @@ export default function Social() {
             sessionStorage.removeItem('kynex.invite');
           }
         }
-        if (!result || !result.friends.some((f) => f.id === thread)) {
+        if (thread && !result?.friends.some((f) => f.id === thread && f.status === 'accepted')) {
           open(undefined);
-          setMessage('');
-          retry(undefined);
         }
       } catch (e) {
+        if (id === seq.current && thread && action === 'state') {
+          set(undefined);
+          setHistory([]);
+        }
         if (id === seq.current)
           fail(
             e instanceof Error && e.name === 'Error'
@@ -157,7 +199,7 @@ export default function Social() {
         }
       }
     },
-    [thread, owner],
+    [thread, owner, open],
   );
   const signedIn = !!data?.me;
   useFocusEffect(
@@ -176,18 +218,18 @@ export default function Social() {
                   filter: 'owner=eq.' + owner,
                 },
                 () => {
-                  if (!document.hidden) void run('state', thread);
+                  if (!document.hidden) { void run('state', thread); refreshGroups(v => v+1); }
                 },
               )
               .subscribe()
           : null;
       const onVisible = () => {
-        if (!document.hidden && signedIn) void run('state', thread);
+        if (!document.hidden && signedIn) { void run('state', thread); refreshGroups(v=>v+1); }
       };
       document.addEventListener('visibilitychange', onVisible);
       const timer = setInterval(
         () => {
-          if (!document.hidden && signedIn) void run('state', thread);
+          if (!document.hidden && signedIn) { void run('state', thread); refreshGroups(v=>v+1); }
         },
         demo ? 8000 : 30000,
       );
@@ -199,6 +241,14 @@ export default function Social() {
       };
     }, [run, thread, signedIn, owner]),
   );
+  useEffect(() => {
+    if (!owner || demo || !thread) return;
+    let active = true;
+    community<Record<string, {muted:boolean}>>(owner,'duos').then(value => {
+      if (active) setMutes(value);
+    }).catch(() => { if(active)setMutes({}); });
+    return () => {active=false};
+  }, [owner,thread]);
   function button(label: string, action: Action, peer?: string, quiet = false) {
     return <Button label={label} disabled={busy} quiet={quiet} onPress={() => run(action, peer)} />;
   }
@@ -222,6 +272,7 @@ export default function Social() {
       <Screen tab>
         <Title>Social</Title>
         {notice}
+        {thread && !!error && <Button quiet label="‹ Todas as conversas" onPress={() => open(undefined)} />}
         {data === undefined ? (
           !error && <Body>Carregando…</Body>
         ) : !demo ? (
@@ -329,27 +380,21 @@ export default function Social() {
     return (
       <Screen tab>
         <Button
-          label="‹ Todos os amigos"
+          label="‹ Todas as conversas"
           quiet
           disabled={busy}
           onPress={() => {
             open(undefined);
-            setMessage('');
-            retry(undefined);
           }}
         />
         <Title>{friend.name}</Title>
+        {owner && mutes[id] && <Button quiet disabled={busy} label={mutes[id].muted?'Reativar avisos da conversa':'Silenciar conversa'} onPress={async()=>{
+          if(lock.current)return;lock.current=true;wait(true);
+          try{const muted=!mutes[id]?.muted;await community(owner,'mute_pair',{pair:id,muted});setMutes(prev=>({...prev,[id]:{muted}}));}
+          catch{fail('Não foi possível confirmar o silenciamento.');}finally{lock.current=false;wait(false);}
+        }}/>}
         {data.streaks?.[id] != null && (
           <Body>Ofensiva informada hoje · {data.streaks[id]} dias</Body>
-        )}
-        {data.challenge?.[id] && (
-          <Card>
-            <Body strong>Desafio da semana · {data.challenge[id].people}/2</Body>
-            <Body>
-              Cada pessoa compartilha uma atividade no Feed até domingo. Conta a semana da
-              publicação, no horário de Brasília. Sem XP individual.
-            </Body>
-          </Card>
         )}
         <Avatar data={data.portraits?.[id]} />
         {notice}
@@ -377,7 +422,7 @@ export default function Social() {
           {friend.duo ? (
             <>
               <Body>
-                {friend.theirs ? 'Seu amigo já confirmou hoje.' : 'Aguardando seu amigo.'}
+                {friend.theirs ? 'Seu amigo já confirmou hoje.' : 'Sem confirmação de atividade do seu amigo.'}
               </Body>
               {friend.mine ? (
                 <Body strong>Você já confirmou hoje ✓</Body>
@@ -423,8 +468,7 @@ export default function Social() {
             value={message}
             editable={!busy}
             onChangeText={(v) => {
-              setMessage(v);
-              retry(undefined);
+              edit({ text: v });
             }}
             maxLength={500}
           />
@@ -432,9 +476,8 @@ export default function Social() {
             label="Enviar"
             disabled={busy || !message.trim()}
             onPress={() => {
-              const nonce = retryId ?? crypto.randomUUID();
-              retry(nonce);
-              void run('send', id, message.trim(), nonce);
+              const attempt = prepare();
+              if (attempt) void run('send', id, message.trim(), attempt.nonce, attempt.confirm);
             }}
           />
           {data.community && <SendImage key={id} peer={id} run={run} busy={busy} />}
@@ -458,6 +501,7 @@ export default function Social() {
                 {m.mine ? 'Você · enviada' : friend.name} ·{' '}
                 {new Date(m.at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
               </Text>
+              {!demo && owner && !m.mine && <MessageReport owner={owner} pair={id} id={m.id} />}
             </View>
           ))}
           {!demo && more && messages.length >= 50 && (
@@ -511,13 +555,32 @@ export default function Social() {
   return (
     <Screen tab>
       <Title>Social</Title>
+      <Button quiet label="Notificações" onPress={() => router.push('/notificacoes')} />
       {notice}
       <Choices
-        values={data.community ? ['Amigos', 'Feed', 'Meu perfil'] : ['Amigos', 'Meu perfil']}
+        values={data.community ? ['Feed', 'Amigos', 'Grupos', 'Chats'] : ['Amigos', 'Chats']}
         value={section}
         pick={select}
       />
-      {section === 'Feed' && data.community && <Feed run={run} busy={busy} data={data} />}
+      {section === 'Feed' && data.community && (owner && !demo ? <FriendsFeed owner={owner} refresh={groupRefresh}/> : <Feed run={run} busy={busy} data={data} />)}
+      {section === 'Grupos' && owner && <Groups owner={owner} refresh={groupRefresh} initialGroup={group}
+        initialTab={area==='chat'||area==='feed'?area:undefined} event={area==='agenda'?event:undefined}
+        navigate={id=>router.setParams({aba:'Grupos',grupo:id??'',area:'',evento:''})} />}
+      {section === 'Chats' && (
+        <>
+          {!data.friends.some(f => f.status === 'accepted') && <Body>Nenhuma conversa disponível.</Body>}
+          {data.friends.filter(f => f.status === 'accepted').map(f => (
+            <Card key={f.id}>
+              <Avatar data={data.portraits?.[f.id]} />
+              <Body strong>{f.name}</Body>
+              {!!unread[f.id] && <Body>{unread[f.id] === 100 ? '99+' : unread[f.id]} não lidas</Body>}
+              <Button label="Abrir conversa" disabled={busy} onPress={() => {
+                set({ ...data, messages: [] }); setHistory([]); setMore(true); open(f.id);
+              }} />
+            </Card>
+          ))}
+        </>
+      )}
       {section === 'Amigos' && (
         <>
           <Card style={{ backgroundColor: c.soft }}>
@@ -639,6 +702,7 @@ export default function Social() {
           {button('Atualizar', 'state', undefined, true)}
         </>
       )}
+      <Button quiet label="Configurações do Social" onPress={() => select(section === 'Meu perfil' ? 'Amigos' : 'Meu perfil')} />
       {section === 'Meu perfil' && (
         <>
           <Card>
@@ -654,11 +718,17 @@ export default function Social() {
                     label={
                       data.sharedStreak != null
                         ? 'Ocultar ofensiva de hoje'
-                        : 'Mostrar ofensiva aos amigos hoje'
+                        : !demo && (!preferences.value.visible || preferences.pending || preferences.failed)
+                          ? 'Configurar visibilidade da ofensiva'
+                          : 'Mostrar ofensiva aos amigos hoje'
                     }
                     onPress={() => {
                       if (data.sharedStreak != null) {
                         void run('streak', undefined, '');
+                        return;
+                      }
+                      if (!demo && (!preferences.value.visible || preferences.pending || preferences.failed)) {
+                        router.push('/ofensiva');
                         return;
                       }
                       const n = streakStore(trainingDatabase(), owner).read().count;
