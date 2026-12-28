@@ -1,0 +1,53 @@
+import {useCallback,useRef,useState} from 'react';
+import {useFocusEffect,useRouter} from 'expo-router';
+import {Body,Button,Card,Screen,Title} from '../src/ui/kit';
+import {useSession} from '../src/features/session';
+import {categories} from '../src/journey/preferences';
+import {community} from '../src/social/communityApi';
+type Notice={id:number;at:string;kind:string;read:boolean;pair?:string};
+export default function Notifications(){
+ const {account,online}=useSession(),owner=account?.id,router=useRouter();
+ const [items,set]=useState<Notice[]>([]),[error,fail]=useState(''),[busy,wait]=useState(false),[more,next]=useState(false);
+ const version=useRef(0);
+ const load=useCallback(async(before?:number)=>{
+  if(!owner||!online)return;
+  const seq=++version.current;
+  wait(true);fail('');
+  try{
+   const page=await community<Notice[]>(owner,'notifications',before?{before}:{});
+   if(seq!==version.current)return;
+   next(page.length>0);
+   set(prev=>before?[...prev,...page.filter(n=>!prev.some(i=>i.id===n.id))]:page);
+  }catch{if(seq===version.current)fail('Não foi possível buscar os avisos.')}
+  finally{if(seq===version.current)wait(false)}
+ },[owner,online]);
+ useFocusEffect(useCallback(()=>{void load();return ()=>{version.current++}},[load]));
+ async function mark(n?:Notice){
+  if(!owner||busy||!online)return;
+  wait(true);fail('');
+  try{
+   if(!n?.read)await community(owner,'read',n?{id:n.id}:{});
+   set(prev=>prev.map(i=>!n||i.id===n.id?{...i,read:true}:i));
+   if(n){
+    if(n.kind==='nudge'||n.kind.startsWith('duo_'))router.push('/ofensiva-amigos');
+    else router.push({pathname:'/social',params:{aba:n.kind.startsWith('group_')?'Grupos':n.kind==='message'?'Chats':['reaction','comment'].includes(n.kind)?'Feed':'Amigos'}});
+   }
+  }catch{fail('Não foi possível marcar a leitura.')}
+  finally{wait(false)}
+ }
+ return <Screen>
+  <Button quiet label="‹ Voltar" onPress={()=>router.canGoBack()?router.back():router.replace('/social')}/>
+  <Title>Notificações</Title>
+  <Button quiet label="Preferências de avisos" onPress={()=>router.push('/ofensiva')}/>
+  {!online?<Body>Sem conexão. Reconecte para consultar os avisos.</Body>:<>
+   {busy&&<Body>Atualizando…</Body>}
+   {!!error&&<Body>{error}</Body>}
+   <Button quiet disabled={busy} label="Atualizar avisos" onPress={()=>void load()}/>
+   {!busy&&!error&&!items.length&&<Body>Nenhum aviso por enquanto.</Body>}
+   {items.some(i=>!i.read)&&<Button disabled={busy} label="Marcar todas como lidas" onPress={()=>void mark()}/>}
+   {items.map(i=><Card key={i.id}><Body strong={!i.read}>{i.read?'Lida':'Nova'} · {new Date(i.at).toLocaleString('pt-BR')}</Body>
+    <Button quiet disabled={busy} label={categories[i.kind]??'Abrir aviso'} onPress={()=>void mark(i)}/></Card>)}
+   {more&&<Button disabled={busy} label="Carregar anteriores" onPress={()=>void load(items.at(-1)?.id)}/>}
+  </>}
+ </Screen>
+}

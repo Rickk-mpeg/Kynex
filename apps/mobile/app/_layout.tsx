@@ -1,3 +1,4 @@
+import { usePrefSync } from '../src/journey/preferenceStore';
 import { GooglePhotoOffer } from '../src/features/AccountAvatar';
 import { useBackgroundCloud } from '../src/features/cloudSession';
 import { useEffect } from 'react';
@@ -13,6 +14,7 @@ export default function Layout() {
   const c = useColors();
   const owner = ready && account?.profile && !recovery ? account.id : undefined;
   useRestAlerts(owner);
+  usePrefSync(owner, online);
   useBackgroundCloud(owner, online);
   useEffect(() => {
     if (!owner) return;
@@ -77,6 +79,8 @@ export default function Layout() {
           <Stack.Screen name="loja" />
           <Stack.Screen name="progressao" />
           <Stack.Screen name="ofensiva" />
+          <Stack.Screen name="ofensiva-amigos" />
+          <Stack.Screen name="notificacoes" />
         </Stack.Protected>
       </Stack>
     </>

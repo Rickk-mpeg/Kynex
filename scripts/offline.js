@@ -27,7 +27,7 @@ self.addEventListener('fetch', (event) => {
     return;
   const path =
     req.mode === 'navigate' &&
-    /^\/(conta|atividades|agenda|personal|social|loja|perfil|recuperacao|progressao|ofensiva)?\/?$/.test(
+    /^\/(conta|atividades|agenda|personal|social|loja|perfil|recuperacao|progressao|ofensiva|ofensiva-amigos|notificacoes)?\/?$/.test(
       url.pathname,
     )
       ? '/'

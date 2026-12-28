@@ -105,6 +105,8 @@ test('cria ficha pela pesquisa, registra uma série, pausa e fecha no histórico
   });
   expect(await screen.findByText('Treino concluído')).toBeVisible();
   expect(await screen.findByText('Parabéns por mais um dia na ativa!')).toBeVisible();
+  expect(await screen.findByText('Ofensiva acesa · 1 dia')).toBeVisible();
+  expect(await screen.findByLabelText(/Hoje, .* · Atividade registrada/)).toBeVisible();
   await press('7 dias');
   expect(await screen.findByText('faltam 6 dias até a meta')).toBeVisible();
   await press('Ver histórico');
@@ -114,7 +116,14 @@ test('cria ficha pela pesquisa, registra uma série, pausa e fecha no histórico
   await fireEvent.press(screen.getByLabelText('Agenda'));
   await fireEvent.press(await screen.findByLabelText(/Ofensiva · 1 dia · ativa hoje/));
   expect(await screen.findByText('1/7 dias · 14%')).toBeVisible();
+  expect(await screen.findByText('Maior sequência · 1 dia')).toBeVisible();
+  await press('Mês');
+  await fireEvent.press(screen.getByLabelText('Mês anterior'));
+  await fireEvent.press(screen.getByLabelText('Próximo mês'));
+  expect(await screen.findByLabelText(/Hoje, .* · Atividade registrada/)).toBeVisible();
+  await press('Semana');
   await press('AMIGOS');
+  expect(screen).toHavePathname('/ofensiva-amigos');
   expect(await screen.findByText('Ofensivas de amigos disponíveis na versão web.')).toBeVisible();
   await press('PESSOAL');
   await press('‹ Voltar');

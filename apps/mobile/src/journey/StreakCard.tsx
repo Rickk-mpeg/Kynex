@@ -4,7 +4,10 @@ import { Flame } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { Body, Card, useColors } from '../ui/kit';
 import { Actions, Choice } from '../strength/parts';
-import { trainingDatabase } from '../features/session';
+import { trainingDatabase, useSession } from '../features/session';
+import { useCloud } from '../features/cloudSession';
+import { Friends } from '../social/Friends';
+import { StreakTimeline } from './StreakTimeline';
 import { changed } from '../data/trainingChanges';
 import { flameColor } from './flameColors';
 import { streakStore } from './streak';
@@ -35,7 +38,7 @@ export function Fire({
       scale.stopAnimation();
     };
   }, [ignite, scale]);
-  const color = d.count ? flameColor(d.count) : '#8895AA';
+  const color = d.active ? flameColor(d.count) : '#8895AA';
   return (
     <Animated.View
       accessible
@@ -48,7 +51,7 @@ export function Fire({
       }
       style={{ transform: [{ scale }] }}
     >
-      <Flame size={size} color={color} fill={d.count ? color : 'transparent'} />
+      <Flame size={size} color={color} fill={d.active ? color : 'transparent'} />
     </Animated.View>
   );
 }
@@ -151,18 +154,35 @@ export function Goal({
     </View>
   );
 }
-export function Ignition({ owner }: { owner: string }) {
+export function SyncNote({ owner }: { owner: string }) {
+  const cloud = useCloud(owner);
+  const { online } = useSession();
+  if (!cloud.enabled) return <Body>Histórico neste aparelho</Body>;
+  if (cloud.conflicts) return <Body>Há registros para revisar no backup.</Body>;
+  if (!online || cloud.pending || cloud.running || cloud.failures) {
+    return <Body>Dados locais · sincronização pendente</Body>;
+  }
+  return null;
+}
+
+export function Ignition({ owner, day }: { owner: string; day: string }) {
   const data = useJourney(owner);
   const router = useRouter();
-  if (!data?.daily.active) return null;
+  const colors = useColors();
+  if (!data?.daily.active || day !== data.daily.today) return null;
   return (
     <Card>
-      <Fire daily={data.daily} ignite />
+      <View style={{ alignItems: 'center', gap: 8 }}>
+        <Fire daily={data.daily} ignite size={64} />
+        <Text accessibilityLiveRegion="polite" style={{ fontSize: 20, fontWeight: '800', color: colors.accent }}>
+          Ofensiva acesa · {data.streak}{data.streak === 1 ? ' dia' : ' dias'}
+        </Text>
+      </View>
       <Body strong>Parabéns por mais um dia na ativa!</Body>
-      <Body>
-        {data.streak}
-        {data.streak === 1 ? ' dia' : ' dias'} de ofensiva
-      </Body>
+      <Body>Atividade registrada hoje neste aparelho.</Body>
+      <SyncNote owner={owner} />
+      <StreakTimeline daily={data.daily} compact />
+      <Friends />
       <Goal owner={owner} daily={data.daily} />
       {!data.daily.todayRule && (
         <Choice label="Configurar dias protegidos" onPress={() => router.push('/ofensiva')} />

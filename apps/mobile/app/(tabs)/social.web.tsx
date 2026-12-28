@@ -5,8 +5,8 @@ import { Feed, Search, Avatar, SendImage, Photo } from '../../src/social/Communi
 import { Choices, Expand } from '../../src/strength/parts';
 import { trainingDatabase, useSession, cacheIdentity, readIdentity } from '../../src/features/session';
 import { streakStore } from '../../src/journey/streak';
-import { useCallback, useRef, useState } from 'react';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { status as cloudStatus } from '../../src/data/cloud';
 import { Alert, Text, View } from 'react-native';
 import { Flame, UsersRound } from 'lucide-react-native';
@@ -54,7 +54,9 @@ export default function Social() {
   const c = useColors();
   const router = useRouter();
   const owner = useSession().account?.id;
+  const { aba } = useLocalSearchParams<{ aba?: string }>();
   const [section, select] = useState('Amigos');
+  useEffect(() => { if (aba && ['Feed', 'Amigos', 'Grupos', 'Chats'].includes(aba)) select(aba); }, [aba]);
   const [invite] = useState(() => {
     try {
       return invitation(sessionStorage.getItem('kynex.invite') ?? location.hash);
@@ -342,15 +344,6 @@ export default function Social() {
         {data.streaks?.[id] != null && (
           <Body>Ofensiva informada hoje · {data.streaks[id]} dias</Body>
         )}
-        {data.challenge?.[id] && (
-          <Card>
-            <Body strong>Desafio da semana · {data.challenge[id].people}/2</Body>
-            <Body>
-              Cada pessoa compartilha uma atividade no Feed até domingo. Conta a semana da
-              publicação, no horário de Brasília. Sem XP individual.
-            </Body>
-          </Card>
-        )}
         <Avatar data={data.portraits?.[id]} />
         {notice}
         <Card style={{ backgroundColor: c.soft }}>
@@ -511,13 +504,29 @@ export default function Social() {
   return (
     <Screen tab>
       <Title>Social</Title>
+      <Button quiet label="Notificações" onPress={() => router.push('/notificacoes')} />
       {notice}
       <Choices
-        values={data.community ? ['Amigos', 'Feed', 'Meu perfil'] : ['Amigos', 'Meu perfil']}
+        values={data.community ? ['Feed', 'Amigos', 'Grupos', 'Chats'] : ['Amigos', 'Chats']}
         value={section}
         pick={select}
       />
       {section === 'Feed' && data.community && <Feed run={run} busy={busy} data={data} />}
+      {section === 'Chats' && (
+        <>
+          {!data.friends.some(f => f.status === 'accepted') && <Body>Nenhuma conversa disponível.</Body>}
+          {data.friends.filter(f => f.status === 'accepted').map(f => (
+            <Card key={f.id}>
+              <Avatar data={data.portraits?.[f.id]} />
+              <Body strong>{f.name}</Body>
+              {!!unread[f.id] && <Body>{unread[f.id] === 100 ? '99+' : unread[f.id]} não lidas</Body>}
+              <Button label="Abrir conversa" disabled={busy} onPress={() => {
+                set({ ...data, messages: [] }); setHistory([]); setMore(true); open(f.id);
+              }} />
+            </Card>
+          ))}
+        </>
+      )}
       {section === 'Amigos' && (
         <>
           <Card style={{ backgroundColor: c.soft }}>
@@ -639,6 +648,7 @@ export default function Social() {
           {button('Atualizar', 'state', undefined, true)}
         </>
       )}
+      <Button quiet label="Configurações do Social" onPress={() => select(section === 'Meu perfil' ? 'Amigos' : 'Meu perfil')} />
       {section === 'Meu perfil' && (
         <>
           <Card>

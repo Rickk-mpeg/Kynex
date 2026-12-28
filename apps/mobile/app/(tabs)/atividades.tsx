@@ -3,6 +3,7 @@ import { Recorder } from '../../src/activity/Recorder';
 import { tracks } from '../../src/activity/repository';
 import { labels } from '../../src/personal/repository';
 import { Ignition } from '../../src/journey/StreakCard';
+import { dayKey } from '../../src/journey/dates';
 import { streakStore } from '../../src/journey/streak';
 import { streakActivity, validActivity } from '../../src/journey/rewards';
 
@@ -46,7 +47,16 @@ function Workspace({ owner }: { owner: string }) {
   const [preview, setPreview] = useState<Template>();
   const [draft, setDraft] = useState<Template>();
   const [summary, setSummary] = useState<Workout>();
-  const [lit, light] = useState(false);
+  const [lit, light] = useState<string>();
+  function claimDay(id: string) {
+    const now = Date.now();
+    try {
+      return streakStore(trainingDatabase(), owner).celebrate(id, now) ? dayKey(now) : undefined;
+    } catch {
+      // A gravação já terminou. Falhas na confirmação não devem repetir o salvamento.
+      return undefined;
+    }
+  }
   const [free, setFree] = useState(false);
   const [archived, setArchived] = useState(false);
   function save(operation: () => void) {
@@ -154,7 +164,20 @@ function Workspace({ owner }: { owner: string }) {
           onPress={back}
         />
       )}
-      {page === 'Cardio' && <Recorder owner={owner} done={() => setPage('Histórico')} />}
+      {page === 'Cardio' && (
+        <Recorder owner={owner} done={id => {
+          const day = id ? claimDay(id) : undefined;
+          light(day);
+          setPage(day ? 'Resumo GPS' : 'Histórico');
+        }} />
+      )}
+      {page === 'Resumo GPS' && lit && (
+        <>
+          <Title>Atividade salva</Title>
+          <Ignition owner={owner} day={lit} />
+          <Button label="Ver histórico" onPress={() => setPage('Histórico')} />
+        </>
+      )}
       {page === 'Fichas' && (
         <>
           <Button
@@ -361,11 +384,7 @@ function Workspace({ owner }: { owner: string }) {
           finish={() => {
             if (save(() => setSummary(repo.finish(training, Date.now())))) {
               cancelRestNotification(training.restAlert?.id);
-              try {
-                light(streakStore(trainingDatabase(), owner).celebrate(training.id));
-              } catch {
-                light(false);
-              }
+              light(claimDay(training.id));
               setPage('Resumo');
             }
           }}
@@ -374,7 +393,7 @@ function Workspace({ owner }: { owner: string }) {
       {page === 'Resumo' && summary && (
         <>
           <Title>{validActivity(summary) ? 'Treino concluído' : 'Registro parcial'}</Title>
-          {lit && <Ignition owner={owner} />}
+          {lit && <Ignition owner={owner} day={lit} />}
           {!validActivity(summary) && streakActivity(summary) && (
             <Body>Atividade registrada na ofensiva. O registro parcial não equivale à ficha completa.</Body>
           )}
