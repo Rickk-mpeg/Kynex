@@ -1,3 +1,4 @@
+import { PermissionOnboarding } from '../../src/features/Permissions';
 import { layout } from '../../src/ui/layout';
 import { StreakCard } from '../../src/journey/StreakCard';
 import { useState } from 'react';
@@ -61,6 +62,7 @@ export default function Home() {
           {account.profile?.display_name}!
         </Title>
       </View>
+      <PermissionOnboarding key={account.id} owner={account.id} />
       {!data.strength.templates.some((t) => t.entries.length > 0) && (
         <Card>
           <Body strong>Monte seu primeiro treino com o Personal</Body>
