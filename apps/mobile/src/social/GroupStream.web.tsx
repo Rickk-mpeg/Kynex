@@ -5,6 +5,7 @@ import { Choices, Choice, Actions } from '../strength/parts';
 import { Avatar, Pixels } from './Community.web';
 import { prepareGroupImage } from './groupMedia';
 import { community } from './communityApi';
+import { useSocialDraft } from './socialDraft';
 import { accountScope } from './identity';
 import { trainingDatabase } from '../features/session';
 import { timeline, tracks } from '../activity/repository';
@@ -37,20 +38,20 @@ function RecordedActivity({ owner, selection, choose }: { owner: string; selecti
   </View>;
 }
 
-function Attachment({ photo, choose, disabled }: { photo: string; choose: (v: string) => void; disabled: boolean }) {
+function Attachment({ photo, choose, disabled, preparing }: { preparing: (v: boolean) => void; photo: string; choose: (v: string) => void; disabled: boolean }) {
   const picker = useRef<HTMLInputElement>(null), alive = useRef(true);
   const [loading, setLoading] = useState(false), [error, setError] = useState('');
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   async function prepare(file?: File) {
     if (!file) return;
-    setLoading(true); setError('');
+    preparing(true); setLoading(true); setError('');
     try {
       const value = await prepareGroupImage(file, 240);
       if (alive.current) choose(value);
     } catch {
       if (alive.current) setError('Não foi possível preparar a foto.');
     } finally {
-      if (alive.current) setLoading(false);
+      if (alive.current) { setLoading(false); preparing(false); }
     }
   }
   return <>
@@ -99,17 +100,24 @@ function Entry({ item, kind, owner, group, canModerate, busy, confirm, report, r
   </Card>;
 }
 
-export function GroupStream({ owner, group, refresh, canModerate }: { owner: string; group: string; refresh: number; canModerate: boolean }) {
+type StreamProps = {
+  owner: string; group: string; refresh: number; canModerate: boolean; initialTab?: 'chat' | 'feed';
+};
+
+export function GroupStream(props: StreamProps) {
+  return <Stream key={JSON.stringify([props.owner, props.group, props.initialTab])} {...props} />;
+}
+
+function Stream({ owner, group, refresh, canModerate, initialTab }: StreamProps) {
   const c = useColors();
-  const [tab, setTab] = useState('Chat'), [thread, setThread] = useState<number>();
+  const [tab, setTab] = useState(initialTab === 'feed' ? 'Feed' : 'Chat'), [thread, setThread] = useState<number>();
   const [items, setItems] = useState<Item[]>(), [more, setMore] = useState(false);
-  const [text, setText] = useState(''), [photo, setPhoto] = useState('');
-  const [selection, setSelection] = useState<Selection>(), [preview, setPreview] = useState(false);
+  const [preview, setPreview] = useState(false), [preparing, setPreparing] = useState(false);
   const [busy, wait] = useState(false), [error, fail] = useState(''), [notice, announce] = useState('');
   const [reason, setReason] = useState<Reason>(), [target, setTarget] = useState<{ id: number; type: Kind; report: boolean }>();
-  const nonce = useRef<string | undefined>(undefined);
   const epoch = useRef(0), locked = useRef(false), mounted = useRef(false);
   const kind: Kind = tab === 'Chat' ? 'message' : thread === undefined ? 'post' : 'comment';
+  const { text, photo, selection, edit, prepare } = useSocialDraft(owner, group, kind, thread);
   const invalidate = useCallback(() => { epoch.current++; }, []);
   const valid = useCallback((ticket: number) => mounted.current && epoch.current === ticket && accountScope() === owner, [owner]);
 
@@ -149,10 +157,10 @@ export function GroupStream({ owner, group, refresh, canModerate }: { owner: str
     let success = false;
     try {
       await community(owner, 'content_' + action, { group, ...payload });
+      after?.();
       if (!valid(ticket)) return;
       success = true;
       announce(message);
-      after?.();
     } catch { if (valid(ticket)) fail(failure); }
     finally {
       locked.current = false;
@@ -161,24 +169,24 @@ export function GroupStream({ owner, group, refresh, canModerate }: { owner: str
     if (success && valid(ticket)) void load();
   }
   function draft() {
-    nonce.current = undefined;
     setPreview(false);
   }
   function reset() {
-    setText(''); setPhoto(''); setSelection(undefined); draft(); setTarget(undefined); setReason(undefined);
+    draft(); setTarget(undefined); setReason(undefined);
   }
   function change(next: string, selected?: number) {
-    if (busy || locked.current) return;
+    if (busy || locked.current || preparing) return;
     invalidate(); setItems(undefined); setMore(false);
     setTab(next); setThread(selected); reset(); announce(''); fail('');
   }
   function send() {
-    nonce.current ??= crypto.randomUUID();
-    const payload = { body: text.trim(), nonce: nonce.current, ...(photo ? { photo } : {}),
+    const attempt = prepare();
+    if (!attempt) return;
+    const payload = { body: text.trim(), nonce: attempt.nonce, ...(photo ? { photo } : {}),
       ...(kind === 'post' && selection ? { activity: selection.type } : {}),
       ...(kind === 'comment' ? { id: thread } : {}) };
     void write(kind === 'message' ? 'send' : kind === 'post' ? 'post' : 'comment', payload,
-      kind === 'message' ? 'Mensagem enviada.' : kind === 'post' ? 'Publicação compartilhada.' : 'Comentário enviado.', reset);
+      kind === 'message' ? 'Mensagem enviada.' : kind === 'post' ? 'Publicação compartilhada.' : 'Comentário enviado.', () => { attempt.confirm(); reset(); });
   }
   return <>
     <Body strong>Conversas e publicações</Body>
@@ -198,10 +206,10 @@ export function GroupStream({ owner, group, refresh, canModerate }: { owner: str
     </Card>}
     <Card>
       <Body strong>{kind === 'message' ? 'Nova mensagem' : kind === 'post' ? 'Publicar no grupo' : 'Novo comentário'}</Body>
-      <Field label="Texto" value={text} onChangeText={v => { setText(v); draft(); }}
+      <Field label="Texto" value={text} onChangeText={v => { edit({ text: v }); draft(); }}
         editable={!busy} multiline maxLength={kind === 'message' ? 500 : kind === 'post' ? 1000 : 500} />
-      {kind !== 'comment' && <Attachment disabled={busy} photo={photo} choose={v => {setPhoto(v);draft();}} />}
-      {kind === 'post' && <RecordedActivity owner={owner} selection={selection} choose={value => { setSelection(value); draft(); }} />}
+      {kind !== 'comment' && <Attachment preparing={setPreparing} key={kind} disabled={busy || preview} photo={photo} choose={v => {edit({ photo: v }); draft();}} />}
+      {kind === 'post' && <RecordedActivity owner={owner} selection={selection} choose={value => { edit({ selection: value }); draft(); }} />}
       {preview && <View style={{ gap: 8 }}>
         <Body strong>Prévia · público: membros deste grupo privado</Body>
         {!!selection && <Body>{selection.type}</Body>}
@@ -211,7 +219,7 @@ export function GroupStream({ owner, group, refresh, canModerate }: { owner: str
         <Button label={kind === 'post' ? 'Publicar agora' : 'Enviar agora'} disabled={busy} onPress={send} />
         <Button quiet label="Voltar à edição" disabled={busy} onPress={() => setPreview(false)} />
       </View>}
-      {!preview && <Button label="Revisar antes de enviar" disabled={busy || (!text.trim() && !photo && !selection)} onPress={() => setPreview(true)} />}
+      {!preview && <Button label="Revisar antes de enviar" disabled={busy || preparing || (!text.trim() && !photo && !selection)} onPress={() => setPreview(true)} />}
     </Card>
     {busy && <Body>Consultando o servidor…</Body>}
     {!busy && items?.length === 0 && <Body>{kind === 'message' ? 'Nenhuma mensagem.' : kind === 'post' ? 'Nenhuma publicação.' : 'Nenhum comentário.'}</Body>}
