@@ -39,6 +39,7 @@ if (!html.includes('/kynex-sql.js'))
     html.replace(
       '</head>',
       `
+<meta name="google-site-verification" content="436f1ga61i01shyNvUHcEwXgBCZH4eQz_rq4iJ7rZog" />
 <meta name="theme-color" content="#6938CD">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/manifest.webmanifest">
