@@ -2,6 +2,7 @@ import { renameProfile, useSession } from './session';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 import { remote } from '../data/remote';
+import { revokeOtherSessions } from '../data/deviceSessions';
 import { Card, Button, Body, Field } from '../ui/kit';
 
 export function AccountTools({ owner, disabled }: { owner: string; disabled: boolean }) {
@@ -29,6 +30,17 @@ export function AccountTools({ owner, disabled }: { owner: string; disabled: boo
       Alert.alert('Confira sua senha atual e a conexão. Entre novamente se necessário.');
     } finally {
       close();
+      wait(false);
+    }
+  }
+  async function revoke() {
+    wait(true);
+    try {
+      await revokeOtherSessions(remote().auth, owner);
+      Alert.alert('Solicitação concluída', 'As outras sessões não poderão renovar o acesso. Tokens já emitidos podem continuar válidos até expirar. Este aparelho continua conectado.');
+    } catch {
+      Alert.alert('Não foi possível confirmar o encerramento das sessões', 'Confira a conexão e sua conta. Nenhuma exclusão de registros foi solicitada.');
+    } finally {
       wait(false);
     }
   }
@@ -70,6 +82,18 @@ export function AccountTools({ owner, disabled }: { owner: string; disabled: boo
       ) : (
         <Button quiet disabled={disabled} label="Alterar senha" onPress={() => edit(true)} />
       )}
+      <Body strong>Sessões em outros aparelhos</Body>
+      <Body>Encerre as outras sessões da sua conta se não reconhecer algum acesso. A lista individual de dispositivos ainda não está disponível. Isso não apaga treinos nem cópias offline em outros aparelhos.</Body>
+      <Button
+        quiet
+        label="Encerrar outras sessões"
+        disabled={busy || editing || disabled}
+        onPress={() => Alert.alert(
+          'Encerrar outras sessões?',
+          'Você manterá esta sessão. Outros aparelhos precisarão entrar novamente após a expiração dos tokens; registros locais não serão apagados.',
+          [{ text: 'Cancelar' }, { text: 'Encerrar outras sessões', onPress: () => void revoke() }],
+        )}
+      />
     </Card>
   );
 }

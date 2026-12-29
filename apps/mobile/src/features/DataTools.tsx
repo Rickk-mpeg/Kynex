@@ -221,12 +221,15 @@ export function DataTools({ owner, online }: { owner: string; online: boolean })
           </Body>
           <Button disabled={busy} label="Baixar cópia local" onPress={() => void download(false)} />
           {!local && (
-            <Button
-              quiet
-              disabled={busy || !online}
-              label="Exportar conta e dados locais"
-              onPress={() => void download(true)}
-            />
+            <>
+              <Button
+                quiet
+                disabled={busy || !online}
+                label="Exportar conta e dados locais"
+                onPress={() => void download(true)}
+              />
+              <Body>Inclui os dados disponíveis do titular, sem conteúdo privado de outras pessoas. Algumas categorias podem exigir solicitação pelo suporte.</Body>
+            </>
           )}
           <Body>
             Para recuperar dados, pause a sincronização. Use um arquivo KYNEX deste perfil ou

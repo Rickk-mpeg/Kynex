@@ -46,7 +46,15 @@ export default function Profile() {
         <DataTools key={account.id} owner={account.id} online={online && !busy} />
       )}
       {!demo && configured && account && (
-        <AccountTools owner={account.id} disabled={busy || !online} />
+        <AccountTools key={account.id} owner={account.id} disabled={busy || !online} />
+      )}
+      {!demo && configured && account && (
+        <Card>
+          <Body strong>Privacidade da conta</Body>
+          <Body>Revise a descoberta do seu usuário, contatos e avisos. As escolhas de sincronização, fotos e rotas ficam nesta mesma tela, em Sincronização privada.</Body>
+          <Button quiet label="Visibilidade e contatos" onPress={() => router.navigate({ pathname: '/social', params: { aba: 'Meu perfil' } })} />
+          <Button quiet label="Preferências da ofensiva" onPress={() => router.push('/ofensiva')} />
+        </Card>
       )}
       <ThemePicker />
       <PermissionSettings />

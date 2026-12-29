@@ -1,4 +1,5 @@
 import { syncProfile } from '../src/data/profile.ts';
+import { revokeOtherSessions } from '../src/data/deviceSessions.ts';
 import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { setTimeout as wait } from 'node:timers/promises';
@@ -76,5 +77,17 @@ const updated = randomUUID();
 await request(auth.updateUser({ password: updated }));
 await leave();
 await request(auth.signInWithPassword({ email, password: updated }));
+const other = createClient(api, key, {
+  auth: { flowType: 'pkce', autoRefreshToken: false, detectSessionInUrl: false, persistSession: false },
+});
+const otherSession = await request(other.auth.signInWithPassword({ email, password: updated }));
+assert.equal(otherSession.user.id, confirmed.user.id);
+assert.deepEqual(await syncProfile(other, profile.id, null), profile);
+const renamed = { ...profile, display_name: 'Teste em outro aparelho' };
+await request(other.from('profiles').update({ display_name: renamed.display_name }).eq('id', profile.id));
+assert.deepEqual(await syncProfile(client, profile.id, null), renamed);
+await revokeOtherSessions(auth, confirmed.user.id);
+assert.equal((await request(auth.getUser())).user.id, confirmed.user.id);
+assert.ok((await other.auth.refreshSession()).error, 'Outra sessão deveria ter refresh revogado');
 await leave();
 console.log('Conta local verificada, acesso encerrado e senha recuperada.');
