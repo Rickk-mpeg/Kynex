@@ -46,7 +46,13 @@ jobs:
       - name: Start local stack and apply candidate migrations
         id: start
         run: |
-          if ! supabase start --exclude studio,imgproxy,postgres-meta,edge-runtime,logflare,vector,supavisor >/dev/null 2>&1; then
+          log="$(mktemp)"
+          trap 'rm -f "$log"' EXIT
+          if ! supabase start --exclude studio,imgproxy,postgres-meta,edge-runtime,logflare,vector,supavisor,realtime,storage-api >"$log" 2>&1; then
+            # Only migration names, CLI/SQL errors and container status. No config or credentials.
+            grep -Eio '[0-9]{14}_[a-z0-9_]+[.]sql|SQLSTATE [A-Z0-9]{5}|[a-zA-Z]+Error|supabase_[a-z_-]+_kynex|unhealthy|network timeout|too many requests|rate limit|disk space|manifest unknown|i/o timeout|connection refused|permission denied|failed to [a-z ]{1,48}|[[:alnum:]_.]+ (does not exist|already exists)' "$log" | tail -25 || true
+            docker ps -a --format '{{.Names}} {{.Status}}' --filter name=supabase_
+            docker images --format '{{.Repository}} {{.Tag}}' --filter 'reference=*/supabase/*'
             printf '::error::Falha ao iniciar a pilha local ou aplicar as migrações.\n'
             exit 1
           fi
