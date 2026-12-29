@@ -1,3 +1,4 @@
+import { requestEmailChange } from '../src/data/emailChange.ts';
 import { syncProfile } from '../src/data/profile.ts';
 import { revokeOtherSessions } from '../src/data/deviceSessions.ts';
 import { randomUUID } from 'node:crypto';
@@ -25,12 +26,12 @@ async function request(promise) {
 }
 
 const used = new Set();
-async function confirmEmail() {
+async function followLink(recipient) {
   for (let attempt = 0; attempt < 25; attempt++) {
     await wait(400);
     const { messages } = await (await fetch(mail + '/messages')).json();
     const message = messages.find(
-      (item) => !used.has(item.ID) && item.To.some((to) => to.Address === email),
+      (item) => !used.has(item.ID) && item.To.some((to) => to.Address === recipient),
     );
     if (!message) continue;
     used.add(message.ID);
@@ -46,11 +47,17 @@ async function confirmEmail() {
     }
     link.hostname = '127.0.0.1';
     const response = await fetch(link, { redirect: 'manual' });
-    const params = parseCallback(response.headers.get('location') ?? '');
-    assert.ok(params, 'Retorno PKCE ausente');
-    return request(auth.exchangeCodeForSession(params.code, { flowId: params.flowId }));
+    const location = response.headers.get('location') ?? '';
+    assert.ok(location.startsWith(callback) && !location.includes('error='), 'Retorno local inválido');
+    return location;
   }
   throw new Error('Mensagem não encontrada no Mailpit local.');
+}
+
+async function confirmEmail() {
+  const params = parseCallback(await followLink(email));
+  assert.ok(params, 'Retorno PKCE ausente');
+  return request(auth.exchangeCodeForSession(params.code, { flowId: params.flowId }));
 }
 
 await request(auth.signUp({ email, password, options: { emailRedirectTo: callback } }));
@@ -89,5 +96,29 @@ assert.deepEqual(await syncProfile(client, profile.id, null), renamed);
 await revokeOtherSessions(auth, confirmed.user.id);
 assert.equal((await request(auth.getUser())).user.id, confirmed.user.id);
 assert.ok((await other.auth.refreshSession()).error, 'Outra sessão deveria ter refresh revogado');
+// Only a random disposable account, using loopback GoTrue and Mailpit.
+const isolated = () => createClient(api, key, {
+  auth: { storageKey: randomUUID(), flowType: 'pkce', autoRefreshToken: false,
+    detectSessionInUrl: false, persistSession: false },
+}).auth;
+const nextEmail = 'kynex-' + randomUUID() + '@example.com';
+await wait(2100);
+await requestEmailChange(auth, isolated, profile.id, updated, nextEmail, callback);
+await followLink(email);
+assert.equal((await request(auth.getUser())).user.email, email);
+await followLink(nextEmail);
+assert.equal((await request(auth.getUser())).user.email, nextEmail);
 await leave();
-console.log('Conta local verificada, acesso encerrado e senha recuperada.');
+const changed = await request(auth.signInWithPassword({ email: nextEmail, password: updated }));
+assert.equal(changed.user.id, profile.id);
+const data = (operation, expected = profile.id) => client.rpc('account_data', { operation, expected });
+assert.ok((await data('export', randomUUID())).error);
+const own = await request(data('export'));
+assert.equal(own.profile.id, profile.id);
+assert.equal(own.email, nextEmail);
+assert.ok((await data('delete', randomUUID())).error);
+assert.equal((await request(data('delete'))).removed, true);
+assert.ok((await auth.getUser()).error, 'O usuário removido não pode ser consultado');
+assert.ok((await auth.refreshSession({ refresh_token: changed.session.refresh_token })).error,
+  'Não deve ser possível renovar a sessão de uma conta removida');
+console.log('Recuperação, sincronização, sessões, confirmação dupla, exportação e remoção locais verificadas.');

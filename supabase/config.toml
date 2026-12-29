@@ -10,6 +10,7 @@ additional_redirect_urls = ["https://kynex.hcordeirobrito.workers.dev/conta/", "
 minimum_password_length = 8
 [auth.email]
 enable_confirmations = true
+double_confirm_changes = true
 max_frequency = "2s"
 [local_smtp]
 enabled = true

@@ -280,7 +280,7 @@ export function DataTools({ owner, online }: { owner: string; online: boolean })
             onPress={() =>
               confirm(
                 'Excluir conta e dados vinculados?',
-                'Entre novamente há menos de cinco minutos. Esta ação apaga a conta, Social, dados sincronizados e a cópia desta conta neste aparelho. Outros aparelhos podem manter cópias offline. Exporte antes de continuar.',
+                'Entre com senha e confirme em até cinco minutos. A exclusão apaga sua conta, os dados sincronizados, a cópia local, as conversas diretas para ambos e as respostas às suas publicações. Grupos podem passar a outro responsável. Denúncias, evidências de moderação e cópias offline em outros aparelhos podem permanecer. Exporte seus dados antes de continuar.',
                 () => void deleteAccount(owner),
               )
             }

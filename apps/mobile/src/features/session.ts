@@ -39,6 +39,7 @@ const demoId = 'demo-local';
 
 type State = {
   identity?: ReturnType<typeof cachedAccount>;
+  emailPending?: boolean;
   methods?: ReturnType<typeof accountMethods>;
   ready: boolean;
   busy: boolean;
@@ -77,7 +78,7 @@ export function useSession() {
 }
 function patch(changes: Partial<State>) {
   if ('account' in changes && changes.account?.id !== state.account?.id) {
-    state = { ...state, identity: undefined, methods: undefined };
+    state = { ...state, identity: undefined, methods: undefined, emailPending: undefined };
     const owner = changes.account?.id;
     if (owner && !demo && Platform.OS === 'web') {
       try { state.identity = cachedAccount(owner, localStorage.getItem(ownerKey + '.profile.' + owner)); }
@@ -164,7 +165,7 @@ async function sync() {
     return;
   }
   if (state.account?.id !== account.id) return;
-  patch({ methods: accountMethods(data.user.identities) });
+  patch({ methods: accountMethods(data.user.identities), emailPending: !!data.user.new_email });
   const profile = await syncProfile(client, account.id, account.pending ? account.profile : null);
   if (state.account?.id !== account.id) return;
   if (profile) {
@@ -181,14 +182,20 @@ export function retrySync() {
 }
 
 async function openLink(link: string) {
-  if (state.account || !configured) return;
+  if (!configured) return;
   const params = Platform.OS === 'web' ? webCallback(link, location.origin) : parseCallback(link);
   if (Platform.OS === 'web') {
     const url = new URL(link);
     if (url.origin !== location.origin || !['/conta/', '/conta'].includes(url.pathname)) return;
     const problem = callbackError(url);
-    if (!problem && !url.searchParams.has('code')) return;
+    if (!problem && !url.searchParams.has('code') && !new URLSearchParams(url.hash.slice(1)).has('message')) return;
     history.replaceState(history.state, '', '/conta/');
+    // A verification link can arrive in another tab or with a different owner.
+    // Clear sensitive parameters, but never exchange it over a live session.
+    if (state.account) {
+      patch({ notice: problem || 'Sua sessão foi mantida. Confira a troca de e-mail no perfil. Para recuperar a senha, saia e solicite um novo link.' });
+      return;
+    }
     const pending = localStorage.getItem(oauthKey);
     localStorage.removeItem(oauthKey);
     if (problem || !params || !validReturn(pending, params.flowId)) {
@@ -196,6 +203,7 @@ async function openLink(link: string) {
       return;
     }
   }
+  if (state.account) return;
   if (Platform.OS !== 'web' && !link.startsWith('kynex:')) return;
   if (Platform.OS === 'web' && params) {
     localStorage.setItem('kynex.email', 'enabled');
@@ -247,8 +255,8 @@ export function initialize() {
       loadingProfile: !!account && !account.profile && online && recovery !== id,
     });
     const link = Platform.OS === 'web' ? location.href : await Linking.getInitialURL();
-    if (link && !account) await openLink(link);
-    else await sync();
+    if (link) await openLink(link);
+    if (account) await sync();
   });
 }
 
@@ -370,8 +378,9 @@ export function finishProfile(name: string, handle = '') {
   });
 }
 
-export function renameProfile(owner: string, name: string) {
-  return run(async () => {
+export async function renameProfile(owner: string, name: string) {
+  let saved = false;
+  await run(async () => {
     if (!state.online || state.recovery || state.account?.id !== owner || demo || !name.trim())
       return;
     const { data, error } = await remote()
@@ -384,8 +393,10 @@ export function renameProfile(owner: string, name: string) {
     if (state.account?.id !== owner || data?.id !== owner) return patch({ error: expired });
     store.save(data, false);
     refreshLocal(owner);
+    saved = true;
     patch({ notice: 'Nome atualizado.' });
   });
+  return saved;
 }
 
 export function logout() {
