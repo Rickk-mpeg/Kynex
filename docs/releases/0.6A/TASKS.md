@@ -4,14 +4,14 @@ Estado inicial: **a auditar**, não significa ausência de implementação. Clas
 
 | ID | Requisito | Módulo | Diagnóstico | Execução/evidência |
 |---|---|---|---|---|
-| R01 | Landing page pública do KYNEX | 03 | A auditar | — |
+| R01 | Landing page pública do KYNEX | 03 | Ausente na base; página institucional criada | Implementado/testado local: /apresentacao/; raiz PWA preservada |
 | R02 | Política de privacidade completa e adequada à LGPD | 04 | A auditar | — |
 | R03 | Revisão dos termos de uso | 04 | A auditar | — |
-| R04 | Finalização da verificação de branding do Google | 03 | A auditar | — |
-| R05 | Sitemap e robots.txt | 03 | A auditar | — |
-| R06 | SEO e prévia de links compartilhados | 03 | A auditar | — |
-| R07 | Página pública de suporte e contato | 03 | A auditar | — |
-| R08 | Página de status dos serviços | 03 | A auditar | — |
+| R04 | Finalização da verificação de branding do Google | 03 | Parcial externo: metatag em produção; estado OAuth não confirmado | Tag preservada e checklist GOOGLE_BRANDING.md; aprovação/console pendentes |
+| R05 | Sitemap e robots.txt | 03 | Ausente na base; sitemap e robots criados | Testado local: só 5 rotas públicas; app shell noindex; publicação pendente |
+| R06 | SEO e prévia de links compartilhados | 03 | Parcial na base; canonical, descrições e Open Graph adicionados | Testado local: build e Lighthouse; preview externo pendente |
+| R07 | Página pública de suporte e contato | 03 | Ausente na base; suporte público criado | Testado local: /suporte/, contato existente e instruções sem expor dados |
+| R08 | Página de status dos serviços | 03 | Ausente na base; página de status criada | Testado local: /status/, resposta real ou não verificada; demais serviços desconhecidos |
 | R09 | Validar login Google em produção | 05 | A auditar | — |
 | R10 | Validar recuperação de senha | 05 | A auditar | — |
 | R11 | Sincronização de perfil entre dispositivos | 05 | A auditar | — |
@@ -79,7 +79,7 @@ Estado inicial: **a auditar**, não significa ausência de implementação. Clas
 | R73 | Remoção segura de código obsoleto | 01 | Existente confirmado: atalho obsoleto removido, scripts ativos mantidos | Preparação ffc41b33; limpeza incremental sem apagar código vivo |
 | R74 | Documentação da arquitetura | 01 | Existente confirmado: arquitetura, limites e inventário | ARCHITECTURE.md / 585ea36 |
 | R75 | Atualização do roadmap | 01 | Existente confirmado: roadmap 0.6A e 0.6 separados | docs/ROADMAP.md / 585ea36 |
-| R76 | Testes de regressão essenciais | 02 | Parcial: Node/Jest/PGlite + Playwright + Lighthouse CI | Base 02 testada localmente; Auth/Social real, nova build SW, dispositivos e CI remoto pendentes |
+| R76 | Testes de regressão essenciais | 02 | Parcial: Node/Jest/PGlite + Playwright + Lighthouse CI | Base 02 testada local e CI 52462779018/52462778895 verdes; Auth/Social real, nova build SW e dispositivos pendentes |
 | R77 | Publicação estável da 0.5.9 (renomeada 0.6A) | 12 | A auditar | — |
 
 ## Sequência

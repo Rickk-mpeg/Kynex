@@ -22,3 +22,9 @@ Branch feature/foundation-lock-0.6a a partir de ffc41b33323d, PR #17 sem conflit
 - Base Playwright desktop/mobile, Lighthouse CI, pacote separado com lock, servidor local, workflow PR/manual, documentação e testes. R76 parcial: backend local não disponível (Docker/CLI ausentes), WebKit e dispositivos físicos, atualização entre duas builds e Auth/Social UI ainda pendentes. QA de base suficientemente verde para módulo 03 de arquivos públicos, não para liberar produção.
 - Candidata continua 0.5.8-rc.1; nenhum dado, migration, Auth, Worker ou produção modificado. Ver QA_REPORT para comandos/medidas; CI remoto deve ser consultado no SHA do commit.
 - Próximo: 03 Sol Medium (landing /apresentacao/, suporte, status transparente, SEO, sitemap e Google branding pendente de confirmação externa); manter a raiz PWA. Não iniciar redesenho.
+
+## Execução 03 — 29/12/2026
+- 02 commit remoto 5621bdfb8b22f088f839939a9857697dc956bbef, PR #18 (rascunho, base main). CI KYNEX browser QA 52462779018 e KYNEX web 52462778895 concluídos com sucesso.
+- 03 L2/L3, mesmo modelo GPT-6.2 do ambiente, seletor/franquia não disponíveis. Landing /apresentacao/, suporte, status, SEO, sitemap/robots, navegação institucional e integração no cache público. Raiz e versão PWA preservadas. Playwright 8/8, Lighthouse cinco páginas dentro do orçamento, Node/Jest/typecheck/lint e build/check-release aprovados. Ver QA_REPORT.
+- R04 depende do Google; GET da produção confirma tag e 0.5.8-rc.1 b1c5c2a1ec20, sem submissão ou aprovação inferidas. Ver GOOGLE_BRANDING.md.
+- Nenhuma alteração de banco, provedor, credencial ou produção. Próximo 04 Sol High (revisão LGPD, termos e direitos; responsável humano deve validar antes da publicação).

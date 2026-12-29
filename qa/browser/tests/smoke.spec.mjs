@@ -125,3 +125,29 @@ test('protected days and navigation still accessible from a local profile', asyn
   await page.goto('/agenda/');
   await expect(page.getByRole('heading', { name: 'Agenda', exact: true })).toBeVisible();
 });
+
+test('institutional pages are public and status signals uncertainty correctly', async ({ page, request }) => {
+  await page.goto('/apresentacao/');
+  await expect(page.getByRole('heading', { name: 'Your way to be healthy.' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Abrir KYNEX', exact: true })).toHaveAttribute('href', '/');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://kynex.hcordeirobrito.workers.dev/apresentacao/');
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://kynex.hcordeirobrito.workers.dev/icon-512.png');
+  await page.getByRole('link', { name: 'Suporte', exact: true }).first().click();
+  await expect(page.getByRole('heading', { name: 'Suporte', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'kynex.app@gmail.com', exact: true })).toHaveAttribute('href', 'mailto:kynex.app@gmail.com');
+  await page.getByRole('link', { name: 'Ver status', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Status dos serviços', exact: true })).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText('Resposta recebida');
+  await expect(page.getByText('Não monitorados por esta página.', { exact: true })).toBeVisible();
+  await page.route('**/release.json?status=*', route => route.fulfill({
+    status: 503, contentType: 'application/json', body: '{}',
+  }));
+  await button(page, 'Verificar agora').click();
+  await expect(page.getByRole('status')).toHaveText('Não foi possível verificar');
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  expect([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(x => new URL(x[1]).pathname))
+    .toEqual(['/apresentacao/', '/privacidade/', '/termos/', '/suporte/', '/status/']);
+  expect(await (await request.get('/robots.txt')).text()).toContain('/sitemap.xml');
+  const shell = await (await request.get('/social/')).text();
+  expect(shell).toContain('name="robots" content="noindex, follow"');
+});

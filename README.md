@@ -45,12 +45,14 @@ npm run build:web
 node scripts/check-release.mjs
 ```
 
+Na 0.6A, consulte também [QA de navegador](qa/browser/README.md) (Playwright, Lighthouse CI, cenários locais e limites).
+
 Para o teste Auth local, use o Supabase local com a chave publicável em `apps/mobile/.env` e execute `npm run test:auth`. No ambiente web, forneça somente `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Nunca inclua segredos no build ou Git. Cloudflare Workers publica a main após o build; validar `/release.json` e as rotas após cada implantação.
 
 ## Documentação
 
 - [Índice de documentação e histórico](docs/README.md)
-- [0.6A — Foundation Lock: especificação e prompts](docs/releases/0.6A/README.md) (preparação; não publicada)
+- [0.6A — Foundation Lock: especificação e prompts](docs/releases/0.6A/README.md) (implementação na branch isolada; não publicada)
 
 - [Roadmap](docs/ROADMAP.md)
 - [Relatório 0.5.7 e procedimento de release](docs/STABILIZATION_0.5.7.md)

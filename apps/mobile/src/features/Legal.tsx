@@ -7,7 +7,9 @@ export function Legal() {
     else void Linking.openURL('https://kynex.hcordeirobrito.workers.dev' + path);
   };
   return <>
+    <Button quiet label="Sobre a KYNEX" onPress={() => open('/apresentacao/')} />
     <Button quiet label="Política de Privacidade" onPress={() => open('/privacidade/')} />
     <Button quiet label="Termos de Uso" onPress={() => open('/termos/')} />
+    <Button quiet label="Suporte" onPress={() => open('/suporte/')} />
   </>;
 }

@@ -5,8 +5,11 @@ module.exports = {
       startServerCommand: 'node serve.mjs',
       startServerReadyPattern: 'KYNEX QA loopback port',
       url: [
+        'http://127.0.0.1:4173/apresentacao/',
         'http://127.0.0.1:4173/privacidade/',
         'http://127.0.0.1:4173/termos/',
+        'http://127.0.0.1:4173/suporte/',
+        'http://127.0.0.1:4173/status/',
       ],
       numberOfRuns: 1,
       settings: {

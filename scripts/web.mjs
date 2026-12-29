@@ -41,6 +41,18 @@ if (!html.includes('/kynex-sql.js'))
       `
 <meta name="google-site-verification" content="436f1ga61i01shyNvUHcEwXgBCZH4eQz_rq4iJ7rZog" />
 <meta name="theme-color" content="#6938CD">
+<meta name="robots" content="noindex, follow">
+<meta name="description" content="KYNEX — seu espaço para organizar e registrar atividades.">
+<link rel="canonical" href="https://kynex.hcordeirobrito.workers.dev/apresentacao/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="KYNEX">
+<meta property="og:title" content="KYNEX — Your way to be healthy">
+<meta property="og:description" content="Organize suas atividades, registre seus treinos e acompanhe sua rotina no seu ritmo.">
+<meta property="og:url" content="https://kynex.hcordeirobrito.workers.dev/apresentacao/">
+<meta property="og:image" content="https://kynex.hcordeirobrito.workers.dev/icon-512.png">
+<meta property="og:image:alt" content="Símbolo KYNEX">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png">
@@ -79,7 +91,7 @@ for (const route of [
 }
 const hash = createHash('sha256').update(readFileSync('index.html'));
 for (const file of files) hash.update(file).update(readFileSync('.' + file));
-for (const page of ['privacidade', 'termos']) {
+for (const page of ['apresentacao', 'privacidade', 'termos', 'suporte', 'status']) {
   const path = '/' + page + '/';
   hash.update(path).update(readFileSync('.' + path + 'index.html'));
   files.push(path);
