@@ -60,7 +60,11 @@ test('grupo do link é revalidado e o evento some quando o acesso termina', asyn
   const ui = await render(<Groups owner="qa" initialGroup="g" event="e" refresh={0}/>);
   expect(await screen.findByText('Encontro · Cancelado')).toBeVisible();
   expect(community).toHaveBeenCalledWith('qa', 'event_focus', { group:'g', id:'e' });
-  community.mockResolvedValue({ groups: [], invites: [] });
+  // Revocation returns an empty group list; private event/detail RPCs deny access.
+  community.mockImplementation(async (_owner, action) => {
+    if (action === 'group_list') return { groups: [], invites: [] };
+    throw new Error('unavailable');
+  });
   await ui.rerender(<Groups owner="qa" initialGroup="g" event="e" refresh={1}/>);
   expect(await screen.findByText('O grupo está indisponível para esta conta.')).toBeVisible();
   expect(screen.queryByText('Encontro · Cancelado')).toBeNull();
