@@ -23,3 +23,8 @@ Nenhum dado fictício apresentado como real; nenhuma cobrança automática; nave
 
 ## Community 0.5.8 (candidata)
 Ofensiva com calendário e configuração, dupla voluntária, descanso e recuperação protegidos; toques de apoio opcionais. Social privado por amizade aceita ou grupo mediante convite. Publicações voluntárias de modalidade, texto e imagem com prévia, chat, denúncia, bloqueio, moderação e calendário do grupo independentes da agenda privada. Avisos internos, horários silenciosos e silenciamento. Nenhuma localização exata, rota, nota privada ou histórico completo é publicado automaticamente. Não há ranking de treino nem obrigação de exercício ou presença. A homologação e limites estão no relatório Community.
+
+
+## Próxima release aprovada: 0.6A Foundation Lock
+
+A antiga proposta 0.5.9 foi renomeada 0.6A; consultar a [especificação mestre de 77 requisitos](releases/0.6A/MASTER_SPEC.md) e a [matriz](releases/0.6A/TASKS.md). Não equivale a implementação. 0.6 oficial permanece exclusivamente redesign.

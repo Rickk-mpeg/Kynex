@@ -1,4 +1,6 @@
-# Prompts para Codex
+# Prompts para Codex — histórico do planejamento inicial
+
+> Para execução atual da 0.6A, usar [especificação, roteamento e prompts especializados](releases/0.6A/README.md). Os prompts históricos abaixo não substituem o roadmap aprovado.
 ## Primeiro prompt — somente planejamento
 Leia AGENTS.md e todos os arquivos em docs/. Faça inspeção somente leitura do repositório. Confirme escopo Android individual, custo zero, IA engavetada, Social reservado. Proponha plano detalhado da fase 0.1 com estrutura de pastas, dependências compatíveis, comandos, migrações, testes, riscos e critérios de aceitação. Identifique decisões pendentes e alternativas gratuitas. Não escreva arquivos, instale dependências, crie serviços, faça commits ou publique. Aguarde aprovação.
 ## Execução após aprovação

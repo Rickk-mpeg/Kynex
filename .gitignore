@@ -12,3 +12,13 @@ apps/mobile/android/
 apps/mobile/ios/
 supabase/.temp/
 supabase/.branches/
+
+# Artefatos locais de QA (não ignorar testes, fixtures ou config)
+playwright-report/
+test-results/
+playwright/.auth/
+.lighthouseci/
+.wrangler/
+.dev.vars*
+!.dev.vars.example
+*.log

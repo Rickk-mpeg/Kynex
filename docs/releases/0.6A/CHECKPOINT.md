@@ -1,0 +1,12 @@
+# Checkpoint 0.6A
+
+Estado: preparação documental; implementação funcional não iniciada. Base main: b1c5c2a1ec20cec77579b6598ac66d450cb11fce. Produção consultada em 28/12/2026 (horário de Brasília): release.json 0.5.8-rc.1/b1c5c2a1ec20. PR de organização na branch chore/prepare-foundation-lock-0.6a; não publicar nem mesclar apenas para preparar documentação. Branch funcional futura: feature/foundation-lock-0.6a a partir do HEAD dessa branch de preparação, depois de confirmar a aprovação e main atual; integrar por merge/rebase seguro se main avançou. Evitar commits duplicados.
+
+- Próximo: módulo 01, GPT-6.3 Astra High (Standard), ler MASTER_SPEC, TASKS, decisões e evidências. Confirmar o estado do banco, CI, preview e produção antes de alterar.
+- 77 IDs em TASKS, todos a auditar. 12 módulos planejados; nenhum entregue. Não aplicar migrações ou modificar Auth agora.
+- Base histórica: docs/COMMUNITY_0.5.8.md e COMMUNITY_QA_0.5.8.md; logs anteriores registram base local descartável, não homologação hospedada. Hotfix #16 publicado na base. CI anterior 52421981158 verde.
+- Bloqueios conhecidos: estado real das adições Community no projeto Supabase correto não verificado nesta preparação, histórico da CLI precisa reconciliação; Google branding/ownership, recuperação e aparelho físico a confirmar. Revisão jurídica do responsável necessária. Não inferir aprovação, OAuth real ou migração aplicada.
+- Preparação: documentação, índice, roadmap e limpeza do atalho histórico; nenhum código funcional/dependência/versão/migração alterado. Ver diff/HEAD para SHA e PR.
+
+## Atualizar a cada etapa
+Data, SHA/branch, modelo real, IDs diagnosticados e entregues, comandos/resultados, regressões, arquivos, migrações, decisões, riscos, PR, build/produção, bloqueios e ação exata de retomada. Não registrar credenciais. Se créditos acabarem, commit seguro e checkpoint antes de pausar.

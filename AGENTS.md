@@ -6,7 +6,7 @@ Atualizado em 28/12/2026. Repositório: `Rickk-mpeg/Kynex`. Idioma do produto e 
 
 KYNEX — Your way to be healthy. Aplicativo de organização e registro de atividades, offline-first, com identidade roxa, acessibilidade e privacidade por padrão. Expo, React Native, TypeScript, SQLite (SQL.js/IndexedDB na web), PWA e Supabase. Produção: https://kynex.hcordeirobrito.workers.dev/. Android nativo é alvo futuro; iOS e desktop via PWA atualmente. Não confundir PWA com APK.
 
-0.5.7 — Stabilization: referência atual em docs/STABILIZATION_0.5.7.md. Consultar release.json, commit e evidências de QA antes de declarar publicação. IA permanece engavetada; Personal por regras determinísticas. Guardar o escopo de saúde, relógios, academias e professores para fases aprovadas.
+Produção observada 0.5.8-rc.1 — Community (hotfix #16, b1c5c2a1ec20); homologação externa pendente. A referência da 0.5.7 é histórica. A preparação da próxima release está em docs/releases/0.6A/README.md. Consultar release.json, commit e evidências de QA antes de declarar publicação. IA permanece engavetada; Personal por regras determinísticas. Guardar o escopo de saúde, relógios, academias e professores para fases aprovadas.
 
 ## 2. Fonte de verdade e escopo
 
@@ -16,8 +16,10 @@ Antes de editar, ler este arquivo, instruções AGENTS.md mais específicas, REA
 
 - 0.5.7 — Stabilization: corrigir ofensivas, preservar histórico e validar migração/importação 0.4/0.5, publicar páginas legais reais, auditar feed, autenticação, sincronização, segurança e limite Google. Priorizar regressões e proteção de dados.
 - 0.5.8 — Community (aprovada, em homologação, ver docs/COMMUNITY_0.5.8.md) — grupos privados por convite, chat coletivo, feed voluntário, permissões, bloqueio, denúncia e moderação; eventos e calendário conforme escopo aprovado.
-- 0.5.9 — Polish & QA (proposta): auditoria de segurança, desempenho, compatibilidade, recuperação e qualidade.
+- 0.6A — Foundation Lock (antiga proposta 0.5.9 renomeada; 77 requisitos aprovados). Fonte de verdade: docs/releases/0.6A/MASTER_SPEC.md, TASKS.md, CHECKPOINT.md e prompts. A preparação documental não inicia implementação.
 - 0.6 — redesign (direção aprovada, escopo detalhado a aprovar): design system próprio, interface nativa e minimalista, roxo como destaque, menos cards aninhados, sombras e gradientes, hierarquia tipográfica, espaçamento consistente e uma ação principal por tela. Prototipar e obter aprovação antes de substituir interfaces. Preservar funções e dados. Replanejar os marcos antigos de saúde e recuperação com o proprietário; não cancelá-los implicitamente.
+
+- 0.7 e 0.8 — Expansion I/II (escopo detalhado a aprovar); 0.9 — Release Candidate (auditoria geral, desempenho, segurança, polimento); 1.0 — lançamento oficial.
 
 Não iniciar uma versão posterior sem autorização. Não incluir grupos ou redesign completo na 0.5.7 sem aprovação específica.
 
@@ -36,7 +38,7 @@ O agente principal é responsável pelo plano, integração e entrega. Usar suba
 | DevOps/performance | CI/CD, build, deploy, cache, cotas e métricas |
 | Documentação | README, roadmap, decisões e evidências |
 
-Na 0.5.7 priorizar orquestração, desenvolvimento, segurança e QA. Paralelizar leitura e testes independentes; alterações simultâneas somente em branches/worktrees isoladas com propriedade de arquivos definida. Um responsável por migrações e um por integração. Não duplicar tarefas nem permitir que subagentes publiquem produção. Revisar diffs e resolver conflitos semanticamente. QA deve revisar de forma independente quando possível. Registrar agentes efetivamente usados, resultados e bloqueios.
+Na 0.5.7 priorizar orquestração, desenvolvimento, segurança e QA. Paralelizar leitura e testes independentes; alterações simultâneas somente em branches/worktrees isoladas com propriedade de arquivos definida. Um responsável por migrações e um por integração. Não duplicar tarefas nem permitir que subagentes publiquem produção. Revisar diffs e resolver conflitos semanticamente. QA deve revisar de forma independente quando possível. Registrar agentes efetivamente usados, resultados e bloqueios. Para 0.6A, o proprietário autorizou alternância de modelos GPT 6–6.3 e esforços disponíveis conforme tarefa. Usar capacidade real quando disponível, caso contrário recomendar troca manual; consultar docs/releases/0.6A/MODEL_ROUTING.md. Não alegar troca não ocorrida.
 
 ## 4. Fluxo e autorização
 
@@ -53,7 +55,7 @@ Autorizado: leitura, desenvolvimento, testes sintéticos, mudanças compatíveis
 
 Manter R$ 0: GitHub, Cloudflare Workers e Supabase Free; Google OAuth e SMTP existente são integrações autorizadas. Não comprar domínio nem ativar faturamento. Verificar cotas reais, alertar a 60%, revisar a 80%, restringir expansão a 90% e interromper operações que excedam limites. Não contornar limites de provedores.
 
-Produção via main, `npm run build:web`, `npx wrangler deploy`; previews não são produção. Usar apenas URL e chave publicável Supabase no cliente. Segredos SMTP/OAuth e service role exclusivamente no ambiente servidor autorizado, nunca no Git ou logs. Conferir projeto Supabase correto antes de qualquer escrita. A base auditada inclui 13 migrações até a correção 055000 e não há histórico da CLI no catálogo verificado. Executar scripts/community-preflight.sql em modo de leitura antes da primeira adição da 0.5.8 e reconciliar histórico e objetos antes de `db push`, não reaplicar cegamente. Manter migrações versionadas e compatíveis; testar recuperação e rollback sem apagar dados.
+Produção via main, `npm run build:web`, `npx wrangler deploy`; previews não são produção. Usar apenas URL e chave publicável Supabase no cliente. Segredos SMTP/OAuth e service role exclusivamente no ambiente servidor autorizado, nunca no Git ou logs. Conferir projeto Supabase correto antes de qualquer escrita. A base auditada inclui 13 migrações até a correção 055000 e não há histórico da CLI no catálogo verificado. Conferir o estado real das adições 0.5.8 no projeto correto; executar scripts/community-preflight.sql em modo de leitura antes de qualquer adição ainda pendente e reconciliar histórico e objetos antes de `db push`, não reaplicar cegamente. Manter migrações versionadas e compatíveis; testar recuperação e rollback sem apagar dados.
 
 ## 6. Dados, importação e sincronização
 

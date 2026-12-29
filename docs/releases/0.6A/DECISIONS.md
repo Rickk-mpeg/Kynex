@@ -1,0 +1,10 @@
+# Decisões 0.6A
+
+- D01: 0.5.9 renomeada 0.6A Foundation Lock; 0.6 oficial é UI/UX; 0.7/0.8 expansão, 0.9 Release Candidate e 1.0 lançamento. Manter escopos antigos para replanejamento, não apagar.
+- D02: 77 requisitos aprovados; 12 prompts, checkpoints internos. GitHub como fonte de verdade, documentação em docs/releases/0.6A. Não implementar nesta preparação.
+- D03: preservar infraestrutura R$ 0, Auth único, local-first, descanso, privacidade de menores, sem IA. Sem novo serviço, cobrança, alteração destrutiva, exposição de dados ou credenciais. Aprovação externa e jurídica não simulada.
+- D04: modelo adaptativo autorizado pelo proprietário; alternar quando a plataforma efetivamente oferecer, caso contrário propor troca manual. Ver MODEL_ROUTING.
+- D05: preservar os documentos históricos no caminho original para links e evidências; indexar por época; atalho INICIAR-KYNEX.cmd legado é redundante com npm run demo, removível e recuperável via Git; manter scripts celular/phone usados pelo package e testes. Revisar .gitignore para artefatos de QA e segredos locais.
+- D06: produção 0.5.8-rc.1 no commit base verificado; documentação anterior 0.5.7 é histórica. Supabase, Google e aparelhos não foram homologados nesta preparação. PR de preparação não deve acionar produção; merge só coordenado com release posterior ou autorizado separadamente.
+- D07: semver sugerido 0.6.0-alpha.N (exibição 0.6A), definir incremento no módulo 01; não alterar package/app.json agora.
+- D08: Playwright e Lighthouse CI no 02, avaliar Maestro/Storybook; não instalados nesta preparação.
