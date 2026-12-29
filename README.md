@@ -51,6 +51,8 @@ Para testar contas e comunidade, consulte a [instalação de QA descartável](do
 
 ## Documentação
 
+- [Skills e ferramentas de desenvolvimento](docs/development/AGENT_TOOLS.md) (uso no Codex e agentes locais)
+
 - [Índice de documentação e histórico](docs/README.md)
 - [0.6A — Foundation Lock: especificação e prompts](docs/releases/0.6A/README.md) (implementação na branch isolada; não publicada)
 
