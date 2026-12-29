@@ -432,7 +432,7 @@ function recover(
       input.owner !== (legacy ? 'demo-local' : owner) || !Array.isArray(input.rows) ||
       (input.conflicts !== undefined && !Array.isArray(input.conflicts)))
     throw Error('Arquivo incompatível ou de outra conta');
-  const binding = db.getFirstSync<{ owner: string }>(
+  const binding = db.getFirstSync<{ owner: string | null }>(
     "SELECT owner FROM cloud_import WHERE source='demo-local'",
   );
   if (legacy && binding && (source === 'local' || binding.owner !== owner))
@@ -517,6 +517,11 @@ export function restoreBackup(db: DB, owner: string, input: FileData, legacy = f
   return recover(db, owner, input, legacy ? 'legacy-file' : 'file', false);
 }
 export function eraseCloudCache(db: DB, owner: string) {
-  for (const t of ['cloud_meta', 'cloud_base', 'cloud_queue', 'cloud_conflicts'])
-    db.runSync('DELETE FROM ' + t + ' WHERE owner=?', owner);
+  db.withTransactionSync(() => {
+    for (const t of ['cloud_meta', 'cloud_base', 'cloud_queue', 'cloud_conflicts'])
+      db.runSync('DELETE FROM ' + t + ' WHERE owner=?', owner);
+    // Keep the one-time import consumed without retaining the deleted UUID.
+    // Removing the row would let the next user claim the legacy workspace.
+    db.runSync('UPDATE cloud_import SET owner=NULL WHERE owner=?', owner);
+  });
 }

@@ -47,7 +47,7 @@ node scripts/check-release.mjs
 
 Na 0.6A, consulte também [QA de navegador](qa/browser/README.md) (Playwright, Lighthouse CI, cenários locais e limites).
 
-Para o teste Auth local, use o Supabase local com a chave publicável em `apps/mobile/.env` e execute `npm run test:auth`. No ambiente web, forneça somente `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Nunca inclua segredos no build ou Git. Cloudflare Workers publica a main após o build; validar `/release.json` e as rotas após cada implantação.
+Para testar contas e comunidade, consulte a [instalação de QA descartável](docs/releases/0.6A/AUTH_REVIEW.md#reproduzir-a-instalação-de-teste). O CI usa Supabase local e Mailpit, cria contas de teste e exclui a conta sintética da suíte Auth. No ambiente web, forneça somente `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Nunca inclua segredos no build ou Git. Cloudflare Workers publica a main após o build; validar `/release.json` e as rotas após cada implantação.
 
 ## Documentação
 

@@ -1,18 +1,18 @@
 # Contas e Auth — checkpoint parcial 05
 
-29/12/2026. Base 5f8bf5823b354b4bf3c5141d2389dcc60f5ce302, PR #18 draft.
+29/12/2026. Integração 58a949fb50816c2c2630d79dd038a0fbf2e25986, PR #18 draft.
 A produção continua 0.5.8-rc.1; nenhuma credencial, conta real, projeto hospedado
 ou configuração Google foi alterada.
 
 | ID | Estado auditado e evidência | Próximo passo |
 |---|---|---|
 | R09 | Google PKCE em access.ts/remote.ts/session.ts; metatag pública presente; disponibilidade via auth settings não equivale a login | Validar branding e login real com conta descartável autorizada após gates, preservar callbacks e escopos. Não abrir público por teste. |
-| R10 | Recuperação via resetPasswordForEmail, callback PKCE e updateUser; auth.local.mjs existente | Executar Auth/Mailpit local real, depois SMTP autorizado e callback em preview. Verificar recuperação em sessão já aberta sem trocar titular. |
-| R11 | syncProfile upsert idempotente e leitura; renameProfile atualiza por UUID, sync ao retornar/online; avatar/identidade cache | auth.local ampliado com duas sessões do mesmo UUID e atualização via outra sessão. Homologar real entre dispositivos, sem dados reais. |
-| R12 | Alterar senha com current_password existente; não há alteração de e-mail completa | Projetar alteração de e-mail com confirmação dos endereços exigidos, verificação de titular, PKCE e reautenticação. openLink retorna se account ativa; resolver callback correto e falhas antes de implantar. Não implementar atualização direta e desprotegida. |
-| R13 | Nova ação de encerrar outras sessões (verificada por token e ID). Sem lista/identificação individual de dispositivos e sem revogação instantânea de JWT. | Homologar Auth local com duas sessões, depois avaliar lista e revogação individual por API suportada, sem expor IP/UA ou tocar auth.sessions diretamente. |
-| R14 | Export local/conta existente; nova migração aditiva amplia export próprio da Community. | Testar volume de mídia/JSON, direitos de acesso incluindo itens excluídos, export real e prévia em instância descartável. |
-| R15 | Exclusão existente em Shield, exige AMR senha recente e expected, cascata; DataTools confirma e preserva backups. | Auditar cascatas Community, revogar sessões, retenção/denúncias e eliminação no cache; testes descartáveis, nunca apagar usuário real neste fluxo. |
+| R10 | Recuperação PKCE e senha nova testadas com GoTrue e Mailpit no CI 52538774689 | Conferir SMTP e callback real no preview autorizado. |
+| R11 | Duas sessões do mesmo UUID confirmaram leitura do nome atualizado. O formulário exibe mudanças remotas quando não há rascunho | Validar avatar e dispositivos físicos. |
+| R12 | Senha e solicitação de novo e-mail com reautenticação isolada. O CI confirmou os dois endereços e o mesmo UUID após novo login | Homologar links e configuração no provedor antes de publicar. |
+| R13 | O CI confirmou a revogação de renovação das demais sessões, mantendo a atual | Avaliar lista e revogação individual por API suportada, sem tocar diretamente em auth.sessions. |
+| R14 | Exportação do próprio perfil com verificação de titular via PostgREST, testes Community no PGlite | Testar volume de mídia e revisar itens excluídos. |
+| R15 | A exclusão da conta sintética impediu consulta e renovação da sessão. Cascatas, limites de titular e limpeza do vínculo de importação cobertos por testes | Resolver retenção, cópias externas e resíduos de moderação. Ver 05.2. |
 | R16 | DataTools já separa opt-in de sincronização/foto/rota; configuração de descoberta no Social e ofensiva em tela própria. Card central novo aponta a esses controles, sem duplicar estado. | Integrar novos controles de visibilidade/contato no 06 e individualização de notificações no 11; testar conta autenticada. |
 
 ## Sessões e exportação
@@ -36,10 +36,47 @@ comunitária. Projeções de amizade já acessíveis continuam no contrato legad
 O JSON não é criptografado; tamanho/paginação e direitos em casos de dados
 omitidos exigem revisão do responsável. A migração requer Community completa.
 O PGlite valida os objetos, não equivale a GoTrue/PostgREST ou banco hospedado.
-CLI e Docker não estavam disponíveis; antes de aplicar, reconciliar histórico
+A CLI e o Docker rodaram no CI 52538774689. Antes de aplicar, reconciliar histórico
 real e testar advisors, restaurabilidade e permissões no projeto descartável.
 
 Fonte oficial consultada: [Supabase signOut](https://supabase.com/docs/reference/javascript/auth-signout),
 [escopos de logout](https://supabase.com/docs/guides/auth/signout),
 [sessões](https://supabase.com/docs/guides/auth/sessions) e
 [changelog](https://supabase.com/changelog.md), em 29/12/2026.
+
+## Incremento 05.2 em 29/12/2026
+
+A troca de e-mail requer endereço atual confirmado, identidade de e-mail e senha.
+Uma conta com segundo fator verificado não usa esse fluxo. A sessão temporária
+usa armazenamento em memória e outro identificador, sem renovação. A operação
+verifica o UUID do titular antes e depois de validar a senha. A interface só
+anuncia pedido de confirmação se o servidor retornar o endereço pendente.
+O aplicativo preserva a sessão aberta no retorno, remove parâmetros da URL e
+consulta o servidor para atualizar o estado. Para recuperação de senha, sair e
+pedir novo link. Homologar também links expirados, reenvio, navegador diferente,
+OAuth e configuração real de confirmação dupla antes da liberação.
+
+A exclusão testada em scripts/test-account-removal.sql inclui autorização,
+janela de cinco minutos, UUID esperado, cascatas de conversas, posts, respostas,
+grupos com sucessão de responsável, eventos, contabilização de imagens e
+isolamento de terceiros. A confirmação informa que a conversa direta desaparece
+para os dois. As denúncias podem conservar o UUID social em feed_reports.comment_member
+e o evento de reação em community_notices.event_key. Esses campos não aparecem na
+exportação testada. Definir retenção, desvinculação e acesso antes de publicar.
+A origem local já importada mantém a indicação de uso sem UUID da conta apagada.
+Backups, originais legados e dados em outros dispositivos exigem revisão separada.
+
+### Reproduzir a instalação de teste
+
+O fluxo KYNEX Supabase local QA instala a CLI 2.122.0 com hash verificado no
+runner, aplica as migrações em banco descartável e usa somente a chave publicável
+local. Ver .github/workflows/supabase-local-qa.yml para os comandos exatos.
+Em máquina própria use um ambiente isolado com Docker, Node 24 e dependências
+instaladas por npm ci. Inicie supabase start na raiz de uma cópia de teste.
+Disponibilize EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY da instância de loopback no
+ambiente do processo. Rode npm run test:auth e node apps/mobile/tests/community.local.mjs.
+As portas são 54321 para a API e 54324 para o Mailpit. Os scripts criam usuários
+sintéticos aleatórios. O de Auth testa a remoção apenas da sua própria conta
+recém-criada. Não redirecionar as portas para serviços remotos. Encerrar com
+supabase stop. A remoção de volumes sem backup do workflow vale apenas no runner
+efêmero do CI. Não executar reset ou db push em banco hospedado.

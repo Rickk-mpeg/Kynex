@@ -13,20 +13,20 @@ Estado inicial: **a auditar**, não significa ausência de implementação. Clas
 | R07 | Página pública de suporte e contato | 03 | Ausente na base; suporte público criado | Testado local: /suporte/, contato existente e instruções sem expor dados |
 | R08 | Página de status dos serviços | 03 | Ausente na base; página de status criada | Testado local: /status/, resposta real ou não verificada; demais serviços desconhecidos |
 | R09 | Validar login Google em produção | 05 | Parcial existente: PKCE Google e metatag; validação real externa | AUTH_REVIEW.md; teste real pendente |
-| R10 | Validar recuperação de senha | 05 | Parcial existente: recuperação PKCE e script local | Auth/Mailpit/SMTP real não executado nesta sessão |
-| R11 | Sincronização de perfil entre dispositivos | 05 | Parcial existente: sync UUID idempotente e rename remoto | auth.local ampliado com duas sessões e perfil; execução Auth real pendente |
-| R12 | Alteração de e-mail e senha | 05 | Parcial existente: senha; alteração de e-mail ainda não implementada | AUTH_REVIEW.md: tratar callback, confirmação e reautenticação antes de enviar |
-| R13 | Gerenciamento de dispositivos conectados | 05 | Parcial: revogação de outras sessões com confirmação e token verificado | Implementado/testado unitário; lista/revogação individual e Supabase Auth real pendentes |
-| R14 | Exportação dos dados pessoais | 05 | Parcial: exportação da conta ampliada para dados Community próprios | Nova migração e testes SQL 43/43; validação real, volume e revisão jurídica pendentes |
-| R15 | Exclusão definitiva da conta | 05 | Parcial existente: exclusão com senha recente e proteção do titular | Shield preservado; cascatas de Community/revogação/retention real pendentes |
+| R10 | Validar recuperação de senha | 05 | Implementado e testado com correio local | CI 52538774689, PKCE, troca de senha e novo login. Falta SMTP externo. |
+| R11 | Sincronização de perfil entre dispositivos | 05 | Parcial, atualização de perfil pelo mesmo UUID em duas sessões | CI 52538774689, atualização do nome. Faltam avatar e aparelhos reais. |
+| R12 | Alteração de e-mail e senha | 05 | Implementado no PR, senha e troca de e-mail por senha isolada e confirmação dupla | CI 52538774689, mesmo UUID após ambas as confirmações. Homologação externa pendente. |
+| R13 | Gerenciamento de dispositivos conectados | 05 | Parcial, encerramento das demais sessões validado em GoTrue | CI 52538774689. Sem lista ou revogação individual. |
+| R14 | Exportação dos dados pessoais | 05 | Parcial, exportação protegida por titular em PostgREST e testes SQL de Community | CI 52538774689 e PGlite 44/44. Volume e revisão documental pendentes. |
+| R15 | Exclusão definitiva da conta | 05 | Parcial, exclusão, revogação, cascatas e desvinculação local testadas | CI 52538774689, test-account-removal.sql e cloud.test.mjs. Retenção e mídias em outros aparelhos pendentes. |
 | R16 | Preferências de privacidade da conta | 05 | Parcial: atalhos de privacidade da conta no perfil e controles já existentes | Implementado; teste Auth e controles adicionais nos módulos 06/11 |
 | R17 | Correção de bugs restantes da 0.5.8 | 06 | A auditar | — |
-| R18 | Validar mensagens e envio de fotos | 06 | A auditar | — |
+| R18 | Validar mensagens e envio de fotos | 06 | Validação parcial da base Community com contas sintéticas | CI 52538774689, texto direto, foto de grupo, repetição e acesso após saída. Faltam foto direta, interface e reconexão no módulo 06. |
 | R19 | Indicador de mensagem lida | 06 | A auditar | — |
 | R20 | Indicador de usuário digitando | 06 | A auditar | — |
 | R21 | Respostas a mensagens específicas | 06 | A auditar | — |
 | R22 | Silenciar conversas e grupos | 06 | A auditar | — |
-| R23 | Validação das permissões dos grupos | 06 | A auditar | — |
+| R23 | Validação das permissões dos grupos | 06 | Validação parcial de acesso de grupo com duas contas sintéticas | CI 52538774689 bloqueou leitura antes de entrar e depois de sair. Matriz completa de papéis no módulo 06. |
 | R24 | Compartilhamento de fichas entre amigos | 06 | A auditar | — |
 | R25 | Compartilhamento opcional de conquistas | 06 | A auditar | — |
 | R26 | Controle de visibilidade do perfil | 06 | A auditar | — |
