@@ -82,3 +82,13 @@ Publicar `/privacidade/` e `/termos/` reais, acessíveis sem login, com conteúd
 ## 10. Definição de entregue
 
 Código revisado, testes pertinentes aprovados, dados preservados, documentação atualizada, custo zero e publicação verificável no endereço de produção. Distinguir implementado, testado localmente, publicado e homologado. Qualquer bloqueio externo deve constar no relatório; não ocultar pendências nem avançar automaticamente.
+
+## 11. Skills de desenvolvimento
+
+As skills em [.agents/skills](.agents/skills) contêm procedimentos específicos do KYNEX, sem código executável, dependências ou serviços novos. Use conforme a tarefa, com as regras deste AGENTS.md, do roadmap e da release vigente.
+
+- `kynex-ponytail` para implementação e revisão enxutas, sem reduzir requisitos ou cobertura.
+- `kynex-unslop` para revisão de clareza e evidência em documentos técnicos.
+- `kynex-humanizer` para adequar a voz de textos públicos e de suporte, preservando fatos e avisos.
+
+Agentes sem descoberta automática de skills podem ler o SKILL.md pertinente diretamente. Se houver uma versão externa da mesma ferramenta instalada, combine as orientações compatíveis em uma revisão única e preserve as regras específicas do KYNEX. Consulte [auditoria e compatibilidade](docs/development/AGENT_TOOLS.md). Não instale ou habilite ferramentas externas de desktop, coleta de sessões ou notificações por causa dessas instruções. Nenhuma skill autoriza envio de dados, novos gastos, mudanças de produção ou alteração de políticas.
