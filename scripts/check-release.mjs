@@ -12,6 +12,7 @@ assert.equal(version, JSON.parse(readFileSync(mobile + '/package.json')).version
 assert.equal(version, JSON.parse(readFileSync(mobile + '/app.json')).expo.version);
 const files = JSON.parse(read('/sw.js').match(/FILES=(\[.*?\]);/)[1]);
 const html = read('/index.html');
+assert.ok(html.split("</head>")[0].includes('<meta name="google-site-verification" content="436f1ga61i01shyNvUHcEwXgBCZH4eQz_rq4iJ7rZog" />'));
 assert.ok(html.includes('content="' + version + '+' + build + '"'));
 assert.equal(read('/conta/index.html'), html);
 assert.equal(read('/social/index.html'), html);
