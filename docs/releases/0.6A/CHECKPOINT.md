@@ -10,3 +10,8 @@ Estado: preparação documental; implementação funcional não iniciada. Base m
 
 ## Atualizar a cada etapa
 Data, SHA/branch, modelo real, IDs diagnosticados e entregues, comandos/resultados, regressões, arquivos, migrações, decisões, riscos, PR, build/produção, bloqueios e ação exata de retomada. Não registrar credenciais. Se créditos acabarem, commit seguro e checkpoint antes de pausar.
+
+## Execução autorizada em 28/12/2026
+Branch feature/foundation-lock-0.6a a partir de ffc41b33323d, PR #17 sem conflito, CI 52427044751 verde. Mesmo main e release.json b1c5c2a1ec20. Orquestração L3, seletor principal e saldo indisponíveis. Delegações em cópias isoladas, integração central. Sem deploy. Cada entrada abaixo corresponde ao commit que a introduz.
+
+- 01 · L3 integração e auditoria, 3 arquivos de UI, 5 docs. R68–75. Banco descartável e typecheck de base verdes. Próxima unidade 02 Sol High. · anterior ffc41b33323d. SHA desta unidade no histórico do arquivo.

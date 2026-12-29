@@ -16,3 +16,7 @@ Preparação não equivale a teste funcional. CI da main anteriormente aprovado:
 | b1c5c2a1ec20 | baseline | CI anterior | 52421981158 | sucesso registrado | não reexecutado nesta preparação |
 
 Adicionar provas reais por módulo.
+
+## Execução 01
+Consulta via Chrome em release.json retornou 0.5.8-rc.1 / b1c5c2a1ec20. API Cloudflare confirmou Worker kynex 5d1a64f8-8d01-4819-995c-653edeca8891 com 100% do tráfego. Painel Supabase ujjanxahcznhbwvvwcgx, Free, main. SELECT apenas de metadados, 12 MB, 15 tabelas public/kynex_private, 0 sem RLS, 0 privadas com acesso direto anon/authenticated, 3 políticas, 0 buckets. refresh_duo existe, community_api, community_groups, contact_blocks e histórico CLI ausentes. Portanto código 0.5.8 publicado não comprova backend Community. Cotas agregadas e restauração hospedada pendentes.
+Base Git reconstruída de origin/main local 6d248a2 + diff completo com o GitHub e verificação de blobs, árvore b474fd3490b8. npm indisponível por DNS, dependências locais já instaladas em cópia isolada, Node 26.15.1. Typecheck e 41 passos PGlite (22 migrações, preflight, 18 testes) passaram. Não equivale a npm ci Node 24.

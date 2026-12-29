@@ -8,3 +8,6 @@
 - D06: produção 0.5.8-rc.1 no commit base verificado; documentação anterior 0.5.7 é histórica. Supabase, Google e aparelhos não foram homologados nesta preparação. PR de preparação não deve acionar produção; merge só coordenado com release posterior ou autorizado separadamente.
 - D07: semver sugerido 0.6.0-alpha.N (exibição 0.6A), definir incremento no módulo 01; não alterar package/app.json agora.
 - D08: Playwright e Lighthouse CI no 02, avaliar Maestro/Storybook; não instalados nesta preparação.
+
+- D09. Candidata 0.6.0-alpha.1 reservada para a montagem de release. Até lá os manifests mantêm a versão de origem. Preservar a raiz PWA e publicar apresentação em /apresentacao/.
+- D10. O painel do projeto correto é acessível apesar da recusa do conector. Não aplicar SQL na produção nesta etapa. Antes do módulo 12 exigir cópia recuperável, correspondência dos objetos, preflight, lote aditivo em transação, testes de autorização e revisão. Em falha antes do commit usar rollback. Depois, manter dados e corrigir aditivamente. Reverter o Worker ao último artefato compatível na mesma origem sem limpar IndexedDB.

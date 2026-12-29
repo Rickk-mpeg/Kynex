@@ -15,8 +15,8 @@ As entregas anteriores estão preservadas. Esta versão prioriza acesso via nave
 | **0.5 Record** | Corrida, caminhada e ciclismo, histórico, GPS em primeiro plano, pausa, parciais e rota; Personal, Agenda e Social ampliado | Implementado; homologação física pendente |
 | 0.5.1–0.5.6 | Infraestrutura, Auth, sincronização privada e Social | Entregas anteriores |
 | **0.5.7 Stabilization** | Conta e avatar, recuperação, sincronização, ofensivas, GPS, documentos legais, QA | Candidata de estabilização; evidências no relatório |
-| 0.5.8 Community | Grupos privados, convites, administração, conversa coletiva texto/foto, feed de amigos e grupos, compartilhamento voluntário, reações, comentários, notificações, silenciar, bloqueio, denúncia, moderação, eventos e calendário coletivo | QA local com duas sessões concluído. Supabase hospedado e PWA instalada pendentes. [Checkpoint](COMMUNITY_0.5.8.md) |
-| 0.6A Foundation Lock (antiga 0.5.9) | 77 requisitos: institucional, conta, Social, ofensivas, musculação, mídia, offline/PWA, suporte, administração e preparação do redesign; QA E2E | Escopo aprovado; [preparação e matriz](releases/0.6A/README.md) |
+| 0.5.8 Community | Grupos privados, convites, administração, conversa coletiva texto/foto, feed de amigos e grupos, compartilhamento voluntário, reações, comentários, notificações, silenciar, bloqueio, denúncia, moderação, eventos e calendário coletivo | QA local com duas sessões concluído. No banco hospedado faltam a API Community, grupos e bloqueios. PWA instalada pendente. [Checkpoint](COMMUNITY_0.5.8.md) |
+| 0.6A Foundation Lock (antiga 0.5.9) | 77 requisitos: institucional, conta, Social, ofensivas, musculação, mídia, offline/PWA, suporte, administração e preparação do redesign; QA E2E | Em implementação na branch isolada. [Matriz e bloqueios](releases/0.6A/TASKS.md) |
 | 0.6 UI Update | Design System 1.0, identidade roxa, tipografia e navegação, temas, redução de ruído e protótipos aprovados | Aprovação separada |
 | 0.7 Expansion I | Primeiro pacote de novas funcionalidades | Escopo detalhado a aprovar |
 | 0.8 Expansion II | Conclusão do escopo funcional | Escopo detalhado a aprovar |
