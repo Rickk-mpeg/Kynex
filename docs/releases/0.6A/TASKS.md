@@ -71,15 +71,15 @@ Estado inicial: **a auditar**, não significa ausência de implementação. Clas
 | R65 | Identificação da versão e build | 11 | A auditar | — |
 | R66 | Painel administrativo básico | 11 | A auditar | — |
 | R67 | Feature flags para ativar funcionalidades gradualmente | 11 | A auditar | — |
-| R68 | Separação da interface e da lógica de negócio | 01 | A auditar | — |
-| R69 | Inventário de telas e componentes | 01 | A auditar | — |
-| R70 | Centralização dos tokens de design | 01 | A auditar | — |
-| R71 | Padronização da estrutura de componentes | 01 | A auditar | — |
-| R72 | Mapeamento dos fluxos de navegação | 01 | A auditar | — |
-| R73 | Remoção segura de código obsoleto | 01 | A auditar | — |
-| R74 | Documentação da arquitetura | 01 | A auditar | — |
-| R75 | Atualização do roadmap | 01 | A auditar | — |
-| R76 | Testes de regressão essenciais | 02 | A auditar | — |
+| R68 | Separação da interface e da lógica de negócio | 01 | Parcial: regras em repositórios e módulos puros; telas ainda possuem orquestração | Auditoria 01 (585ea36); manter refatoração incremental |
+| R69 | Inventário de telas e componentes | 01 | Existente confirmado: inventário de telas e TSX | Documentado em ARCHITECTURE.md / 585ea36 |
+| R70 | Centralização dos tokens de design | 01 | Parcial: tokens compartilhados de layout e kit | 585ea36; typecheck aprovado; migração integral de design é 0.6 oficial |
+| R71 | Padronização da estrutura de componentes | 01 | Parcial: kit e componentes comuns; ainda há medidas locais | 585ea36; sem redesign |
+| R72 | Mapeamento dos fluxos de navegação | 01 | Existente confirmado: pilha, tabs, fluxos e rotas | ARCHITECTURE.md / 585ea36; smoke rotas no 02 |
+| R73 | Remoção segura de código obsoleto | 01 | Existente confirmado: atalho obsoleto removido, scripts ativos mantidos | Preparação ffc41b33; limpeza incremental sem apagar código vivo |
+| R74 | Documentação da arquitetura | 01 | Existente confirmado: arquitetura, limites e inventário | ARCHITECTURE.md / 585ea36 |
+| R75 | Atualização do roadmap | 01 | Existente confirmado: roadmap 0.6A e 0.6 separados | docs/ROADMAP.md / 585ea36 |
+| R76 | Testes de regressão essenciais | 02 | Parcial: Node/Jest/PGlite + Playwright + Lighthouse CI | Base 02 testada localmente; Auth/Social real, nova build SW, dispositivos e CI remoto pendentes |
 | R77 | Publicação estável da 0.5.9 (renomeada 0.6A) | 12 | A auditar | — |
 
 ## Sequência

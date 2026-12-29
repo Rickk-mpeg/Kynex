@@ -11,3 +11,5 @@
 
 - D09. Candidata 0.6.0-alpha.1 reservada para a montagem de release. Até lá os manifests mantêm a versão de origem. Preservar a raiz PWA e publicar apresentação em /apresentacao/.
 - D10. O painel do projeto correto é acessível apesar da recusa do conector. Não aplicar SQL na produção nesta etapa. Antes do módulo 12 exigir cópia recuperável, correspondência dos objetos, preflight, lote aditivo em transação, testes de autorização e revisão. Em falha antes do commit usar rollback. Depois, manter dados e corrigir aditivamente. Reverter o Worker ao último artefato compatível na mesma origem sem limpar IndexedDB.
+
+- D11. Isolar as dependências de QA em qa/browser e rodar em build sem configuração Supabase/Social; relatório Lighthouse no filesystem e artifacts privados por 3 dias. Chrome local alternativo só para ambiente de teste, não dependência do aplicativo. Guardar orçamento inicial de páginas estáticas; aumentar cobertura em 03/04/05/06/10; adiar Maestro ao APK e Storybook ao design system aprovado.

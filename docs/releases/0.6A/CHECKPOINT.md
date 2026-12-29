@@ -1,6 +1,6 @@
 # Checkpoint 0.6A
 
-Estado: preparação documental; implementação funcional não iniciada. Base main: b1c5c2a1ec20cec77579b6598ac66d450cb11fce. Produção consultada em 28/12/2026 (horário de Brasília): release.json 0.5.8-rc.1/b1c5c2a1ec20. PR de organização na branch chore/prepare-foundation-lock-0.6a; não publicar nem mesclar apenas para preparar documentação. Branch funcional futura: feature/foundation-lock-0.6a a partir do HEAD dessa branch de preparação, depois de confirmar a aprovação e main atual; integrar por merge/rebase seguro se main avançou. Evitar commits duplicados.
+Estado atual: 0.6A em implementação na branch isolada; ver unidades abaixo. Histórico da preparação: Base main: b1c5c2a1ec20cec77579b6598ac66d450cb11fce. Produção consultada em 28/12/2026 (horário de Brasília): release.json 0.5.8-rc.1/b1c5c2a1ec20. PR de organização na branch chore/prepare-foundation-lock-0.6a; não publicar nem mesclar apenas para preparar documentação. Branch funcional futura: feature/foundation-lock-0.6a a partir do HEAD dessa branch de preparação, depois de confirmar a aprovação e main atual; integrar por merge/rebase seguro se main avançou. Evitar commits duplicados.
 
 - Próximo: módulo 01, GPT-6.3 Astra High (Standard), ler MASTER_SPEC, TASKS, decisões e evidências. Confirmar o estado do banco, CI, preview e produção antes de alterar.
 - 77 IDs em TASKS, todos a auditar. 12 módulos planejados; nenhum entregue. Não aplicar migrações ou modificar Auth agora.
@@ -15,3 +15,10 @@ Data, SHA/branch, modelo real, IDs diagnosticados e entregues, comandos/resultad
 Branch feature/foundation-lock-0.6a a partir de ffc41b33323d, PR #17 sem conflito, CI 52427044751 verde. Mesmo main e release.json b1c5c2a1ec20. Orquestração L3, seletor principal e saldo indisponíveis. Delegações em cópias isoladas, integração central. Sem deploy. Cada entrada abaixo corresponde ao commit que a introduz.
 
 - 01 · L3 integração e auditoria, 3 arquivos de UI, 5 docs. R68–75. Banco descartável e typecheck de base verdes. Próxima unidade 02 Sol High. · anterior ffc41b33323d. SHA desta unidade no histórico do arquivo.
+
+## Execução 02 — 29/12/2026
+- HEAD base 585ea36f4d21; Node 24.24.0; produção GET /release.json 0.5.8-rc.1 b1c5c2a1ec20. Clone exato obtido com CA do ambiente, sem ignorar TLS.
+- L2/L3 QA: GPT-6.2 (modelo selecionado pelo ambiente, esforço/franquia sem telemetria); revisão independente por subagente real, sem troca simulada nem edição paralela.
+- Base Playwright desktop/mobile, Lighthouse CI, pacote separado com lock, servidor local, workflow PR/manual, documentação e testes. R76 parcial: backend local não disponível (Docker/CLI ausentes), WebKit e dispositivos físicos, atualização entre duas builds e Auth/Social UI ainda pendentes. QA de base suficientemente verde para módulo 03 de arquivos públicos, não para liberar produção.
+- Candidata continua 0.5.8-rc.1; nenhum dado, migration, Auth, Worker ou produção modificado. Ver QA_REPORT para comandos/medidas; CI remoto deve ser consultado no SHA do commit.
+- Próximo: 03 Sol Medium (landing /apresentacao/, suporte, status transparente, SEO, sitemap e Google branding pendente de confirmação externa); manter a raiz PWA. Não iniciar redesenho.

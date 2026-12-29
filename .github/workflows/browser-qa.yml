@@ -1,0 +1,65 @@
+name: KYNEX browser QA
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - 'scripts/**'
+      - 'qa/browser/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/browser-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: browser-qa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            qa/browser/package-lock.json
+      - run: npm ci --no-fund
+      - run: npm ci --prefix qa/browser --no-fund
+      - run: npm audit --prefix qa/browser --audit-level=high
+      - name: Build a local-only candidate
+        env:
+          EXPO_PUBLIC_BUILD_ID: ${{ github.sha }}
+          EXPO_PUBLIC_SUPABASE_URL: ''
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ''
+          EXPO_PUBLIC_SOCIAL_URL: ''
+          EXPO_PUBLIC_SOCIAL_KEY: ''
+        run: |
+          npm run build:web
+          node scripts/check-release.mjs
+      - name: Install Chromium
+        working-directory: qa/browser
+        run: npx playwright install --with-deps chromium
+      - name: Browser smoke
+        working-directory: qa/browser
+        run: npm test
+      - name: Public pages performance and accessibility
+        working-directory: qa/browser
+        run: |
+          export CHROME_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+          npm run lighthouse
+      - name: Private repository QA artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kynex-browser-qa-${{ github.sha }}
+          path: |
+            qa/browser/playwright-report/
+            qa/browser/test-results/
+            qa/browser/.lighthouseci/
+          include-hidden-files: true
+          retention-days: 3
+          if-no-files-found: ignore

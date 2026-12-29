@@ -1,0 +1,13 @@
+{
+  "name": "kynex-browser-qa",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "lighthouse": "lhci autorun"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@lhci/cli": "0.18.0"
+  }
+}
