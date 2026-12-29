@@ -43,8 +43,13 @@ test('public legal routes, manifest and release metadata', async ({ page, reques
   await page.goto('/privacidade/');
   await expect(page.getByRole('heading', { name: 'Política de Privacidade', exact: true })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
+  await expect(page.getByRole('heading', { name: 'Seus direitos e escolhas' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Proteção de crianças e adolescentes' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'kynex.app@gmail.com' }).first()).toHaveAttribute('href', 'mailto:kynex.app@gmail.com');
   await page.goto('/termos/');
   await expect(page.getByRole('heading', { name: 'Termos de Uso', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Moderação' })).toBeVisible();
+  await expect(page.locator('main').getByRole('link', { name: 'Política de Privacidade' })).toHaveAttribute('href', '/privacidade/');
   const html = await (await request.get('/')).text();
   expect(html.split('</head>')[0]).toContain('name="google-site-verification" content="436f1ga61i01shyNvUHcEwXgBCZH4eQz_rq4iJ7rZog"');
   expect(html.split('</head>')[0]).toContain('content="' + release.version + '+' + release.build + '"');

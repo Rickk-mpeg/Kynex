@@ -28,3 +28,9 @@ Branch feature/foundation-lock-0.6a a partir de ffc41b33323d, PR #17 sem conflit
 - 03 L2/L3, mesmo modelo GPT-6.2 do ambiente, seletor/franquia não disponíveis. Landing /apresentacao/, suporte, status, SEO, sitemap/robots, navegação institucional e integração no cache público. Raiz e versão PWA preservadas. Playwright 8/8, Lighthouse cinco páginas dentro do orçamento, Node/Jest/typecheck/lint e build/check-release aprovados. Ver QA_REPORT.
 - R04 depende do Google; GET da produção confirma tag e 0.5.8-rc.1 b1c5c2a1ec20, sem submissão ou aprovação inferidas. Ver GOOGLE_BRANDING.md.
 - Nenhuma alteração de banco, provedor, credencial ou produção. Próximo 04 Sol High (revisão LGPD, termos e direitos; responsável humano deve validar antes da publicação).
+
+## Execução 04 — 29/12/2026
+- Commit 03 remoto 591221f8d61dd6565a88ec3c824473d8eaeaf2c6; CI web 52463474032 e browser QA 52463474029 verdes. PR #18 draft sem merge.
+- 04 L3 GPT-6.2 ambiente, fontes oficiais ANPD/LGPD e mapa de tratamento do código em PRIVACY_REVIEW.md. Revisão da minuta de privacidade e termos, direitos, dados locais, consentimentos, retenção, fornecedores, proteção de menores e contato. Sem afirmar conformidade/identidade formal não confirmada. ECA Digital e proteção de menores devem ser avaliados antes de ampliar Social.
+- R02/R03 parciais, páginas testadas 8/8 Playwright e cinco páginas LHCI dentro do orçamento. Gate explícito KYNEX_FINAL_RELEASE=1 e main rejeita marcador de revisão jurídica pendente (teste negativo aprovado). Não mesclar nem publicar a minuta.
+- Próximo: 05 Astra High para Auth/dados/contas; desenvolvimento somente isolado. Sem Docker/Supabase local, testes de Auth hospedada não confirmados; exportação Community exige auditoria. Revisão legal e homologação permanecem bloqueios de release, não autorizar expansão real de público.

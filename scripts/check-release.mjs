@@ -66,3 +66,11 @@ for (const route of publicRoutes) {
 }
 for (const path of ['/institucional.css', '/status.js', '/robots.txt', '/sitemap.xml']) assert.ok(files.includes(path));
 assert.ok(read('/status/index.html').includes('src="/status.js"'));
+
+if (process.env.KYNEX_FINAL_RELEASE === '1' || process.env.GITHUB_REF === 'refs/heads/main') {
+  for (const route of ['privacidade', 'termos']) {
+    if (read('/' + route + '/index.html').includes('data-policy-review="pending"')) {
+      throw new Error('Revisão jurídica pendente: não publicar ' + route);
+    }
+  }
+}

@@ -5,8 +5,8 @@ Estado inicial: **a auditar**, não significa ausência de implementação. Clas
 | ID | Requisito | Módulo | Diagnóstico | Execução/evidência |
 |---|---|---|---|---|
 | R01 | Landing page pública do KYNEX | 03 | Ausente na base; página institucional criada | Implementado/testado local: /apresentacao/; raiz PWA preservada |
-| R02 | Política de privacidade completa e adequada à LGPD | 04 | A auditar | — |
-| R03 | Revisão dos termos de uso | 04 | A auditar | — |
+| R02 | Política de privacidade completa e adequada à LGPD | 04 | Parcial: minuta ampliada, inventário de tratamento e direitos | Implementado/testado em desenvolvimento; controlador, bases, retenção, menores e revisão jurídica pendentes |
+| R03 | Revisão dos termos de uso | 04 | Parcial: minuta revista, acesso, convivência, moderação e direitos | Implementado/testado em desenvolvimento; revisão jurídica obrigatória e gate final |
 | R04 | Finalização da verificação de branding do Google | 03 | Parcial externo: metatag em produção; estado OAuth não confirmado | Tag preservada e checklist GOOGLE_BRANDING.md; aprovação/console pendentes |
 | R05 | Sitemap e robots.txt | 03 | Ausente na base; sitemap e robots criados | Testado local: só 5 rotas públicas; app shell noindex; publicação pendente |
 | R06 | SEO e prévia de links compartilhados | 03 | Parcial na base; canonical, descrições e Open Graph adicionados | Testado local: build e Lighthouse; preview externo pendente |
