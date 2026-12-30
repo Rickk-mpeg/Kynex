@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Text, View } from 'react-native';
+import { Alert, Switch, Text, View } from 'react-native';
+import { streakStore } from '../src/journey/streak';
 import { wallet } from '../src/journey/wallet';
 import { continuity, rules } from '../src/journey/continuity';
 import { shiftDay } from '../src/journey/dates';
@@ -36,39 +37,65 @@ export default function Streak() {
     <Screen>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' }}>
         <Button quiet label="‹ Voltar" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} />
-        <Choice label="AMIGOS" onPress={() => router.push('/ofensiva-amigos')} />
+        {data.gamification && <Choice label="AMIGOS" onPress={() => router.push('/ofensiva-amigos')} />}
       </View>
       <Title>Ofensiva</Title>
+      <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flex: 1 }}>
+            <Body strong>Gamificação</Body>
+            <Body>Exibir ofensivas, XP, recompensas e celebrações.</Body>
+          </View>
+          <Switch
+            accessibilityLabel="Gamificação"
+            value={data.gamification}
+            onValueChange={enabled => {
+              try {
+                streakStore(trainingDatabase(), account.id).setGamification(enabled);
+                changed(account.id);
+              } catch {
+                Alert.alert('Não foi possível salvar a preferência.');
+              }
+            }}
+          />
+        </View>
+        <Body>Seu histórico, descanso e registros continuam preservados. Você pode voltar a exibir a gamificação quando quiser.</Body>
+        {!data.gamification && <Body>Duplas e permissões sociais já aceitas continuam válidas até você alterá-las. Revise os avisos e a visibilidade nas preferências abaixo.</Body>}
+      </Card>
       <StreakSetup owner={account.id} />
-      <View style={{ alignItems: 'center', gap: 6 }}>
-        <Fire daily={d} size={72} />
-        <Title>{duration(d.count)}</Title>
-        <Body strong>{statuses[status]}</Body>
-        {status === 'rest' || status === 'protected' || status === 'freeze' || status === 'blocker' ? (
-          <Body>Você pode descansar hoje. Sua sequência está protegida.</Body>
-        ) : status === 'pending' ? (
-          <Body>Respeite seu ritmo. O descanso também faz parte da rotina.</Body>
-        ) : null}
-        <SyncNote owner={account.id} />
-      </View>
       {!!data.error && <Text accessibilityRole="alert" style={{ color: c.error }}>{data.error}</Text>}
-      <Card>
-        <Body strong>Maior sequência · {duration(longest(d))}</Body>
-        <Body>Total de dias com atividade · {d.total}</Body>
-        <StreakTimeline daily={d} />
-      </Card>
-      <Friends />
-      <Card>
-        <Body strong>Metas e marcos</Body>
-        {!d.total && <Body>A primeira atividade válida inicia a sequência. Definir uma meta é opcional.</Body>}
-        <Goal owner={account.id} daily={d} />
-        {d.goals.map(g => g.completed && (
-          <Body key={g.target}>Meta de {duration(g.target)} · {date(g.completed)}</Body>
-        ))}
-        {d.milestones.map(m => (
-          <Body key={m.target}>Marco de {duration(m.target)} · {date(m.day)}</Body>
-        ))}
-      </Card>
+      {data.gamification && (
+        <>
+          <View style={{ alignItems: 'center', gap: 6 }}>
+            <Fire daily={d} size={72} />
+            <Title>{duration(d.count)}</Title>
+            <Body strong>{statuses[status]}</Body>
+            {status === 'rest' || status === 'protected' || status === 'freeze' || status === 'blocker' ? (
+              <Body>Você pode descansar hoje. Sua sequência está protegida.</Body>
+            ) : status === 'pending' ? (
+              <Body>Respeite seu ritmo. O descanso também faz parte da rotina.</Body>
+            ) : null}
+            <SyncNote owner={account.id} />
+          </View>
+          <Card>
+            <Body strong>Maior sequência · {duration(longest(d))}</Body>
+            <Body>Total de dias com atividade · {d.total}</Body>
+            <StreakTimeline daily={d} />
+          </Card>
+          <Friends />
+          <Card>
+            <Body strong>Metas e marcos</Body>
+            {!d.total && <Body>A primeira atividade válida inicia a sequência. Definir uma meta é opcional.</Body>}
+            <Goal owner={account.id} daily={d} />
+            {d.goals.map(g => g.completed && (
+              <Body key={g.target}>Meta de {duration(g.target)} · {date(g.completed)}</Body>
+            ))}
+            {d.milestones.map(m => (
+              <Body key={m.target}>Marco de {duration(m.target)} · {date(m.day)}</Body>
+            ))}
+          </Card>
+        </>
+      )}
       <Card>
         <Body strong>Dias protegidos</Body>
         <Body>Sábado e domingo já estão protegidos. Escolha até dois dias úteis.</Body>
@@ -126,15 +153,15 @@ export default function Streak() {
             pode cobrir uma falta posterior.
           </Body>
         )}
-        <Body>Bloqueios da loja · {wallet(trainingDatabase(), account.id).inventory('blocker')}/3</Body>
-        {!latest && (
+        {data.gamification && <Body>Bloqueios da loja · {wallet(trainingDatabase(), account.id).inventory('blocker')}/3</Body>}
+        {data.gamification && !latest && (
           <Body>
             Bloqueios anteriores · {d.freezes}/3. Após configurar os dias, somente bloqueios
             da loja serão usados automaticamente. O saldo anterior ficará guardado.
           </Body>
         )}
         <Actions>
-          <Choice label="Loja de recompensas" onPress={() => router.push('/loja')} />
+          {data.gamification && <Choice label="Loja de recompensas" onPress={() => router.push('/loja')} />}
           <Choice label="Abrir Agenda" onPress={() => router.push('/agenda')} />
         </Actions>
       </Card>

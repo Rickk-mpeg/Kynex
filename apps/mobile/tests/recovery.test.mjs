@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { recovery } from '../src/journey/recovery.ts';
 import { regions, musclesFor } from '../src/journey/muscles.ts';
-import { catalog } from '../src/strength/catalog.ts';
+import { catalog, isManualCatalogExercise } from '../src/strength/catalog.ts';
 import { dayKey } from '../src/journey/dates.ts';
 const now = +new Date(2026, 11, 23, 10),
   hour = 3600000;
@@ -11,8 +11,9 @@ const training = (id, age, effort) => ({
   ended: now - age * hour,
   entries: [{ exercise: catalog[0], effort, logs: [{ done: true }] }],
 });
-test('43 exercícios oficiais com regiões principal e secundárias coerentes', () => {
-  assert.equal(catalog.length, 43);
+test('53 exercícios de catálogo com regiões principal e secundárias coerentes', () => {
+  assert.equal(catalog.length, 53);
+  assert.equal(catalog.filter(e => !isManualCatalogExercise(e.id)).length, 43);
   for (const e of catalog) {
     const m = musclesFor(e);
     assert.ok(m);

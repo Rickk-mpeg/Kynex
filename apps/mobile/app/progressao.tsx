@@ -16,6 +16,14 @@ export default function Progress() {
     c = useColors();
   const [limit, more] = useState(20);
   if (!data || !account) return null;
+  if (!data.gamification) return (
+    <Screen>
+      <Button quiet label="Voltar" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} />
+      <Title>Progressão</Title>
+      <Body>Gamificação oculta. Seu histórico continua disponível em Atividades e Agenda.</Body>
+      <Button label="Preferências da ofensiva" onPress={() => router.push('/ofensiva')} />
+    </Screen>
+  );
   const { xp, level, strength, events, now } = data;
   const today = dayKey(now),
     week = weekKey(today);

@@ -68,12 +68,14 @@ export function useJourney(owner?: string) {
     const { now } = snapshot;
     const db = trainingDatabase(),
       strength = repository(db, owner).journeyData(),
-      journey = journeyRepository(db, owner);
+      journey = journeyRepository(db, owner),
+      streak = streakStore(db, owner);
     const events = journey.events(),
       xp = derivedXp(strength.history, journey.xp());
-    const daily = streakStore(db, owner).read(now, events);
+    const daily = streak.read(now, events);
     return {
       daily,
+      gamification: streak.gamificationEnabled(),
       now,
       error,
       events,

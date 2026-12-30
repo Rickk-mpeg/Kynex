@@ -1,0 +1,37 @@
+begin;
+insert into auth.users(id,email_confirmed_at) select ('15ef1234-142a-4300-8011-03000000000'||n)::uuid,now() from generate_series(1,2) n;
+set local role authenticated;
+do $$
+declare a uuid:='15ef1234-142a-4300-8011-030000000001'; b uuid:='15ef1234-142a-4300-8011-030000000002';
+ gid uuid; gid2 uuid; code uuid; pair uuid; inv uuid; source_id bigint; reply_id bigint;
+ data jsonb; packet jsonb; n uuid:=gen_random_uuid();
+begin
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ perform public.account_identity('connect','group_reply_a');
+ code:=(public.account_social('directory',null,'yes')->'me'->>'code')::uuid;
+ gid:=(public.group_api('group_create',jsonb_build_object('name','Respostas QA','nonce',gen_random_uuid()))->>'id')::uuid;
+ data:=jsonb_build_object('group',gid);
+ source_id:=(public.group_content('send',data||jsonb_build_object('body','Origem','nonce',gen_random_uuid()))->>'id')::bigint;
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ perform public.account_identity('connect','group_reply_b');
+ gid2:=(public.group_api('group_create',jsonb_build_object('name','Outro QA','nonce',gen_random_uuid()))->>'id')::uuid;
+ packet:=jsonb_build_object('body','Resposta','nonce',n,'replyTo',source_id);
+ begin perform public.group_content('send',jsonb_build_object('group',gid2)||packet);assert false;exception when raise_exception then assert sqlerrm='invalid_request';end;
+ begin perform public.group_content('send',data||packet);assert false;exception when raise_exception then assert sqlerrm='unavailable';end;
+ pair:=(public.account_social('request',code)->'friends'->0->>'id')::uuid;
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ perform public.account_social('accept',pair);
+ perform public.group_api('group_invite',data||'{"username":"group_reply_b"}');
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ inv:=(public.group_api('group_list')->'invites'->0->>'id')::uuid;
+ perform public.group_api('group_accept',jsonb_build_object('invite',inv));
+ reply_id:=(public.group_content('send',data||packet)->>'id')::bigint;
+ assert (public.group_content('send',data||packet)->>'id')::bigint=reply_id;
+ assert public.group_content('chat',data)->0->'reply'->>'body'='Origem';
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ perform public.group_content('delete',data||jsonb_build_object('id',source_id,'type','message'));
+ assert public.group_content('chat',data)->0->>'reply' is null;
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ begin perform public.group_content('send',data||packet||jsonb_build_object('nonce',gen_random_uuid()));assert false;exception when raise_exception then assert sqlerrm='invalid_request';end;
+end$$;
+rollback;

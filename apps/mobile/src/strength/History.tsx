@@ -46,6 +46,7 @@ export function Summary({ workout: w }: { workout: Workout }) {
   return (
     <Card>
       <Body strong>{w.name}</Body>
+      {!!w.note && <Body>Nota privada do treino · {w.note}</Body>}
       {v.known > 0 && (
         <Body>
           Volume registrado · {v.kg} kg · {v.known}/{v.total} séries com dados
@@ -70,7 +71,7 @@ export function Summary({ workout: w }: { workout: Workout }) {
             : 'Repetições não registradas em todas as séries'}
       </Body>
       {w.entries
-        .filter((e) => e.logs.length)
+        .filter((e) => e.logs.length || e.note)
         .map((e) => (
           <View key={e.exercise.id}>
             <Body strong>
@@ -78,7 +79,8 @@ export function Summary({ workout: w }: { workout: Workout }) {
               {e.effort ? ' · ' + e.effort : ''}
             </Body>
             {!!e.protocol && <Body>{e.protocol}</Body>}
-            <Body>{formatSets(e)}</Body>
+            {!!e.note && <Body>Nota privada · {e.note}</Body>}
+            {!!e.logs.length && <Body>{formatSets(e)}</Body>}
             {e.loadRecord && (
               <Body>
                 Carga do exercício: {e.loadRecord.value} kg ·{' '}

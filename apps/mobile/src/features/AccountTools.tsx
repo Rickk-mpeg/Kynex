@@ -11,6 +11,7 @@ export function AccountTools({ owner, disabled }: { owner: string; disabled: boo
   const {account, methods, emailPending} = useSession();
   const profile = account?.profile;
   const [draft, setName] = useState<string | null>(null);
+  const [sessions, setSessions] = useState<{total:number; sessions:{created:string; current:boolean}[]} | null>(null);
   const name = draft ?? profile?.display_name ?? '';
   const [editing, edit] = useState<'email' | 'password' | null>(null),
     [current, old] = useState(''),
@@ -44,10 +45,21 @@ export function AccountTools({ owner, disabled }: { owner: string; disabled: boo
       wait(false);
     }
   }
+  async function inspectSessions() {
+    wait(true);
+    setSessions(null);
+    try {
+      const {data,error}=await remote().rpc('session_summary',{expected:owner});
+      if(error)throw error;
+      setSessions(data);
+    }catch{Alert.alert('Sessões indisponíveis','Confira a conexão e tente novamente.');}
+    finally{wait(false);}
+  }
   async function revoke() {
     wait(true);
     try {
       await revokeOtherSessions(remote().auth, owner);
+      setSessions(null);
       Alert.alert('Solicitação concluída', 'As outras sessões não poderão renovar o acesso. Tokens já emitidos podem continuar válidos até expirar. Este aparelho continua conectado.');
     } catch {
       Alert.alert('Não foi possível confirmar o encerramento das sessões', 'Confira a conexão e sua conta. Nenhuma exclusão de registros foi solicitada.');
@@ -104,7 +116,12 @@ export function AccountTools({ owner, disabled }: { owner: string; disabled: boo
         </>
       )}
       <Body strong>Sessões em outros aparelhos</Body>
-      <Body>Encerre as outras sessões da sua conta se não reconhecer algum acesso. A lista individual de dispositivos ainda não está disponível. Isso não apaga treinos nem cópias offline em outros aparelhos.</Body>
+      <Body>Encerre as outras sessões da sua conta se não reconhecer algum acesso. Cada entrada representa uma sessão registrada, que pode não equivaler a um aparelho físico. Isso não apaga treinos nem cópias offline em outros aparelhos.</Body>
+      <Button quiet disabled={busy || !!editing || disabled} label="Consultar sessões" onPress={() => void inspectSessions()} />
+      {!disabled && sessions && <>
+        <Body>{sessions.total} sessões registradas · até 50 exibidas</Body>
+        {sessions.sessions.map((item,i) => <Body key={i}>{item.current?'Esta sessão':'Outra sessão'} · {new Date(item.created).toLocaleString('pt-BR')}</Body>)}
+      </>}
       <Button
         quiet
         label="Encerrar outras sessões"

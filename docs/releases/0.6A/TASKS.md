@@ -16,61 +16,61 @@ Estado inicial: **a auditar**, não significa ausência de implementação. Clas
 | R10 | Validar recuperação de senha | 05 | Implementado e testado com correio local | CI 52538774689, PKCE, troca de senha e novo login. Falta SMTP externo. |
 | R11 | Sincronização de perfil entre dispositivos | 05 | Parcial, atualização de perfil pelo mesmo UUID em duas sessões | CI 52538774689, atualização do nome. Faltam avatar e aparelhos reais. |
 | R12 | Alteração de e-mail e senha | 05 | Implementado no PR, senha e troca de e-mail por senha isolada e confirmação dupla | CI 52538774689, mesmo UUID após ambas as confirmações. Homologação externa pendente. |
-| R13 | Gerenciamento de dispositivos conectados | 05 | Parcial, encerramento das demais sessões validado em GoTrue | CI 52538774689. Sem lista ou revogação individual. |
+| R13 | Gerenciamento de dispositivos conectados | 05 | Consulta das sessões próprias, revogação das demais | session_summary SQL local; GoTrue e revogação individual pendentes |
 | R14 | Exportação dos dados pessoais | 05 | Parcial, exportação protegida por titular em PostgREST e testes SQL de Community | CI 52538774689 e PGlite 44/44. Volume e revisão documental pendentes. |
 | R15 | Exclusão definitiva da conta | 05 | Parcial, exclusão, revogação, cascatas e desvinculação local testadas | CI 52538774689, test-account-removal.sql e cloud.test.mjs. Retenção e mídias em outros aparelhos pendentes. |
 | R16 | Preferências de privacidade da conta | 05 | Parcial: atalhos de privacidade da conta no perfil e controles já existentes | Implementado; teste Auth e controles adicionais nos módulos 06/11 |
-| R17 | Correção de bugs restantes da 0.5.8 | 06 | A auditar | — |
-| R18 | Validar mensagens e envio de fotos | 06 | Validação parcial da base Community com contas sintéticas | CI 52538774689, texto direto, foto de grupo, repetição e acesso após saída. Faltam foto direta, interface e reconexão no módulo 06. |
-| R19 | Indicador de mensagem lida | 06 | A auditar | — |
-| R20 | Indicador de usuário digitando | 06 | A auditar | — |
-| R21 | Respostas a mensagens específicas | 06 | A auditar | — |
-| R22 | Silenciar conversas e grupos | 06 | A auditar | — |
-| R23 | Validação das permissões dos grupos | 06 | Validação parcial de acesso de grupo com duas contas sintéticas | CI 52538774689 bloqueou leitura antes de entrar e depois de sair. Matriz completa de papéis no módulo 06. |
-| R24 | Compartilhamento de fichas entre amigos | 06 | A auditar | — |
-| R25 | Compartilhamento opcional de conquistas | 06 | A auditar | — |
-| R26 | Controle de visibilidade do perfil | 06 | A auditar | — |
-| R27 | Bloqueio e denúncia de usuários | 06 | A auditar | — |
-| R28 | Validação das ofensivas individuais | 07 | A auditar | — |
-| R29 | Validação das ofensivas compartilhadas | 07 | A auditar | — |
-| R30 | Correção das animações e telas de ofensiva | 07 | A auditar | — |
-| R31 | Histórico de ofensivas | 07 | A auditar | — |
-| R32 | Calendário de ofensivas | 07 | A auditar | — |
-| R33 | Configuração de lembretes opcionais | 07 | A auditar | — |
-| R34 | Proteção dos dias de descanso | 07 | A auditar | — |
-| R35 | Controle de notificações de amigos | 07 | A auditar | — |
-| R36 | Opção de desativar a gamificação | 07 | A auditar | — |
-| R37 | Correção de bugs no registro de treinos | 08 | A auditar | — |
-| R38 | Duplicação de fichas | 08 | A auditar | — |
-| R39 | Reordenação de exercícios | 08 | A auditar | — |
-| R40 | Substituição de exercícios durante o treino | 08 | A auditar | — |
-| R41 | Notas pessoais por exercício | 08 | A auditar | — |
-| R42 | Notas gerais por treino | 08 | A auditar | — |
-| R43 | Histórico de alterações nas fichas | 08 | A auditar | — |
-| R44 | Melhoria da busca de exercícios | 08 | A auditar | — |
-| R45 | Expansão da biblioteca de exercícios | 09 | A auditar | — |
-| R46 | Inclusão de uma mídia por exercício | 09 | A auditar | — |
-| R47 | Importação e exportação de fichas | 08 | A auditar | — |
-| R48 | Validação offline-first | 10 | A auditar | — |
-| R49 | Prevenção de duplicação de registros | 10 | A auditar | — |
-| R50 | Prevenção de perda de dados | 10 | A auditar | — |
-| R51 | Indicador de status da sincronização | 10 | A auditar | — |
-| R52 | Sincronização manual | 10 | A auditar | — |
-| R53 | Backup e restauração de dados | 10 | A auditar | — |
-| R54 | Melhoria da atualização automática da PWA | 10 | A auditar | — |
-| R55 | Aviso de nova versão disponível | 10 | A auditar | — |
-| R56 | Otimização do armazenamento de imagens | 10 | A auditar | — |
-| R57 | Auditoria das permissões do Supabase | 10 | A auditar | — |
-| R58 | Validação dos limites dos serviços gratuitos | 10 | A auditar | — |
-| R59 | Central de configurações organizada | 11 | A auditar | — |
-| R60 | Controle individual de notificações | 11 | A auditar | — |
-| R61 | Central de ajuda | 11 | A auditar | — |
-| R62 | Envio de feedback | 11 | A auditar | — |
-| R63 | Envio de relatório de bugs | 11 | A auditar | — |
-| R64 | Changelog dentro do aplicativo | 11 | A auditar | — |
-| R65 | Identificação da versão e build | 11 | A auditar | — |
-| R66 | Painel administrativo básico | 11 | A auditar | — |
-| R67 | Feature flags para ativar funcionalidades gradualmente | 11 | A auditar | — |
+| R17 | Correção de bugs restantes da 0.5.8 | 06 | Reconexão e identidade do inbox | Testes SQL; Realtime real pendente |
+| R18 | Validar mensagens e envio de fotos | 06 | Texto e foto direto/grupo existentes | test-profile-inbox e test-community-content; aparelhos pendentes |
+| R19 | Indicador de mensagem lida | 06 | Leitura opcional por amizade, chat direto | test-direct-chat; grupo e Realtime real pendentes |
+| R20 | Indicador de usuário digitando | 06 | Digitação opt-in, TTL 6s, chat direto | test-direct-chat; grupo e Realtime real pendentes |
+| R21 | Respostas a mensagens específicas | 06 | Respostas diretas e grupos | test-direct-chat, test-group-replies |
+| R22 | Silenciar conversas e grupos | 06 | Mute independente direto e grupo | test-direct-chat, test-community-content |
+| R23 | Validação das permissões dos grupos | 06 | Papéis e acesso grupos | test-community-groups/content/blocks |
+| R24 | Compartilhamento de fichas entre amigos | 06 | Cópia canônica, amizade e prévia | test-shared-ficha, sharedFicha.test; UI real pendente |
+| R25 | Compartilhamento opcional de conquistas | 06 | Conquista diária voluntária existente | opt-out Social preservado; QA externo pendente |
+| R26 | Controle de visibilidade do perfil | 06 | Descoberta privada, convite explícito | test-shield/social/blocks |
+| R27 | Bloqueio e denúncia de usuários | 06 | Bloqueio persistente, denúncia | test-community-blocks/review; operador pendente |
+| R28 | Validação das ofensivas individuais | 07 | Motor e reparo existentes | streakRepair, journey, streakCalendar |
+| R29 | Validação das ofensivas compartilhadas | 07 | Motor dupla existente | duos/test-community-streak; multiaparelho pendente |
+| R30 | Correção das animações e telas de ofensiva | 07 | Movimento reduzido, opt-out | gamification.test, Jest |
+| R31 | Histórico de ofensivas | 07 | Histórico preservado | streakCalendar, streakRepair |
+| R32 | Calendário de ofensivas | 07 | Calendário preservado | streakCalendar |
+| R33 | Configuração de lembretes opcionais | 07 | Lembrete opt-in, silêncio e descanso | reminderDue/preferences; apenas tela aberta |
+| R34 | Proteção dos dias de descanso | 07 | Dias protegidos | streakCalendar, release, Playwright |
+| R35 | Controle de notificações de amigos | 07 | Categorias e preferências | preferences; confirmação externa pendente |
+| R36 | Opção de desativar a gamificação | 07 | Opt-out persistente, histórico preservado | gamification, calendar/backup |
+| R37 | Correção de bugs no registro de treinos | 08 | Callback confere exercício e sessão | strength e release tests |
+| R38 | Duplicação de fichas | 08 | Duplicação UUID independente | strength.test |
+| R39 | Reordenação de exercícios | 08 | Reordenação existente | Editor, regressões gerais |
+| R40 | Substituição de exercícios durante o treino | 08 | Substituição tradicional compatível | strength.test; método personalizado pendente |
+| R41 | Notas pessoais por exercício | 08 | Nota privada por exercício | strength.test |
+| R42 | Notas gerais por treino | 08 | Nota privada geral | strength.test, validação backup |
+| R43 | Histórico de alterações nas fichas | 08 | Histórico de revisões por titular | strength.test |
+| R44 | Melhoria da busca de exercícios | 08 | Busca normalizada e aliases | strength.test |
+| R45 | Expansão da biblioteca de exercícios | 09 | 43 → 53 IDs, 52 selecionáveis | strength/personal/recovery; novos manuais |
+| R46 | Inclusão de uma mídia por exercício | 09 | Parcial: 14 GIFs, 39 mapas anatômicos | WORKOUT_LIBRARY_REVIEW; falta mídia de movimento específica |
+| R47 | Importação e exportação de fichas | 08 | JSON versionado e prévia | strength/templateTransfer; aparelhos pendentes |
+| R48 | Validação offline-first | 10 | SQLite/IndexedDB e offline | cloud, web, Playwright |
+| R49 | Prevenção de duplicação de registros | 10 | Fila idempotente | cloud, legacyRecovery, test-cloud |
+| R50 | Prevenção de perda de dados | 10 | Conflitos e rollback | cloud, web, legacyRecovery |
+| R51 | Indicador de status da sincronização | 10 | Indicador DataTools existente | status, fila, última conclusão; teste real pendente |
+| R52 | Sincronização manual | 10 | Sync manual existente | DataTools/cloud; teste real pendente |
+| R53 | Backup e restauração de dados | 10 | Backup versionado e aditivo | legacyRecovery/cloud, validação notas |
+| R54 | Melhoria da atualização automática da PWA | 10 | SW aguarda fechar janelas | web.test, check-release |
+| R55 | Aviso de nova versão disponível | 10 | Aviso atualização existente | web.test; dispositivo real pendente |
+| R56 | Otimização do armazenamento de imagens | 10 | Coleta segura, mídia privada e fallback leve | release.test, test-community-budget |
+| R57 | Auditoria das permissões do Supabase | 10 | RLS/RPC local, schema hospedado divergente | SQL local; reconciliação obrigatória |
+| R58 | Validação dos limites dos serviços gratuitos | 10 | Free plan visto, cotas não apuradas | Bloqueado externo; custo novo zero |
+| R59 | Central de configurações organizada | 11 | Central de configurações | Rota protegida e Playwright offline |
+| R60 | Controle individual de notificações | 11 | Categorias e quiet hours | preferences e StreakSetup |
+| R61 | Central de ajuda | 11 | Ajuda e página pública | Configurações e /suporte/ |
+| R62 | Envio de feedback | 11 | Feedback voluntário por e-mail | Compositor; envio real pendente |
+| R63 | Envio de relatório de bugs | 11 | Bug por e-mail, diagnóstico opt-in | Flag off por padrão |
+| R64 | Changelog dentro do aplicativo | 11 | Changelog no app e arquivo | CHANGELOG.md |
+| R65 | Identificação da versão e build | 11 | Versão e build reais | check-release, configurações |
+| R66 | Painel administrativo básico | 11 | Parcial: painel fila de denúncias, feedback/bugs via e-mail | test-support; operador não provisionado |
+| R67 | Feature flags para ativar funcionalidades gradualmente | 11 | Flag auditada de formulário, padrão seguro | test-support; produção pendente |
 | R68 | Separação da interface e da lógica de negócio | 01 | Parcial: regras em repositórios e módulos puros; telas ainda possuem orquestração | Auditoria 01 (585ea36); manter refatoração incremental |
 | R69 | Inventário de telas e componentes | 01 | Existente confirmado: inventário de telas e TSX | Documentado em ARCHITECTURE.md / 585ea36 |
 | R70 | Centralização dos tokens de design | 01 | Parcial: tokens compartilhados de layout e kit | 585ea36; typecheck aprovado; migração integral de design é 0.6 oficial |
@@ -80,7 +80,7 @@ Estado inicial: **a auditar**, não significa ausência de implementação. Clas
 | R74 | Documentação da arquitetura | 01 | Existente confirmado: arquitetura, limites e inventário | ARCHITECTURE.md / 585ea36 |
 | R75 | Atualização do roadmap | 01 | Existente confirmado: roadmap 0.6A e 0.6 separados | docs/ROADMAP.md / 585ea36 |
 | R76 | Testes de regressão essenciais | 02 | Parcial: Node/Jest/PGlite + Playwright + Lighthouse CI | Base 02 testada local e CI 52462779018/52462778895 verdes; Auth/Social real, nova build SW e dispositivos pendentes |
-| R77 | Publicação estável da 0.5.9 (renomeada 0.6A) | 12 | A auditar | — |
+| R77 | Publicação estável da 0.5.9 (renomeada 0.6A) | 12 | Bloqueado: sem publicação | Schema divergente, revisão legal e homologação externa |
 
 ## Sequência
 | ID | Missão | Modelo sugerido | Dependências | Responsabilidade |

@@ -48,3 +48,7 @@ Use dados fictícios no modo de demonstração.
 The visible timer and notification observer use the same deadline derived from the persisted running state, with the older absolute timestamp as a fallback. Permission and queue inspections are bounded by three seconds or the remaining time, whichever is shorter. A request that was never dispatched can fall back to direct foreground feedback. An uncertain native dispatch must not trigger a duplicate. The device may suppress delivery.
 
 The same completed-log filter determines counts, compact summaries and repetition totals. A malformed or missing repetition value leaves the total unknown. Plans and unchecked sets are never used to infer repetitions.
+
+## Complemento 0.6A
+
+O catálogo passou de 43 para 53 IDs estáveis, incluindo uma duplicata histórica oculta na seleção. As 14 demonstrações licenciadas permanecem disponíveis, com mapa anatômico original nos exercícios sem GIF. Fichas dispõem de histórico de versões, importação com prévia e exportação JSON. Notas do treino e de cada exercício passam a acompanhar os registros privados. A substituição durante o treino preserva séries já realizadas no exercício original e mantém o descanso ativo. Consulte [a revisão dos módulos 08/09](releases/0.6A/WORKOUT_LIBRARY_REVIEW.md).

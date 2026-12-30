@@ -58,7 +58,7 @@ test('offline handler serves known routes, excludes credentials, RPC and private
     });
     return result;
   };
-  for (const path of ['/', '/social', '/conta', '/atividades/', '/personal', '/agenda'])
+  for (const path of ['/', '/social', '/conta', '/atividades/', '/personal', '/agenda', '/configuracoes/'])
     assert.equal(await run(origin + path), '/');
   assert.equal(await run(origin + '/icon-192.png'), '/icon-192.png');
   assert.equal(await run(origin + '/social/?aba=Grupos&grupo=qa&area=chat'), '/');

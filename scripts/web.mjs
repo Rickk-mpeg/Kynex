@@ -80,6 +80,7 @@ for (const route of [
   'social',
   'loja',
   'perfil',
+  'configuracoes',
   'recuperacao',
   'progressao',
   'ofensiva',

@@ -35,13 +35,15 @@ export default function Profile() {
       <Card>
         {!demo && account && <AccountAvatar key={account.id} owner={account.id} />}
         <Body strong>{account?.profile?.display_name}</Body>
-        {journey && account && wallet(trainingDatabase(), account.id).inventory('title') > 0 && (
+        {journey?.gamification && account && wallet(trainingDatabase(), account.id).inventory('title') > 0 && (
           <Body>No meu ritmo</Body>
         )}
         <Body>Português (Brasil) · {account?.profile?.timezone}</Body>
       </Card>
+      <Button label="Configurações e ajuda" onPress={() => router.push('/configuracoes')} />
+      <Button quiet label="Preferências da ofensiva" onPress={() => router.push('/ofensiva')} />
       <Button label="Diário de recuperação" onPress={() => router.push('/recuperacao')} />
-      <Button label="Loja de recompensas" onPress={() => router.push('/loja')} />
+      {journey?.gamification !== false && <Button label="Loja de recompensas" onPress={() => router.push('/loja')} />}
       {account && (configured || Platform.OS === 'web') && (
         <DataTools key={account.id} owner={account.id} online={online && !busy} />
       )}
@@ -53,7 +55,6 @@ export default function Profile() {
           <Body strong>Privacidade da conta</Body>
           <Body>Revise a descoberta do seu usuário, contatos e avisos. As escolhas de sincronização, fotos e rotas ficam nesta mesma tela, em Sincronização privada.</Body>
           <Button quiet label="Visibilidade e contatos" onPress={() => router.navigate({ pathname: '/social', params: { aba: 'Meu perfil' } })} />
-          <Button quiet label="Preferências da ofensiva" onPress={() => router.push('/ofensiva')} />
         </Card>
       )}
       <ThemePicker />

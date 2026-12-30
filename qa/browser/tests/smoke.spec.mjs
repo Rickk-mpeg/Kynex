@@ -156,3 +156,17 @@ test('institutional pages are public and status signals uncertainty correctly', 
   const shell = await (await request.get('/social/')).text();
   expect(shell).toContain('name="robots" content="noindex, follow"');
 });
+
+test('settings and contact work offline without exposing admin controls', async ({ page, context }) => {
+  await localProfile(page, 'Pessoa QA Configurações');
+  await page.goto('/configuracoes/');
+  await expect(page.getByRole('heading', { name: 'Configurações', exact: true })).toBeVisible();
+  await expect(button(page, 'Relatar bug por e-mail')).toBeVisible();
+  await expect(button(page, 'Consultar fila')).toHaveCount(0);
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByText('Central de ajuda', { exact: true })).toBeVisible();
+  await context.setOffline(false);
+});

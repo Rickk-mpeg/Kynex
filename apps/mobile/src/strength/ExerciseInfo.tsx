@@ -4,13 +4,26 @@ import media from './media.json';
 import { Body, Button } from '../ui/kit';
 import { catalog } from './catalog';
 import { metadata } from '../personal/metadata';
-import { musclesFor } from '../journey/muscles';
+import { musclesFor, regions } from '../journey/muscles';
+import { Figure } from '../journey/Figure';
+import { View } from 'react-native';
 import { modality } from './modality';
 import type { Exercise } from './model';
-function Illustration({ id }: { id: string }) {
+function Illustration({ exercise }: { exercise: Exercise }) {
+  const id = exercise.id;
   const [play, setPlay] = useState(false);
   const uri = (media as Record<string, string>)[id];
-  if (!uri) return <Body>Sem demonstração licenciada. Consulte a descrição do movimento.</Body>;
+  if (!uri) {
+    const muscle = musclesFor(exercise)?.primary;
+    if (!muscle) return <Body>Sem demonstração licenciada disponível.</Body>;
+    const colors = Object.fromEntries(regions.map((region) => [region, region === muscle ? '#9955FA' : '#88819E'])) as Record<typeof muscle, string>;
+    return <>
+      <View accessibilityLabel={'Mapa anatômico · ' + muscle} accessible>
+        <Figure shape="neutral" back={['Dorsais', 'Trapézio', 'Lombar', 'Tríceps', 'Glúteos', 'Posteriores', 'Panturrilhas'].includes(muscle)} focus={muscle} colors={colors} select={() => {}} />
+      </View>
+      <Body>Mapa anatômico KYNEX · região principal. Demonstração do movimento ainda indisponível.</Body>
+    </>;
+  }
   return (
     <>
       <Image
@@ -44,7 +57,7 @@ export function ExerciseInfo({ exercise: e }: { exercise: Exercise }) {
   const variations = catalog.filter((other) => m.variations.includes(other.id));
   return (
     <>
-      <Illustration id={e.id} />
+      <Illustration exercise={e} />
       <Body strong>
         {mode} · {m.gear.join(' + ')}
       </Body>

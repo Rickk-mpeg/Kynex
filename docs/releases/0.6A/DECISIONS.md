@@ -23,3 +23,7 @@
 - D15. A alteração de e-mail parte de um titular conferido no servidor. Uma sessão temporária por senha, sem persistência nem renovação, isola o pedido do PKCE principal. O app não troca a sessão aberta pelo código de um link. A confirmação depende do servidor e a confirmação dupla é obrigatória no teste descartável. Não alterar a configuração hospedada sem revisão.
 - D16. No banco descartável a CLI retornou SQLSTATE 25P01 no LOCK da instalação 20261228072000. Encapsular o arquivo de instalação em um bloco DO único para manter inventário e gatilhos na mesma transação. O esquema final e a regra de cota permanecem iguais. Não reaplicar em bancos existentes. Reconciliar versões já registradas antes de qualquer publicação.
 - D17. Preservar o bloqueio da importação local já consumida ao excluir a conta, retirando o UUID do campo owner. Não liberar o espaço legado para outra conta. Não mudar cascatas nem destruir evidências de moderação sem decisão sobre retenção.
+
+## 30/12 — candidata
+
+SemVer 0.6.0-alpha.1 apenas no PR. Suporte usa e-mail institucional; fila de denúncias mostra metadados sem conversa, sem operador provisionado. Flag de formulário off por padrão e auditada. Não criar serviço pago nem armazenar suporte no banco. Sessões: consulta de metadados e revogação oficial de outras sessões. 53 IDs de catálogo; 14 mídias licenciadas e fallback anatômico, sem redistribuição nova. Publicação aguarda schema, backup/cotas, revisão legal e homologação.

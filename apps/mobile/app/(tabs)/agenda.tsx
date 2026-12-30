@@ -29,6 +29,7 @@ function Calendar({ owner }: { owner: string }) {
   const db = trainingDatabase();
   const journey = useJourney(owner);
   const daily = journey?.daily;
+  const gamification = journey?.gamification !== false;
   const repo = useMemo(() => journeyRepository(db, owner), [owner, db]);
   const refresh = () => changed(owner);
   // The flame and calendar must render the very same owner and day snapshot.
@@ -88,7 +89,7 @@ function Calendar({ owner }: { owner: string }) {
   };
   return (
     <Screen tab>
-      {daily && <StreakCard daily={daily} wide />}
+      {gamification && daily && <StreakCard daily={daily} wide />}
       {!!journey?.error && <Body>{journey.error}</Body>}
       <Title>Agenda</Title>
       <View style={[row, { justifyContent: 'space-between', flexWrap: 'wrap' }]}>
@@ -120,17 +121,17 @@ function Calendar({ owner }: { owner: string }) {
             const key = dayKey(d),
               workouts = data.byDay.get(key) ?? [],
               events = data.events.get(key) ?? [];
-            const state = daily?.states.get(key)?.state;
+            const state = gamification ? daily?.states.get(key)?.state : undefined;
             const icon =
               workouts.some(validActivity) || data.runs.get(key)?.some((r) => r.valid)
-                ? '🔥'
+                ? gamification ? '🔥' : '✓'
                 : state === 'freeze'
                   ? '❄️'
                   : state === 'blocker'
                     ? '🔒'
                     : state === 'lost'
                       ? '○'
-                      : state === 'protected' || daily?.protectedOn(key)
+                      : state === 'protected' || (gamification && daily?.protectedOn(key))
                         ? '🛡'
                         : events.some((e) => e.kind === 'protected')
                           ? '🛡'
@@ -304,10 +305,10 @@ function Calendar({ owner }: { owner: string }) {
           );
         })}
       </Card>
-      <Challenge day={selected} />
+      {gamification && <Challenge day={selected} />}
       <Card>
         <Body strong>Organizar a semana</Body>
-        {daily &&
+        {gamification && daily &&
           !daily.todayRule &&
           selected < daily.today &&
           !daily.done.has(selected) &&

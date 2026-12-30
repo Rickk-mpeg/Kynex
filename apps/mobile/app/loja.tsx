@@ -11,6 +11,14 @@ export default function Store() {
     owner = useSession().account?.id,
     journey = useJourney(owner);
   if (!owner || !journey) return null;
+  if (!journey.gamification) return (
+    <Screen>
+      <Button quiet label="Voltar" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} />
+      <Title>Loja de recompensas</Title>
+      <Body>Gamificação oculta. Seu histórico continua disponível em Atividades e Agenda.</Body>
+      <Button label="Preferências da ofensiva" onPress={() => router.push('/ofensiva')} />
+    </Screen>
+  );
   const store = wallet(trainingDatabase(), owner);
   const balance = store.balance();
   const history = store.history();

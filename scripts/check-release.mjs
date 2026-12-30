@@ -18,6 +18,7 @@ assert.equal(read('/conta/index.html'), html);
 assert.equal(read('/social/index.html'), html);
 assert.equal(read('/ofensiva-amigos/index.html'), html);
 assert.equal(read('/notificacoes/index.html'), html);
+assert.equal(read('/configuracoes/index.html'), html);
 assert.equal(new Set(files).size, files.length);
 for (const path of ['/', '/release.json', '/boot.js', '/kynex-sql.js'])
   assert.ok(files.includes(path));

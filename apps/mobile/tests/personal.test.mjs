@@ -15,7 +15,7 @@ import {
   weekdays,
   groups,
 } from '../src/personal/profile.ts';
-import { metadata } from '../src/personal/metadata.ts';
+import { metadata, movements } from '../src/personal/metadata.ts';
 import { plans } from '../src/personal/repository.ts';
 import {
   replaceExercise,
@@ -25,7 +25,7 @@ import {
   splitFor,
   minutes,
 } from '../src/personal/generator.ts';
-import { catalog } from '../src/strength/catalog.ts';
+import { catalog, isManualCatalogExercise } from '../src/strength/catalog.ts';
 import {
   repository,
   start,
@@ -36,6 +36,7 @@ import {
 import { journeyRepository } from '../src/journey/model.ts';
 import { streakStore } from '../src/journey/streak.ts';
 import { recovery } from '../src/journey/recovery.ts';
+import { musclesFor, regions } from '../src/journey/muscles.ts';
 import { photos } from '../src/photos/repository.ts';
 
 const p = {
@@ -71,9 +72,19 @@ test('profile creation, optional fields, editing and owner isolation', () => {
   assert.throws(() => generate({ ...p, gear: [] }, []));
   assert.throws(() => generate({ ...p, minutes: 0 }, []));
 });
-test('every official exercise has a movement and muscle, variations use existing IDs', () => {
+test('all catalog exercises have movement and muscle; curated Personal entries are verified', () => {
+  assert.equal(catalog.filter(e => !isManualCatalogExercise(e.id)).length, 43);
   for (const e of catalog) {
     const m = metadata(e);
+    if (isManualCatalogExercise(e.id)) {
+      assert.ok(movements.includes(m.pattern), e.name);
+      assert.ok(regions.includes(musclesFor(e).primary), e.name);
+      assert.ok(groups.includes(m.group) || regions.includes(m.group), e.name);
+      assert.ok(m.variations.every(id => catalog.some(x => x.id === id)));
+      assert.equal(m.verified, false, e.name);
+      assert.equal(compatible(e, p), false, e.name);
+      continue;
+    }
     assert.ok(m.verified, e.name);
     assert.ok(groups.includes(m.group));
     assert.ok(m.pattern);
@@ -93,6 +104,7 @@ for (const primary of objectives)
             assert.ok(minutes(t.entries) <= time);
             assert.ok(t.entries.length > 0);
             assert.equal(new Set(t.entries.map((e) => e.exercise.id)).size, t.entries.length);
+            assert.ok(t.entries.every(e => !isManualCatalogExercise(e.exercise.id)));
             assert.ok(t.entries.every((e) => compatible(e.exercise, pref)));
           }
         }

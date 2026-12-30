@@ -17,6 +17,7 @@ import { trainingDatabase, useSession } from '../../src/features/session';
 import { Actions, Choice, Choices, Expand } from '../../src/strength/parts';
 import { Library } from '../../src/strength/Library';
 import { Editor } from '../../src/strength/Editor';
+import { TemplateExport, TemplateImport, TemplateRevisions } from '../../src/strength/TemplateTransfer';
 import { Preview, Session, Timer } from '../../src/strength/Session';
 import { cancelRestNotification } from '../../src/strength/restAlerts';
 import { LegacyPhotos, History, Summary } from '../../src/strength/History';
@@ -59,6 +60,7 @@ function Workspace({ owner }: { owner: string }) {
   }
   const [free, setFree] = useState(false);
   const [archived, setArchived] = useState(false);
+  const [importing, setImporting] = useState(false);
   function save(operation: () => void) {
     try {
       operation();
@@ -186,6 +188,14 @@ function Workspace({ owner }: { owner: string }) {
               edit({ id: randomUUID(), name: '', archived: false, revision: 0, entries: [] })
             }
           />
+          {importing ? <TemplateImport custom={custom} cancel={() => setImporting(false)} save={(template) => {
+            const ok = save(() => repo.save(template));
+            if (ok) {
+              setImporting(false);
+              setArchived(false);
+            }
+            return ok;
+          }} /> : <Button quiet label="Importar ficha" onPress={() => setImporting(true)} />}
           {!active && (
             <Button
               quiet
@@ -236,6 +246,12 @@ function Workspace({ owner }: { owner: string }) {
                   </Body>
                 ))}
                 {!archived && <Button label="Visualizar treino" onPress={() => openPreview(t)} />}
+                <Expand name="Histórico de versões" detail={'Versão ' + t.revision}>
+                  <TemplateRevisions read={() => repo.revisions(t.id)} />
+                </Expand>
+                <Expand name="Exportar ficha" detail="JSON">
+                  <TemplateExport template={t} custom={custom} />
+                </Expand>
 
                 <Actions>
                   {t.planId ? (
@@ -394,7 +410,7 @@ function Workspace({ owner }: { owner: string }) {
         <>
           <Title>{validActivity(summary) ? 'Treino concluído' : 'Registro parcial'}</Title>
           {lit && <Ignition owner={owner} day={lit} />}
-          {!validActivity(summary) && streakActivity(summary) && (
+          {streakStore(trainingDatabase(), owner).gamificationEnabled() && !validActivity(summary) && streakActivity(summary) && (
             <Body>Atividade registrada na ofensiva. O registro parcial não equivale à ficha completa.</Body>
           )}
           <Summary workout={summary} />

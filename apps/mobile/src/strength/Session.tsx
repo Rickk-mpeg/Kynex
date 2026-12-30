@@ -17,6 +17,9 @@ import {
   editCompletedLog,
   latestLoad,
   nextSeries,
+  maxNoteLength,
+  noteExercise,
+  noteWorkout,
   pause,
   planCount,
   seconds,
@@ -358,6 +361,20 @@ function useResting(workout: Workout) {
   );
   return useSyncExternalStore(subscribe, () => seconds(workout, Date.now()).rest > 0);
 }
+function PrivateNote({ label, value = '', save }: {
+  label: string;
+  value?: string;
+  save: (note: string) => void;
+}) {
+  const [draft, setDraft] = useState(value);
+  return (
+    <Expand name={label} detail={value ? 'Nota registrada' : 'Opcional'}>
+      <Field label={label} value={draft} onChangeText={setDraft} maxLength={maxNoteLength} multiline />
+      <Button quiet label="Salvar nota" disabled={draft === value} onPress={() => save(draft)} />
+    </Expand>
+  );
+}
+
 export function Session({
   workout: w,
   history,
@@ -405,7 +422,7 @@ export function Session({
           </Body>
           <Title>{e.exercise.name}</Title>
           {preferences && backups.length > 0 && (
-            <Expand name="Trocar exercício" detail="Só neste treino · mantém séries e descanso">
+            <Expand name="Trocar exercício" detail="Só neste treino · séries registradas ficam no exercício original">
               {backups.map((x) => (
                 <Button
                   key={x.id}
@@ -432,6 +449,11 @@ export function Session({
           </Body>
           {!!done && (timed(e.exercise) || !!e.plannedReps?.trim()) && <Body>{formatSets(e)}</Body>}
           {!!e.protocol && <Body>{e.protocol}</Body>}
+          <PrivateNote
+            label="Nota privada do exercício"
+            value={e.note}
+            save={(note) => update((current) => noteExercise(current, index, e.exercise.id, note))}
+          />
           {!!e.exercise.instructions && <Body>{e.exercise.instructions}</Body>}
           <Text
             accessibilityRole="text"
@@ -476,7 +498,9 @@ export function Session({
                 disabled={paused || resting}
                 onPress={() =>
                   update((current) =>
-                    completeNext(current, index, series, Date.now(), randomUUID()),
+                    current.entries[index]?.exercise.id === e.exercise.id
+                      ? completeNext(current, index, series, Date.now(), randomUUID())
+                      : current,
                   )
                 }
               />
@@ -547,6 +571,11 @@ export function Session({
               </Body>
             )}
             <LogDetails exercise={item} index={i} update={update} paused={paused} />
+            <PrivateNote
+              label="Nota privada do exercício"
+              value={item.note}
+              save={(note) => update((current) => noteExercise(current, i, item.exercise.id, note))}
+            />
           </Expand>
         );
       })}
@@ -556,6 +585,11 @@ export function Session({
         .map((item) => (
           <Body key={item.exercise.id}>{item.exercise.name} · A seguir</Body>
         ))}
+      <PrivateNote
+        label="Nota privada do treino"
+        value={w.note}
+        save={(note) => update((current) => noteWorkout(current, note))}
+      />
       {Platform.OS === 'web' && (
         <Body>
           Som e vibração dependem do navegador. Com a tela bloqueada ou em segundo plano, os alertas

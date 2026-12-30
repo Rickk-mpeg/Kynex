@@ -128,3 +128,7 @@ Produção main → Cloudflare build:web → wrangler deploy; não modificar est
 - `src/ui/kit.tsx` — useColors, row, Title, Body, Card, Button, Field, Wordmark, Screen, ThemePicker, Empty
 
 - `src/ui/RouteError.tsx` — RouteError
+
+## 30/12 — contratos da candidata
+
+Configurações protegidas, suporte por e-mail com diagnóstico opcional, feature flag e painel de metadados de denúncia sob allowlist privada. session_summary retorna apenas data e marcador da sessão atual. strength/transfer.ts e ShareFicha validam cópia independente sem notas/histórico. Novas migrações Social 090000–093000, suporte 100000 e sessões 101000. A flag de gamificação pertence ao titular e entra na cópia privada. Handoff em ../../REDESIGN_HANDOFF_0.6.md.
