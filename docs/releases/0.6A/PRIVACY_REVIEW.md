@@ -56,3 +56,5 @@ Fontes oficiais consultadas em 29/12/2026:
 
 A revisão é de implementação e conteúdo; reservar parecer e decisões formais
 ao responsável legal. Nenhuma aprovação foi presumida.
+
+30/12 — O formulário opcional de suporte (flag desativada por padrão) envia descrição escolhida pelo titular, tipo do chamado e diagnóstico mínimo de versão/build/plataforma quando selecionado. Não envia fotos, credenciais ou histórico automaticamente. A fila é restrita a operadores designados; o chamado entra no export do titular e é removido em cascata junto à conta. A política de retenção dos chamados e a designação do operador dependem da revisão humana antes da ativação. O e-mail institucional continua como alternativa voluntária.

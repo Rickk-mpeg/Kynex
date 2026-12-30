@@ -26,4 +26,4 @@
 
 ## 30/12 — candidata
 
-SemVer 0.6.0-alpha.1 apenas no PR. Suporte usa e-mail institucional; fila de denúncias mostra metadados sem conversa, sem operador provisionado. Flag de formulário off por padrão e auditada. Não criar serviço pago nem armazenar suporte no banco. Sessões: consulta de metadados e revogação oficial de outras sessões. 53 IDs de catálogo; 14 mídias licenciadas e fallback anatômico, sem redistribuição nova. Publicação aguarda schema, backup/cotas, revisão legal e homologação.
+SemVer 0.6.0-alpha.1 apenas no PR. Suporte usa e-mail institucional; fila de denúncias mostra metadados sem conversa, sem operador provisionado. Flag de formulário off por padrão e auditada. Sem serviço pago. Após revisão da fila, adicionados chamados voluntários limitados e exportáveis, com exclusão por cascata. Sessões: consulta de metadados e revogação oficial de outras sessões. 53 IDs de catálogo; 14 mídias licenciadas e fallback anatômico, sem redistribuição nova. Publicação aguarda schema, backup/cotas, revisão legal e homologação.

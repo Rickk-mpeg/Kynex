@@ -65,11 +65,11 @@ Estado inicial: **a auditar**, não significa ausência de implementação. Clas
 | R59 | Central de configurações organizada | 11 | Central de configurações | Rota protegida e Playwright offline |
 | R60 | Controle individual de notificações | 11 | Categorias e quiet hours | preferences e StreakSetup |
 | R61 | Central de ajuda | 11 | Ajuda e página pública | Configurações e /suporte/ |
-| R62 | Envio de feedback | 11 | Feedback voluntário por e-mail | Compositor; envio real pendente |
-| R63 | Envio de relatório de bugs | 11 | Bug por e-mail, diagnóstico opt-in | Flag off por padrão |
+| R62 | Envio de feedback | 11 | Feedback voluntário por e-mail e formulário opcional | test-support; envio real pendente |
+| R63 | Envio de relatório de bugs | 11 | Bug por e-mail/formulário, diagnóstico opt-in | test-support; flag off por padrão |
 | R64 | Changelog dentro do aplicativo | 11 | Changelog no app e arquivo | CHANGELOG.md |
 | R65 | Identificação da versão e build | 11 | Versão e build reais | check-release, configurações |
-| R66 | Painel administrativo básico | 11 | Parcial: painel fila de denúncias, feedback/bugs via e-mail | test-support; operador não provisionado |
+| R66 | Painel administrativo básico | 11 | Painel fila de denúncias e chamados, sem conversas privadas | test-support; operador não provisionado, retenção a revisar |
 | R67 | Feature flags para ativar funcionalidades gradualmente | 11 | Flag auditada de formulário, padrão seguro | test-support; produção pendente |
 | R68 | Separação da interface e da lógica de negócio | 01 | Parcial: regras em repositórios e módulos puros; telas ainda possuem orquestração | Auditoria 01 (585ea36); manter refatoração incremental |
 | R69 | Inventário de telas e componentes | 01 | Existente confirmado: inventário de telas e TSX | Documentado em ARCHITECTURE.md / 585ea36 |
