@@ -61,7 +61,7 @@ Estado inicial: **a auditar**, não significa ausência de implementação. Clas
 | R55 | Aviso de nova versão disponível | 10 | Aviso atualização existente | web.test; dispositivo real pendente |
 | R56 | Otimização do armazenamento de imagens | 10 | Coleta segura, mídia privada e fallback leve | release.test, test-community-budget |
 | R57 | Auditoria das permissões do Supabase | 10 | RLS/RPC local, schema hospedado divergente | SQL local; reconciliação obrigatória |
-| R58 | Validação dos limites dos serviços gratuitos | 10 | Free plan visto, cotas não apuradas | Bloqueado externo; custo novo zero |
+| R58 | Validação dos limites dos serviços gratuitos | 10 | Parcial: Supabase Free e cotas reais verificadas | DB 28/500 MB, egress 0.002/5 GB, MAU 7/50000, Storage 0/1 GB, Realtime 0/200 e 0/2M; Cloudflare/GitHub pendentes |
 | R59 | Central de configurações organizada | 11 | Central de configurações | Rota protegida e Playwright offline |
 | R60 | Controle individual de notificações | 11 | Categorias e quiet hours | preferences e StreakSetup |
 | R61 | Central de ajuda | 11 | Ajuda e página pública | Configurações e /suporte/ |

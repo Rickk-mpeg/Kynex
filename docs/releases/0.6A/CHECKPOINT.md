@@ -52,3 +52,7 @@ Branch feature/foundation-lock-0.6a a partir de ffc41b33323d, PR #17 sem conflit
 
 Candidata 0.6.0-alpha.1, branch feature/foundation-lock-0.6a, PR #18. Integrados 06–11 em worktrees (Social, ofensivas e treinos); requisitos detalhados em TASKS. Sem merge/deploy. Handoff em docs/REDESIGN_HANDOFF_0.6.md. Modelo principal GPT-6.2, três especialistas reais.
 Consulta somente leitura no Supabase correto retornou false para community_api, community_groups, review_cases, support_flags e histórico schema_migrations. Free plan visível. Conector nega acesso. Não reaplicar SQL histórico: reconciliar objetos, verificar cotas e recuperação, testar migrações pendentes em cópia descartável, confirmar revisão humana de termos e privacidade, homologar OAuth/SMTP e aparelhos. R46 parcial; R66 painel e fila local, homologação e ativação pendentes. R77 bloqueado.
+
+### Evidência final
+
+[Runbook de homologação](RELEASE_RUNBOOK.md), [handoff](../../REDESIGN_HANDOFF_0.6.md) e QA_REPORT.md atualizados. Supabase Free confirmado no painel com consumo baixo (DB 6%, MAU <1%, Realtime 0), sem mudança de plano. Toda rodada local passou, R77 continua bloqueado. Próximo passo: revisão externa, reconciliar banco e verificar CI e homologação do SHA final, conforme runbook. Nenhum redesign iniciado.
