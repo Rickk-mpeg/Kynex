@@ -55,8 +55,11 @@ create function public.homologation_status() returns jsonb
 language sql stable security definer set search_path='' as $$
  select jsonb_build_object(
   'enabled',
-  coalesce((select relrowsecurity from pg_catalog.pg_class
-    where oid='kynex_private.homologation_accounts'::regclass),false)
+  (select count(*)=4 from pg_catalog.pg_class where relrowsecurity and oid in
+    ('kynex_private.homologation_accounts'::regclass,'public.profiles'::regclass,
+     'public.activity_archive'::regclass,'public.social_signal'::regclass))
+  and not has_table_privilege('anon','kynex_private.homologation_accounts','select,insert,update,delete')
+  and not has_table_privilege('authenticated','kynex_private.homologation_accounts','select,insert,update,delete')
   and (select count(*)=3 from pg_catalog.pg_policy p
     where p.polname='homologation_gate' and not p.polpermissive
     and p.polrelid in ('public.profiles'::regclass,'public.activity_archive'::regclass,'public.social_signal'::regclass))
