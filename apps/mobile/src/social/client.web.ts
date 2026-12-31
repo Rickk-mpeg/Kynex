@@ -185,13 +185,41 @@ export async function inbox(
 ) {
   if (!expected || expected !== accountScope()) throw Error('Entre novamente.');
   const { remote } = await import('../data/remote');
-  const { data, error } = await remote().rpc('social_inbox', {
+  const client = remote();
+  const session = (await client.auth.getSession()).data.session;
+  if (!session?.access_token || session.user.id !== expected || accountScope() !== expected) throw Error('Entre novamente.');
+  const { data, error } = await client.rpc('social_inbox', {
     expected,
     conversation,
     older_than: older,
     through_id: through,
-  });
+  }).setHeader('Authorization', 'Bearer ' + session.access_token);
   if (error || accountScope() !== expected || !Array.isArray(data?.messages) || !data.unread)
     throw Error('Não foi possível atualizar a conversa.');
-  return data as { unread: Record<string, number>; messages: PageMessage[] };
+  return data as { unread: Record<string, number>; messages: PageMessage[]; chat?: ChatPreferences; replies?: Record<string, ReplyPreview>; fichas?: number[] };
 }
+
+export type ChatPreferences = {
+  muted: boolean;
+  shareReads: boolean;
+  shareTyping: boolean;
+  seen: number | null;
+  typingMs: number;
+};
+export type ReplyPreview = { id: number; mine: boolean; body: string };
+async function chatRpc(owner: string, rpc: 'direct_chat' | 'shared_ficha', action: string, payload: Record<string, unknown>) {
+  if (!owner || accountScope() !== owner) throw Error('Entre novamente.');
+  const { remote } = await import('../data/remote');
+  const client = remote();
+  const session = (await client.auth.getSession()).data.session;
+  if (!session?.access_token || session.user.id !== owner || accountScope() !== owner) throw Error('Entre novamente.');
+  const { data, error } = await client.rpc(rpc, { action, payload })
+    .setHeader('Authorization', 'Bearer ' + session.access_token);
+  if (error || !data || accountScope() !== owner) throw Error('Não foi possível confirmar a conversa.');
+  return data;
+}
+
+export const directChat = (owner: string, action: 'reply' | 'typing' | 'reads' | 'indicate' | 'mute', payload: Record<string, unknown>) =>
+  chatRpc(owner, 'direct_chat', action, payload);
+export const sharedFicha = (owner: string, action: 'send' | 'read', payload: Record<string, unknown>) =>
+  chatRpc(owner, 'shared_ficha', action, payload);

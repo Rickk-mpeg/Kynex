@@ -17,6 +17,13 @@ export function quiet(p:Preferences,time:string){
   const {quietStart:a,quietEnd:b}=p;
   return a<b?time>=a&&time<b:a!==b&&(time>=a||time<b);
 }
+export function reminderDue(p: Preferences, now: number, covered: boolean) {
+  if (!p.configured || !p.reminder || covered) return false;
+  const clock = new Date(now).toLocaleTimeString('pt-BR', {
+    timeZone: 'America/Sao_Paulo', hourCycle: 'h23', hour: '2-digit', minute: '2-digit',
+  });
+  return clock === p.time && !quiet(p, clock);
+}
 export const prefKey=(owner:string)=>'ky-community-v1.'+owner;
 export function decodePrefs(raw:string|null){
   try{

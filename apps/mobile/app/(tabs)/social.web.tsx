@@ -1,3 +1,4 @@
+import { ShareFicha, ReceivedFicha } from '../../src/social/ShareFicha.web';
 import { usePrefs } from '../../src/journey/preferenceStore';
 import { useSocialDraft } from '../../src/social/socialDraft';
 import { FriendsFeed } from '../../src/social/FriendsFeed.web';
@@ -18,6 +19,9 @@ import { Flame, UsersRound } from 'lucide-react-native';
 import { Body, Button, Card, Field, Screen, Title, useColors, row } from '../../src/ui/kit';
 import {
   inbox,
+  directChat,
+  type ChatPreferences,
+  type ReplyPreview,
   invitation,
   type PageMessage,
   request,
@@ -97,8 +101,15 @@ function AccountSocial({ owner, section, thread, group, area, event }: {
   const select = (aba: string) => router.setParams({ aba, conversa: '', grupo: '', area: '', evento: '' });
   const open = useCallback((peer?: string) => router.setParams({ aba: 'Chats', conversa: peer ?? '', grupo: '', area: '', evento: '' }), [router]);
   const preferences = usePrefs(owner ?? '');
+  const showGamification = !owner || demo || streakStore(trainingDatabase(), owner).gamificationEnabled();
   const [groupRefresh, refreshGroups] = useState(0);
-  const [mutes, setMutes] = useState<Record<string, {muted:boolean}>>({});
+  const [chat, setChat] = useState<ChatPreferences>();
+  const [fichas, setFichas] = useState<number[]>([]);
+  const [replies, setReplies] = useState<Record<string, ReplyPreview>>({});
+  const [typing, setTyping] = useState(false);
+  const typingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const lastTyping = useRef(0);
+  useEffect(() => () => clearTimeout(typingTimer.current), []);
   const [invite] = useState(() => {
     try {
       return invitation(sessionStorage.getItem('kynex.invite') ?? location.hash);
@@ -109,7 +120,7 @@ function AccountSocial({ owner, section, thread, group, area, event }: {
   const [data, set] = useState<SocialState | null>();
   const [name, setName] = useState(''),
     [code, setCode] = useState(invite);
-  const { text: message, edit, prepare } = useSocialDraft(owner ?? '', 'direct', 'message', thread);
+  const { text: message, selection: reply, edit, prepare } = useSocialDraft(owner ?? '', 'direct', 'message', thread);
   const [error, fail] = useState(''),
     [busy, wait] = useState(false),
     [adding, add] = useState(!!invite);
@@ -151,7 +162,15 @@ function AccountSocial({ owner, section, thread, group, area, event }: {
           const visible = accepted && peer === thread ? thread : undefined;
           void inbox(owner, visible, undefined, visible ? result.messages.at(-1)?.id : undefined)
             .then((page) => {
-              if (id === seq.current) setUnread(page.unread);
+              if (id === seq.current) {
+                setUnread(page.unread);
+                setChat(page.chat);
+                setFichas(old => Array.from(new Set([...old, ...(page.fichas ?? [])])));
+                setReplies(old => ({ ...old, ...page.replies }));
+                clearTimeout(typingTimer.current);
+                setTyping(!!page.chat?.typingMs);
+                if (page.chat?.typingMs) typingTimer.current = setTimeout(() => setTyping(false), page.chat.typingMs);
+              }
             })
             .catch(() => {
               if (id === seq.current) fail('Não foi possível atualizar as leituras.');
@@ -221,7 +240,9 @@ function AccountSocial({ owner, section, thread, group, area, event }: {
                   if (!document.hidden) { void run('state', thread); refreshGroups(v => v+1); }
                 },
               )
-              .subscribe()
+              .subscribe(status => {
+                if (status === 'SUBSCRIBED' && !document.hidden) { void run('state', thread); refreshGroups(v => v+1); }
+              })
           : null;
       const onVisible = () => {
         if (!document.hidden && signedIn) { void run('state', thread); refreshGroups(v=>v+1); }
@@ -241,14 +262,23 @@ function AccountSocial({ owner, section, thread, group, area, event }: {
       };
     }, [run, thread, signedIn, owner]),
   );
-  useEffect(() => {
-    if (!owner || demo || !thread) return;
-    let active = true;
-    community<Record<string, {muted:boolean}>>(owner,'duos').then(value => {
-      if (active) setMutes(value);
-    }).catch(() => { if(active)setMutes({}); });
-    return () => {active=false};
-  }, [owner,thread]);
+  async function changeChat(action: 'reads' | 'indicate' | 'mute' | 'reply', payload: Record<string, unknown>, confirmed?: () => void) {
+    if (!owner || !thread || lock.current) return;
+    lock.current = true;
+    wait(true);
+    seq.current++;
+    try {
+      await directChat(owner, action, { pair: thread, ...payload });
+      confirmed?.();
+    } catch {
+      fail('Não foi possível confirmar a alteração ou o envio. Tente novamente.');
+      return;
+    } finally {
+      lock.current = false;
+      wait(false);
+    }
+    void run('state', thread);
+  }
   function button(label: string, action: Action, peer?: string, quiet = false) {
     return <Button label={label} disabled={busy} quiet={quiet} onPress={() => run(action, peer)} />;
   }
@@ -368,6 +398,8 @@ function AccountSocial({ owner, section, thread, group, area, event }: {
         const page = await inbox(owner, id, messages.at(-1)!.id);
         if (seq.current !== attempt) return;
         setHistory((old) => [...old, ...page.messages]);
+        setFichas(old => Array.from(new Set([...old, ...(page.fichas ?? [])])));
+        setReplies(old => ({ ...old, ...page.replies }));
         setMore(page.messages.length === 50);
         fail('');
       } catch {
@@ -388,17 +420,21 @@ function AccountSocial({ owner, section, thread, group, area, event }: {
           }}
         />
         <Title>{friend.name}</Title>
-        {owner && mutes[id] && <Button quiet disabled={busy} label={mutes[id].muted?'Reativar avisos da conversa':'Silenciar conversa'} onPress={async()=>{
-          if(lock.current)return;lock.current=true;wait(true);
-          try{const muted=!mutes[id]?.muted;await community(owner,'mute_pair',{pair:id,muted});setMutes(prev=>({...prev,[id]:{muted}}));}
-          catch{fail('Não foi possível confirmar o silenciamento.');}finally{lock.current=false;wait(false);}
-        }}/>}
-        {data.streaks?.[id] != null && (
+        {owner && chat && <>
+          <Button quiet disabled={busy} label={chat.muted ? 'Reativar avisos de mensagens' : 'Silenciar mensagens desta conversa'}
+            onPress={() => void changeChat('mute', { enabled: !chat.muted })} />
+          <Button quiet disabled={busy} label={chat.shareReads ? 'Ocultar minhas leituras' : 'Compartilhar minhas leituras'}
+            onPress={() => void changeChat('reads', { enabled: !chat.shareReads })} />
+          <Button quiet disabled={busy} label={chat.shareTyping ? 'Ocultar quando digito' : 'Compartilhar quando digito'}
+            onPress={() => void changeChat('indicate', { enabled: !chat.shareTyping })} />
+          <Body>Leitura e digitação são opcionais, apenas nesta amizade. Avisos de ofensiva são controlados separadamente.</Body>
+        </>}
+        {showGamification && data.streaks?.[id] != null && (
           <Body>Ofensiva informada hoje · {data.streaks[id]} dias</Body>
         )}
         <Avatar data={data.portraits?.[id]} />
         {notice}
-        <Card style={{ backgroundColor: c.soft }}>
+        {showGamification && <Card style={{ backgroundColor: c.soft }}>
           <View style={row}>
             <Flame color={c.accent} />
             <Body strong>
@@ -459,16 +495,25 @@ function AccountSocial({ owner, section, thread, group, area, event }: {
           ) : (
             button('Criar ofensiva em dupla', 'propose', id)
           )}
-        </Card>
+        </Card>}
         <Card>
           <Body strong>Conversa privada</Body>
           {!data.messages.length && <Body>Envie a primeira mensagem.</Body>}
+          {typing && <Text accessibilityLiveRegion="polite" style={{ color: c.muted }}>{friend.name} está digitando…</Text>}
+          {!!reply && <>
+            <Body>Respondendo à mensagem: {messages.find(m => String(m.id) === reply.id)?.body.slice(0, 100) ?? 'mensagem anterior'}</Body>
+            <Button quiet disabled={busy} label="Cancelar resposta" onPress={() => edit({ selection: undefined })} />
+          </>}
           <Field
             label="Mensagem"
             value={message}
             editable={!busy}
             onChangeText={(v) => {
               edit({ text: v });
+              if (owner && chat?.shareTyping && v.trim() && Date.now() - lastTyping.current > 3000) {
+                lastTyping.current = Date.now();
+                void directChat(owner, 'typing', { pair: id }).catch(() => {});
+              }
             }}
             maxLength={500}
           />
@@ -477,10 +522,12 @@ function AccountSocial({ owner, section, thread, group, area, event }: {
             disabled={busy || !message.trim()}
             onPress={() => {
               const attempt = prepare();
-              if (attempt) void run('send', id, message.trim(), attempt.nonce, attempt.confirm);
+              if (attempt && reply) void changeChat('reply', { replyTo: Number(reply.id), body: message.trim(), nonce: attempt.nonce }, attempt.confirm);
+              else if (attempt) void run('send', id, message.trim(), attempt.nonce, attempt.confirm);
             }}
           />
-          {data.community && <SendImage key={id} peer={id} run={run} busy={busy} />}
+          {!reply && data.community && <SendImage key={id} peer={id} run={run} busy={busy} />}
+          {!reply && !demo && owner && chat && <ShareFicha owner={owner} pair={id} friend={friend.name} busy={busy} refresh={() => void run('state', id)} />}
           {messages.map((m) => (
             <View
               key={m.id}
@@ -492,15 +539,19 @@ function AccountSocial({ owner, section, thread, group, area, event }: {
                 maxWidth: '92%',
               }}
             >
-              {m.photo || data.pictures?.includes(m.id) ? (
+              {!!replies[m.id] && <Body>Em resposta a {replies[m.id]?.mine ? 'você' : friend.name}: {replies[m.id]?.body}</Body>}
+              {fichas.includes(m.id) && owner ? (
+                <ReceivedFicha owner={owner} pair={id} message={m.id} />
+              ) : m.photo || data.pictures?.includes(m.id) ? (
                 <Photo peer={id} id={m.id} />
               ) : (
                 <Body strong>{m.body}</Body>
               )}
               <Text style={{ color: c.muted, fontSize: 12 }}>
-                {m.mine ? 'Você · enviada' : friend.name} ·{' '}
+                {m.mine ? (chat?.seen != null && m.id <= chat.seen ? 'Você · lida' : 'Você · enviada') : friend.name} ·{' '}
                 {new Date(m.at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
               </Text>
+              {!demo && owner && chat && <Button quiet disabled={busy} label="Responder" onPress={() => edit({ selection: { id: String(m.id), type: 'reply' } })} />}
               {!demo && owner && !m.mine && <MessageReport owner={owner} pair={id} id={m.id} />}
             </View>
           ))}
@@ -601,7 +652,8 @@ function AccountSocial({ owner, section, thread, group, area, event }: {
             <>
               <Card>
                 <Body strong>Convite por link</Body>
-                <Button
+                {!demo && !data.directory && <Body>Seu perfil está oculto. Novos pedidos por nome ou código estão bloqueados. Você pode permitir novos pedidos nas configurações do Social.</Body>}
+                <Button disabled={!demo && !data.directory}
                   label="Compartilhar convite"
                   onPress={async () => {
                     const url = location.origin + '/social/#convite=' + data.me.code;
@@ -620,7 +672,7 @@ function AccountSocial({ owner, section, thread, group, area, event }: {
                 <Expand name="Usar código" detail="Alternativa ao link">
                   <Body>
                     Compartilhe apenas este código com seus amigos. Quem recebe pode pedir sua
-                    amizade.
+                    amizade quando seu perfil estiver disponível para novos pedidos.
                   </Body>
                   <Code value={data.me.code} />
                 </Expand>
@@ -641,8 +693,8 @@ function AccountSocial({ owner, section, thread, group, area, event }: {
           )}
           {!data.friends.length && !adding && (
             <Card>
-              <Body strong>Sua primeira dupla</Body>
-              <Body>Convide alguém de confiança para conversar e iniciar uma ofensiva juntos.</Body>
+              <Body strong>Suas amizades</Body>
+              <Body>Convide alguém de confiança para conversar.</Body>
             </Card>
           )}
           {data.friends.map((f) => (
@@ -652,15 +704,15 @@ function AccountSocial({ owner, section, thread, group, area, event }: {
               {!!unread[f.id] && (
                 <Body>{unread[f.id] === 100 ? '99+' : unread[f.id]} não lidas</Body>
               )}
-              {data.streaks?.[f.id] != null && (
+              {showGamification && data.streaks?.[f.id] != null && (
                 <Body>Ofensiva informada · {data.streaks[f.id]} dias</Body>
               )}
               {f.status === 'accepted' ? (
                 <>
                   <Body>
-                    {f.duo
+                    {showGamification && f.duo
                       ? f.days + ' dias em dupla'
-                      : f.asked === 'received'
+                      : showGamification && f.asked === 'received'
                         ? 'Convite para uma ofensiva'
                         : 'Amizade confirmada'}
                   </Body>
@@ -711,7 +763,7 @@ function AccountSocial({ owner, section, thread, group, area, event }: {
               <>
                 <Avatar data={data.portrait} />
                 <SendImage run={run} busy={busy} />
-                {owner && (
+                {owner && (showGamification || data.sharedStreak != null) && (
                   <Button
                     quiet
                     disabled={busy}

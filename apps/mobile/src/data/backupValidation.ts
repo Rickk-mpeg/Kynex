@@ -36,9 +36,11 @@ export function checkBackupRow(entity: string, body: Row) {
     const data = object(body.payload);
     named(data, body.id);
     if (body.kind === 'exercise') return;
+    check(data.note === undefined || (typeof data.note === 'string' && data.note.length <= 1000));
     check(Array.isArray(data.entries) && data.entries.length);
     for (const entry of data.entries) {
       named(entry.exercise);
+      check(entry.note === undefined || (typeof entry.note === 'string' && entry.note.length <= 1000));
       check(typeof entry.sets === 'string' && /^(?:\d{1,2})?$/.test(entry.sets));
       if (body.kind === 'template') continue;
       check(Array.isArray(entry.logs));

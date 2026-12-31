@@ -1,9 +1,9 @@
-import { catalog } from '../strength/catalog.ts';
+import { catalog, isManualCatalogExercise } from '../strength/catalog.ts';
 import type { Exercise } from '../strength/model';
 import { groups, objectives } from './profile.ts';
 import { musclesFor } from '../journey/muscles.ts';
 const patterns: Record<string, string[]> = {
-  'Empurrar na horizontal': ['chest_press', '73', '75', '76', 'Pushups'],
+  'Empurrar na horizontal': ['chest_press', '73', '75', '76', 'Pushups', 'wall_push_up'],
   'Empurrar na vertical': ['press_machine', 'Dumbbell_Shoulder_Press', '197'],
   'Aproximar os braços': ['135'],
   Remada: ['row_machine', 'row_cable', '83', '84', 'One-Arm_Dumbbell_Row'],
@@ -17,7 +17,14 @@ const patterns: Record<string, string[]> = {
   'Extensão de joelho': ['Leg_Extensions'],
   'Flexão de joelho': ['cable_curl_leg', 'standing_curl', 'seated_curl', 'Lying_Leg_Curls'],
   'Extensão de quadril': ['bridge', 'Glute_Kickback', 'Barbell_Deadlift'],
-  'Flexão plantar': ['calf_seated', 'Standing_Calf_Raises', 'Calf_Raises_-_With_Bands'],
+  'Flexão plantar': ['calf_seated', 'Standing_Calf_Raises', 'Calf_Raises_-_With_Bands', 'floor_calf_raise'],
+  'Estabilização do tronco': ['side_plank', 'forearm_plank'],
+  'Abdução de quadril': ['side_lying_abduction'],
+  'Adução de quadril': ['side_lying_adduction'],
+  'Elevação de ombros': ['dumbbell_shrug'],
+  'Flexão de punho': ['dumbbell_wrist_curl'],
+  'Estabilização em quatro apoios': ['bird_dog'],
+  'Abdução horizontal do ombro': ['band_pull_apart'],
 };
 export const movements = Object.keys(patterns);
 export const categories = ['Multiarticular', 'Isolado', 'Core'];
@@ -62,6 +69,12 @@ export function metadata(e: Exercise) {
             '272',
             'Standing_Calf_Raises',
             'Calf_Raises_-_With_Bands',
+            'floor_calf_raise',
+            'side_lying_abduction',
+            'side_lying_adduction',
+            'dumbbell_shrug',
+            'dumbbell_wrist_curl',
+            'band_pull_apart',
           ].includes(e.id)
         ? 'Isolado'
         : 'Multiarticular';
@@ -77,7 +90,7 @@ export function metadata(e: Exercise) {
     gear,
     difficulty,
     goals,
-    verified: !!pattern && groups.includes(group),
+    verified: !!pattern && groups.includes(group) && !isManualCatalogExercise(e.id),
     variations: pattern
       ? patterns[pattern]!.filter((id) => id !== e.id && catalog.some((x) => x.id === id))
       : [],

@@ -56,6 +56,7 @@ export type SetLog = {
 };
 export type ExerciseLog = Entry & {
   logs: SetLog[];
+  note?: string;
   closed?: boolean;
   closedAt?: number;
   effort?: 'Leve' | 'Moderado' | 'Intenso';
@@ -70,6 +71,7 @@ export type Workout = {
   planName?: string;
   id: string;
   name: string;
+  note?: string;
   templateId?: string;
   eventId?: string;
   revision?: number;
@@ -130,6 +132,24 @@ export function validTargets(e: Entry) {
     valid(e.sets) &&
     (!e.minimum || !e.sets || Number(e.minimum) <= Number(e.sets))
   );
+}
+export const maxNoteLength = 1000;
+export function noteWorkout(w: Workout, note: string): Workout {
+  if (w.ended !== null || note.length > maxNoteLength || note === (w.note ?? '')) return w;
+  return { ...w, note: note || undefined };
+}
+export function noteExercise(w: Workout, index: number, exerciseId: string, note: string): Workout {
+  const entry = w.entries[index];
+  if (
+    w.ended !== null ||
+    entry?.exercise.id !== exerciseId ||
+    note.length > maxNoteLength ||
+    note === (entry.note ?? '')
+  ) return w;
+  return {
+    ...w,
+    entries: w.entries.map((e, i) => i === index ? { ...e, note: note || undefined } : e),
+  };
 }
 export function validTemplate(t: Template) {
   return (
@@ -420,6 +440,13 @@ export function repository(db: SQLiteDatabase, owner: string) {
       custom: list<Exercise>('exercise'),
       active: active(),
     }),
+    revisions(id: string): Template[] {
+      return db.getAllSync<{ payload: string }>(
+        "SELECT payload FROM strength_records WHERE owner=? AND kind='template' AND id=? ORDER BY revision DESC",
+        owner,
+        id,
+      ).map((row) => JSON.parse(row.payload));
+    },
     save(t: Template) {
       if (!validTemplate(t)) throw new Error('Metas inválidas');
       insert('template', { ...t, revision: t.revision + 1 }, t.revision + 1);

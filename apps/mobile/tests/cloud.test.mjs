@@ -4,6 +4,7 @@ import database from './database.cjs';
 import { migrate, localStore } from '../src/data/local.ts';
 import {
   backup,
+  eraseCloudCache,
   restoreBackup,
   configure,
   prepareCloud,
@@ -133,4 +134,26 @@ test('legacy data requires a one-time explicit link and restoration is additive 
   restoreBackup(b, owner, file);
   assert.equal(b.getFirstSync('select count(*) n from xp_transactions').n, 1);
   assert.ok(localStore(a).read(profile.id).profile);
+});
+test('exclusão remove o UUID da importação sem liberar o legado para outra conta', () => {
+  const db = device();
+  const local = localStore(db);
+  local.save({ id: 'demo-local', display_name: 'Legado', timezone: 'UTC' }, false);
+  local.save({ id: 'b', display_name: 'B', timezone: 'UTC' }, false);
+  configure(db, 'b', { enabled: true, photos: false, routes: false });
+  add(db, 'from-legacy', 'demo-local');
+  linkLocal(db, owner);
+  const legacy = backup(db, 'demo-local');
+  stage(db, owner);
+  eraseCloudCache(db, 'b');
+  assert.equal(db.getFirstSync('SELECT owner FROM cloud_import').owner, owner);
+  configure(db, 'b', { enabled: true, photos: false, routes: false });
+  local.clear(owner, true);
+  eraseCloudCache(db, owner);
+  assert.deepEqual(db.getFirstSync('SELECT * FROM cloud_import'), { source: 'demo-local', owner: null });
+  assert.equal(db.getFirstSync('SELECT owner FROM cloud_meta').owner, 'b');
+  assert.equal(db.getFirstSync('SELECT 1 FROM cloud_queue WHERE owner=?', owner), null);
+  assert.ok(local.read('demo-local').profile);
+  assert.throws(() => linkLocal(db, 'b'), /Origem já vinculada/);
+  assert.throws(() => restoreBackup(db, 'b', legacy, true), /Origem já vinculada/);
 });

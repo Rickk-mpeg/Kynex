@@ -70,3 +70,20 @@ export async function startGoogle() {
   location.assign(target);
   return true;
 }
+
+// One short-lived password check. No browser storage, session listeners shared
+// with the main client, or background refresh.
+export function isolatedAuth() {
+  if (!configured) throw new Error('Configuração ausente');
+  supportPKCE();
+  return createClient(url, key, {
+    global: { fetch: boundedFetch },
+    auth: {
+      storageKey: sessionKey + '-check-' + Crypto.randomUUID(),
+      flowType: 'pkce',
+      persistSession: false,
+      detectSessionInUrl: false,
+      autoRefreshToken: false,
+    },
+  }).auth;
+}

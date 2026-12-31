@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import database from './database.cjs';
 import { migrate, localStore } from '../src/data/local.ts';
-import { catalog, normalize } from '../src/strength/catalog.ts';
+import { catalog, normalize, exerciseIndex, exerciseQuery, matchesExercise, isCatalogDuplicate } from '../src/strength/catalog.ts';
 import {
   repository,
   start,
@@ -22,7 +22,10 @@ import {
   currentExercise,
   nextSeries,
   editCompletedLog,
+  noteWorkout,
+  noteExercise,
 } from '../src/strength/model.ts';
+import { exportSharedTemplate, importSharedTemplate, exportLocalTemplate, importLocalTemplate } from '../src/strength/transfer.ts';
 import { readFileSync } from 'node:fs';
 const media = JSON.parse(
   readFileSync(new URL('../src/strength/media.json', import.meta.url), 'utf8'),
@@ -252,8 +255,98 @@ test('volume só com dados reais, troca mantém descanso e respeita exclusões',
   assert.equal(updated.entries[0].exercise.id, next.id);
   assert.equal(updated.entries[0].rest, entry.rest);
   const done = completeNext(updated, 0, 0, 2000, 'set');
-  assert.deepEqual(alternatives(done, p), []);
+  assert.ok(alternatives(done, p).length);
+  assert.deepEqual(alternatives(completeNext(done, 0, 1, 3000, 'set2'), p), []);
   assert.equal(volume(done).known, 0);
   const edited = editCompletedLog(done, 0, 0, { load: '2,5', reps: '10' });
   assert.deepEqual(volume(edited), { known: 1, total: 1, kg: 25 });
+});
+
+test('notas privadas persistem no treinos e revisões ficam isoladas por conta', () => {
+  const { db, store } = setup();
+  store.save(plan);
+  store.save({...plan, revision: 1, name: 'Editada'});
+  assert.deepEqual(store.revisions('p').map(t => [t.revision, t.name]), [[2, 'Editada'], [1, 'Teste']]);
+  assert.deepEqual(repository(db, 'b').revisions('p'), []);
+  store.begin(start('notes', plan, 1000));
+  store.change('notes', w => noteWorkout(w, 'Observação do treino'));
+  store.change('notes', w => noteExercise(w, 0, entry.exercise.id, 'Observação pessoal'));
+  const current = store.active();
+  assert.equal(noteExercise(current, 0, 'other', 'não deve entrar'), current);
+  assert.equal(noteWorkout(current, 'x'.repeat(1001)), current);
+  store.change('notes', w => completeNext(w, 0, 0, 2000, 'done'));
+  const ended = store.finish(current, 3000);
+  assert.equal(ended.note, 'Observação do treino');
+  assert.equal(ended.entries[0].note, 'Observação pessoal');
+  assert.equal(noteWorkout(ended, 'não deve alterar'), ended);
+  assert.deepEqual(repository(db, 'b').read().history, []);
+});
+
+test('substituição após uma série preserva registro, nota, descanso e metas restantes', () => {
+  const p = {...blankProfile(), gear: ['Academia completa'], level: 'Avançado'};
+  let w = start('split', {...plan, entries: [{...entry, method:'Tradicional', protocol:'', minimum:'2', sets:'3', rest:'60'}]}, 1000);
+  w = completeNext(w, 0, 0, 2000, 'a');
+  w = editCompletedLog(w, 0, 0, {load:'2', reps:'3'});
+  w = noteExercise(w, 0, entry.exercise.id, 'Nota pessoal');
+  const next = alternatives(w, p)[0];
+  assert.ok(next);
+  const updated = substitute(w, p, 0, entry.exercise.id, next, 3000);
+  assert.equal(updated.entries.length, 2);
+  assert.deepEqual(updated.entries[0].logs, w.entries[0].logs.filter(l => l.done));
+  assert.equal(updated.entries[0].exercise.id, entry.exercise.id);
+  assert.equal(updated.entries[0].note, 'Nota pessoal');
+  assert.equal(updated.entries[0].closed, true);
+  assert.equal(updated.entries[1].sets, '2');
+  assert.equal(updated.entries[1].minimum, '1');
+  assert.equal(updated.entries[1].note, undefined);
+  assert.ok(updated.entries[1].logs.every(l => !l.done && !l.load));
+  assert.deepEqual(seconds(updated, 3000), seconds(w, 3000));
+  assert.equal(substitute(updated, p, 0, entry.exercise.id, next, 3001), updated);
+});
+
+test('busca com aliases, acentos, equipamento e termos combinados preserva IDs', () => {
+  assert.ok(matchesExercise(exerciseIndex(catalog.find(e => e.id === '73')), exerciseQuery('bench press barra')));
+  assert.ok(matchesExercise(exerciseIndex(catalog.find(e => e.id === '73')), exerciseQuery('SÚPINO PEITO')));
+  assert.equal(matchesExercise(exerciseIndex(catalog[0]), exerciseQuery('supino elástico')), false);
+  assert.equal(catalog.filter(e => isCatalogDuplicate(e.id)).length, 1);
+  assert.ok(catalog.length >= 53);
+});
+
+test('ficha JSON é validada, copiada com novo ID e nunca carrega histórico, identidade ou notas privadas', () => {
+  const {db, store} = setup();
+  const original = {...plan, planId:'privado', planName:'privado', owner:'privado', entries:[{...entry, note:'privado', logs:[{load:'99'}]}]};
+  const raw = exportSharedTemplate(original);
+  assert.ok(!raw.includes('privado') && !raw.includes('Etapas pessoais') && !raw.includes('logs'));
+  const imported = importSharedTemplate(raw, 'copia');
+  assert.equal(imported.id, 'copia');
+  assert.equal(imported.entries[0].protocol, '');
+  store.save(plan);
+  store.save(imported);
+  assert.equal(store.read().templates.length, 2);
+  assert.equal(repository(db,'b').read().templates.length, 0);
+  for (const mutate of [
+    j => j.version = 2,
+    j => j.owner = 'forjado',
+    j => j.entries[0].exerciseId = 'desconhecido',
+    j => j.entries[0].sets = '100',
+    j => j.entries[0].minimum = '3',
+    j => j.entries.push(j.entries[0]),
+    j => j.entries[0].protocol = 'privado',
+    j => j.entries[0].plannedReps = 'texto livre',
+  ]) {
+    const j = JSON.parse(raw);
+    mutate(j);
+    assert.throws(() => importSharedTemplate(JSON.stringify(j), 'outro'));
+  }
+  assert.throws(() => importSharedTemplate('x'.repeat(64001),'outro'));
+  const custom = {...catalog[0], id:'meu-exercicio'};
+  const mine = {...plan, entries:[{...entry, exercise:custom}]};
+  const local = exportLocalTemplate(mine, [custom]);
+  assert.equal(importLocalTemplate(local, 'copia2', [custom]).entries[0].protocol, 'Etapas pessoais');
+  const portable = importLocalTemplate(local,'copia3', []);
+  assert.equal(portable.entries[0].exercise.name, custom.name);
+  assert.equal(portable.entries[0].exercise.id, 'custom:copia3:0');
+  assert.notEqual(portable.entries[0].exercise.id, custom.id);
+  assert.ok(!local.includes(custom.id));
+  assert.throws(() => exportSharedTemplate(mine));
 });

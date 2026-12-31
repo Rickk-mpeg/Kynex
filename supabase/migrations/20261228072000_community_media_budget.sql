@@ -1,3 +1,7 @@
+-- Uma instrução atômica também quando a CLI executa o arquivo por comandos.
+-- LOCK, inventário e gatilhos precisam compartilhar a mesma transação.
+do $install_budget$
+begin
 -- Reserva lógica configurável do piloto. Não representa a cota total do provedor.
 create table kynex_private.community_media_budget(
  singleton boolean primary key default true check(singleton),
@@ -41,3 +45,5 @@ create trigger group_picture_budget after insert or update of picture or delete
  on kynex_private.group_content for each row execute function kynex_private.community_media_change();
 create trigger friend_picture_budget after insert or update of picture or delete
  on kynex_private.posts for each row execute function kynex_private.community_media_change();
+end
+$install_budget$;

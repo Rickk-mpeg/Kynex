@@ -1,5 +1,7 @@
 # Community 0.5.8 • checkpoint de implementação
 
+> Registro histórico preservado. Depois dos eventos descritos abaixo, a main foi publicada como 0.5.8-rc.1 e recebeu hotfix #16 (b1c5c2a1ec20, conferido por release.json em 28/12/2026). Isso não comprova aplicação das migrações nem homologação. A próxima versão aprovada é [0.6A Foundation Lock](releases/0.6A/README.md), antiga proposta 0.5.9.
+
 Branch `feature/community-0.5.8`. O SHA de retomada é a ponta da branch (ver histórico Git). Base e main auditadas em 28/12/2026, `c7d97967ccc08c087e86d61463fff5a5aca5b1b9`. Produção 0.5.7, release.json c7d97967ccc0, Cloudflare 403215d2-13d4-4b1b-8312-85af8dbc740e a 100%. Manter essa publicação até homologar. Não iniciar 0.5.9 ou 0.6.
 
 ## Auditoria inicial e execução

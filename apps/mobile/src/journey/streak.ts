@@ -27,6 +27,11 @@ type Goal = { target: number; completed: string | null };
 type Milestone = { target: number; day: string; ack: number };
 export function streakStore(db: SQLiteDatabase, owner: string) {
   const daily = continuity(db, owner);
+  const gamificationEnabled = () =>
+    db.getFirstSync<{ payload: string }>(
+      "SELECT payload FROM journey_records WHERE owner=? AND kind='setting' AND id='gamification'",
+      owner,
+    )?.payload !== 'false';
   const events = () =>
     db
       .getAllSync<{ payload: string }>(
@@ -207,6 +212,15 @@ export function streakStore(db: SQLiteDatabase, owner: string) {
   }
   return {
     read,
+    gamificationEnabled,
+    setGamification(enabled: boolean) {
+      db.runSync(
+        "INSERT INTO journey_records VALUES(?,'setting','gamification',?) " +
+          'ON CONFLICT(owner,kind,id) DO UPDATE SET payload=excluded.payload',
+        owner,
+        JSON.stringify(enabled),
+      );
+    },
     advance(now: number, checkHistory = true) {
       const repaired = checkHistory && repairHistory(now);
       if (!daily.settings().length) {
@@ -231,12 +245,13 @@ export function streakStore(db: SQLiteDatabase, owner: string) {
     },
     reward,
     celebrate(id: string, now = Date.now()) {
-      return !!db.runSync(
+      const claimed = db.runSync(
         'UPDATE streak_days SET celebrated=1 WHERE owner=? AND day=? AND source=? AND celebrated=0',
         owner,
         dayKey(now),
         id,
       ).changes;
+      return !!claimed && gamificationEnabled();
     },
     select(target: number, now = Date.now()) {
       db.withTransactionSync(() => {

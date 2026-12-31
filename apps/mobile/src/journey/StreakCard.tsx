@@ -26,16 +26,26 @@ export function Fire({
   useEffect(() => {
     if (!ignite) return;
     let disposed = false;
+    let preferenceChanged = false;
+    const motion = AccessibilityInfo.addEventListener('reduceMotionChanged', (reduced) => {
+      preferenceChanged = true;
+      if (reduced) {
+        scale.stopAnimation();
+        scale.setValue(1);
+      }
+    });
     AccessibilityInfo.isReduceMotionEnabled()
       .then((reduced) => {
-        if (disposed || reduced) return;
+        if (disposed || preferenceChanged || reduced) return;
         scale.setValue(0.3);
         Animated.spring(scale, { toValue: 1, useNativeDriver: true, friction: 4 }).start();
       })
       .catch(() => {});
     return () => {
       disposed = true;
+      motion.remove();
       scale.stopAnimation();
+      scale.setValue(1);
     };
   }, [ignite, scale]);
   const color = d.active ? flameColor(d.count) : '#8895AA';
@@ -169,7 +179,7 @@ export function Ignition({ owner, day }: { owner: string; day: string }) {
   const data = useJourney(owner);
   const router = useRouter();
   const colors = useColors();
-  if (!data?.daily.active || day !== data.daily.today) return null;
+  if (!data?.gamification || !data.daily.active || day !== data.daily.today) return null;
   return (
     <Card>
       <View style={{ alignItems: 'center', gap: 8 }}>

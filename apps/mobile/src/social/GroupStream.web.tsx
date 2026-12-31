@@ -13,6 +13,7 @@ import { repository } from '../strength/model';
 
 type Item = {
   id: number; body: string; at: string; username: string; avatar: string | null; mine: boolean;
+  reply?: { id: number; body: string; username: string };
   photo: boolean; activity?: string | null; reactionCount?: number; reacted?: boolean;
 };
 type Kind = 'message' | 'post' | 'comment';
@@ -64,9 +65,9 @@ function Attachment({ photo, choose, disabled, preparing }: { preparing: (v: boo
   </>;
 }
 
-function Entry({ item, kind, owner, group, canModerate, busy, confirm, report, react, comments, refresh }: {
+function Entry({ item, kind, owner, group, canModerate, busy, confirm, report, react, comments, reply, refresh }: {
   item: Item; kind: Kind; owner: string; group: string; canModerate: boolean; busy: boolean; refresh: number;
-  confirm: () => void; report: () => void; react?: () => void; comments?: () => void;
+  confirm: () => void; report: () => void; react?: () => void; comments?: () => void; reply?: () => void;
 }) {
   const [image, setImage] = useState<{data:string;refresh:number}>();
   const [loading, wait] = useState(false), [error, fail] = useState('');
@@ -87,6 +88,7 @@ function Entry({ item, kind, owner, group, canModerate, busy, confirm, report, r
       <Body strong>@{item.username}{item.mine ? ' · Você' : ''}</Body>
       <Body>{new Date(item.at).toLocaleString('pt-BR')}</Body>
     </View></View>
+    {!!item.reply && <Body>Em resposta a @{item.reply.username}: {item.reply.body || "Foto"}</Body>}
     {!!item.activity && <Body strong>{item.activity}</Body>}
     {!!item.body && <Body>{item.body}</Body>}
     {item.photo && (showImage ? <Pixels data={showImage} size={240} /> : <Button quiet disabled={loading || busy} label={loading ? 'Carregando foto…' : 'Ver foto'} onPress={() => void photo()} />)}
@@ -95,6 +97,7 @@ function Entry({ item, kind, owner, group, canModerate, busy, confirm, report, r
       <Button quiet label={(item.reacted ? 'Remover reação' : 'Apoiar publicação') + (item.reactionCount ? ' · ' + item.reactionCount : '')} disabled={busy} onPress={() => react?.()} />
       <Button quiet label="Ver comentários" disabled={busy} onPress={() => comments?.()} />
     </>}
+    {kind === 'message' && <Button quiet label="Responder" disabled={busy} onPress={() => reply?.()} />}
     {(item.mine || canModerate) && <Button quiet label={'Remover ' + (kind === 'message' ? 'mensagem' : kind === 'post' ? 'publicação' : 'comentário')} disabled={busy} onPress={confirm} />}
     {!item.mine && <Button quiet label="Denunciar conteúdo" disabled={busy} onPress={report} />}
   </Card>;
@@ -184,6 +187,7 @@ function Stream({ owner, group, refresh, canModerate, initialTab }: StreamProps)
     if (!attempt) return;
     const payload = { body: text.trim(), nonce: attempt.nonce, ...(photo ? { photo } : {}),
       ...(kind === 'post' && selection ? { activity: selection.type } : {}),
+      ...(kind === 'message' && selection ? { replyTo: Number(selection.id) } : {}),
       ...(kind === 'comment' ? { id: thread } : {}) };
     void write(kind === 'message' ? 'send' : kind === 'post' ? 'post' : 'comment', payload,
       kind === 'message' ? 'Mensagem enviada.' : kind === 'post' ? 'Publicação compartilhada.' : 'Comentário enviado.', () => { attempt.confirm(); reset(); });
@@ -206,20 +210,24 @@ function Stream({ owner, group, refresh, canModerate, initialTab }: StreamProps)
     </Card>}
     <Card>
       <Body strong>{kind === 'message' ? 'Nova mensagem' : kind === 'post' ? 'Publicar no grupo' : 'Novo comentário'}</Body>
+      {kind === 'message' && selection && <>
+        <Body>Respondendo a: {items?.find(item => String(item.id) === selection.id)?.body || 'mensagem anterior'}</Body>
+        <Button quiet label="Cancelar resposta" disabled={busy} onPress={() => { edit({ selection: undefined }); draft(); }} />
+      </>}
       <Field label="Texto" value={text} onChangeText={v => { edit({ text: v }); draft(); }}
         editable={!busy} multiline maxLength={kind === 'message' ? 500 : kind === 'post' ? 1000 : 500} />
       {kind !== 'comment' && <Attachment preparing={setPreparing} key={kind} disabled={busy || preview} photo={photo} choose={v => {edit({ photo: v }); draft();}} />}
       {kind === 'post' && <RecordedActivity owner={owner} selection={selection} choose={value => { edit({ selection: value }); draft(); }} />}
       {preview && <View style={{ gap: 8 }}>
         <Body strong>Prévia · público: membros deste grupo privado</Body>
-        {!!selection && <Body>{selection.type}</Body>}
+        {!!selection && <Body>{kind === 'message' ? 'Inclui referência à mensagem original.' : selection.type}</Body>}
         {!!text.trim() && <Body>{text.trim()}</Body>}
         {!!photo && <Body>Inclui a foto selecionada.</Body>}
         <Body>Os membros podem guardar uma cópia. Confira se deseja compartilhar estas informações.</Body>
         <Button label={kind === 'post' ? 'Publicar agora' : 'Enviar agora'} disabled={busy} onPress={send} />
         <Button quiet label="Voltar à edição" disabled={busy} onPress={() => setPreview(false)} />
       </View>}
-      {!preview && <Button label="Revisar antes de enviar" disabled={busy || preparing || (!text.trim() && !photo && !selection)} onPress={() => setPreview(true)} />}
+      {!preview && <Button label="Revisar antes de enviar" disabled={busy || preparing || (!text.trim() && !photo && (kind !== 'post' || !selection))} onPress={() => setPreview(true)} />}
     </Card>
     {busy && <Body>Consultando o servidor…</Body>}
     {!busy && items?.length === 0 && <Body>{kind === 'message' ? 'Nenhuma mensagem.' : kind === 'post' ? 'Nenhuma publicação.' : 'Nenhum comentário.'}</Body>}
@@ -227,6 +235,7 @@ function Stream({ owner, group, refresh, canModerate, initialTab }: StreamProps)
       confirm={() => setTarget({ id: item.id, type: kind, report: false })}
       report={() => { setTarget({ id: item.id, type: kind, report: true });setReason(undefined); }}
       react={() => void write('react', { id: item.id, active: !item.reacted }, item.reacted ? 'Reação removida.' : 'Reação enviada.')}
+      reply={() => { edit({ selection: { id: String(item.id), type: 'reply' } }); draft(); }}
       comments={() => change('Feed', item.id)} />)}
     <Button label="Atualizar conteúdo" quiet disabled={busy} onPress={() => void load()} />
     {more && <Button label="Carregar anteriores" disabled={busy} onPress={() => void load(items?.at(-1)?.id)} />}

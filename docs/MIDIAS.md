@@ -1,6 +1,6 @@
 # Catálogo offline da Strength
 
-> Na [PWA 0.4](PWA_0.4.md), o catálogo licenciado existente é reutilizado. Esta entrega não amplia o catálogo nem autoriza novas mídias. A ampliação exige verificação de licença e correspondência com o exercício.
+> Na [PWA 0.4](PWA_0.4.md), o catálogo licenciado existente é reutilizado. Esta entrega não amplia o catálogo nem autoriza novas mídias. A ampliação exige verificação de licença e correspondência com o exercício. A 0.6A acrescenta 10 entradas de texto original e reaproveita mapa anatômico interno, sem acrescentar arquivos de terceiros.
 
 Cada par abaixo tem autoria de Everkinetic e licença [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). A API [wger](https://wger.de/api/v2/exerciseinfo/?limit=100) identifica cada imagem com license 1 e license_author Everkinetic. Os quadros foram reduzidos, centralizados e reunidos em GIFs de dois quadros pela KYNEX, sob a mesma licença. O aplicativo inclui os arquivos no bundle em media.json. A reprodução é opcional.
 
@@ -22,3 +22,7 @@ Cada par abaixo tem autoria de Everkinetic e licença [CC BY-SA 3.0](https://cre
 | 95 | [Imagem 1](https://wger.de/media/exercise-images/129/Standing-biceps-curl-1.png) · [Imagem 2](https://wger.de/media/exercise-images/129/Standing-biceps-curl-2.png) |
 
 Os demais IDs em catalog.ts correspondem ao [Free Exercise DB](https://github.com/yuhonas/free-exercise-db/blob/main/dist/exercises.json), sob [Unlicense](https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE). Usamos os identificadores, nomes e classificações factuais para criar entradas em português. As descrições são textos próprios. Nenhuma foto de procedência incerta foi importada.
+
+## Complemento 0.6A
+
+Os 53 IDs do catálogo incluem 14 demonstrações GIF já atribuídas acima e 39 mapas de referência da região principal quando visualizados. Os mapas são o componente vetorial original do KYNEX, com código versionado em `apps/mobile/src/journey/Figure.tsx`. As dez entradas originais de 0.6A são `floor_calf_raise`, `side_plank`, `forearm_plank`, `side_lying_abduction`, `side_lying_adduction`, `dumbbell_shrug`, `dumbbell_wrist_curl`, `bird_dog`, `band_pull_apart` e `wall_push_up`. Os textos dessas entradas são próprios e não há novos arquivos de mídia a atribuir. Mapas não demonstram movimentos e não substituem a futura licença de novos GIFs.

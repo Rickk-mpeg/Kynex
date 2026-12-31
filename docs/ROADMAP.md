@@ -1,6 +1,6 @@
 # Roadmap KYNEX
 
-**Produção 0.5.7 — Stabilization, beta. Candidata 0.5.8-rc.1 — Community em validação.** [Abrir aplicativo](https://kynex.hcordeirobrito.workers.dev/) · [Relatório atual](STABILIZATION_0.5.7.md).
+**Produção observada 0.5.8-rc.1 — Community, beta em homologação (28/12/2026, b1c5c2a1ec20).** [Abrir aplicativo](https://kynex.hcordeirobrito.workers.dev/) · [QA Community](COMMUNITY_QA_0.5.8.md).
 
 As entregas anteriores estão preservadas. Esta versão prioriza acesso via navegador e testes sem computador. A publicação da beta não equivale à aprovação para lançamento estável.
 
@@ -15,9 +15,12 @@ As entregas anteriores estão preservadas. Esta versão prioriza acesso via nave
 | **0.5 Record** | Corrida, caminhada e ciclismo, histórico, GPS em primeiro plano, pausa, parciais e rota; Personal, Agenda e Social ampliado | Implementado; homologação física pendente |
 | 0.5.1–0.5.6 | Infraestrutura, Auth, sincronização privada e Social | Entregas anteriores |
 | **0.5.7 Stabilization** | Conta e avatar, recuperação, sincronização, ofensivas, GPS, documentos legais, QA | Candidata de estabilização; evidências no relatório |
-| 0.5.8 Community | Grupos privados, convites, administração, conversa coletiva texto/foto, feed de amigos e grupos, compartilhamento voluntário, reações, comentários, notificações, silenciar, bloqueio, denúncia, moderação, eventos e calendário coletivo | QA local com duas sessões concluído. Supabase hospedado e PWA instalada pendentes. [Checkpoint](COMMUNITY_0.5.8.md) |
-| 0.5.9 Polish & QA | Segurança, desempenho, armazenamento, compressão, PWA, atualizações, acessibilidade, testes multiplataforma, backup/rollback e cotas | Aprovação separada |
+| 0.5.8 Community | Grupos privados, convites, administração, conversa coletiva texto/foto, feed de amigos e grupos, compartilhamento voluntário, reações, comentários, notificações, silenciar, bloqueio, denúncia, moderação, eventos e calendário coletivo | QA local com duas sessões concluído. No banco hospedado faltam a API Community, grupos e bloqueios. PWA instalada pendente. [Checkpoint](COMMUNITY_0.5.8.md) |
+| 0.6A Foundation Lock (antiga 0.5.9) | 77 requisitos: institucional, conta, Social, ofensivas, musculação, mídia, offline/PWA, suporte, administração e preparação do redesign; QA E2E | Candidata 0.6.0-alpha.1 no PR #18, homologação pendente. [Matriz e bloqueios](releases/0.6A/TASKS.md) |
 | 0.6 UI Update | Design System 1.0, identidade roxa, tipografia e navegação, temas, redução de ruído e protótipos aprovados | Aprovação separada |
+| 0.7 Expansion I | Primeiro pacote de novas funcionalidades | Escopo detalhado a aprovar |
+| 0.8 Expansion II | Conclusão do escopo funcional | Escopo detalhado a aprovar |
+| 0.9 Release Candidate | Auditoria ampla do app completo, segurança, desempenho e polimento | Planejado |
 | Futuro | Saúde manual (sono, energia e disposição), recuperação, gráficos, gamificação refinada, controle de mídia e expansão de biblioteca | Preservados para replanejamento |
 | 1.0 Estável | Android e PWA com funcionalidades essenciais aprovadas | Planejado |
 | Pós-1.0 | IA Personal e corrida, smartwatch, integrações automáticas de saúde, iOS nativo e módulos de academias/professores | Adiado; aprovação separada |

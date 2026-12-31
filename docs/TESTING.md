@@ -1,4 +1,4 @@
-> Referência atual: [QA 0.5.7](STABILIZATION_0.5.7.md). Executar CI completa e scripts SQL em banco descartável, distinguir integração real, mocks e aparelhos físicos. Nunca testar usando dados reais de terceiros. Os relatórios abaixo documentam marcos históricos.
+> Referência atual: [QA Community 0.5.8](COMMUNITY_QA_0.5.8.md); plano de QA da próxima release em [0.6A](releases/0.6A/QA_REPORT.md). [QA 0.5.7](STABILIZATION_0.5.7.md) é histórico. Executar CI completa e scripts SQL em banco descartável, distinguir integração real, mocks e aparelhos físicos. Nunca testar usando dados reais de terceiros. Os relatórios abaixo documentam marcos históricos.
 
 # Testes e critérios
 

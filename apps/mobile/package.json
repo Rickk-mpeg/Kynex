@@ -1,6 +1,6 @@
 {
   "name": "kynex-mobile",
-  "version": "0.5.8-rc.1",
+  "version": "0.6.0-alpha.1",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {

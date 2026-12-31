@@ -69,7 +69,7 @@ export default function Home() {
         </Title>
       </View>
       <PermissionOnboarding key={account.id} owner={account.id} />
-      <Reminder owner={account.id} now={data.now} covered={data.daily.active || data.daily.protectedOn(data.daily.today)} />
+      {data.gamification && <Reminder owner={account.id} now={data.now} covered={data.daily.active || data.daily.protectedOn(data.daily.today)} />}
       {!data.strength.templates.some((t) => t.entries.length > 0) && (
         <Card>
           <Body strong>Monte seu primeiro treino com o Personal</Body>
@@ -79,34 +79,37 @@ export default function Home() {
           <Button label="Começar com Personal" onPress={() => router.navigate('/personal')} />
         </Card>
       )}
-      <View style={compact ? { gap: 12 } : row}>
-        <StreakCard daily={data.daily} wide={compact} />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Abrir progressão"
-          style={compact ? undefined : { flex: 2 }}
-          onPress={() => router.push('/progressao')}
-        >
-          <Card>
-            <Body strong>
-              Nível {data.level.level} · {data.level.title} ›
-            </Body>
-            <Body>
-              {data.level.current}/{data.level.need} XP
-            </Body>
-            <View style={{ height: 8, borderRadius: 4, backgroundColor: c.soft }}>
-              <View
-                style={{
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: c.accent,
-                  width: Math.min(1, data.level.current / data.level.need) * 100 + '%',
-                }}
-              />
-            </View>
-          </Card>
-        </Pressable>
-      </View>
+      {data.gamification && (
+        <View style={compact ? { gap: 12 } : row}>
+          <StreakCard daily={data.daily} wide={compact} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Abrir progressão"
+            style={compact ? undefined : { flex: 2 }}
+            onPress={() => router.push('/progressao')}
+          >
+            <Card>
+              <Body strong>
+                Nível {data.level.level} · {data.level.title} ›
+              </Body>
+              <Body>
+                {data.level.current}/{data.level.need} XP
+              </Body>
+              <View style={{ height: 8, borderRadius: 4, backgroundColor: c.soft }}>
+                <View
+                  style={{
+                    height: 8,
+                    borderRadius: 4,
+                    backgroundColor: c.accent,
+                    width: Math.min(1, data.level.current / data.level.need) * 100 + '%',
+                  }}
+                />
+              </View>
+            </Card>
+          </Pressable>
+        </View>
+      )}
+      {!data.gamification && <Button quiet label="Preferências da ofensiva" onPress={() => router.push('/ofensiva')} />}
       {!!data.error && <Body>{data.error}</Body>}
       <Card>
         <Body strong>
@@ -138,30 +141,34 @@ export default function Home() {
           />
         )}
       </Card>
-      <Button
-        quiet
-        label={show ? 'Fechar detalhes' : 'Como funciona a ofensiva e o XP?'}
-        onPress={() => toggle(!show)}
-      />
-      {show && (
-        <Card>
-          <Body>
-            Atividade válida ou descanso registrado vale 40 XP por dia. O primeiro nível pede 100 XP
-            e o custo sobe 50 XP por nível.
-          </Body>
-          <Body>
-            Uma atividade registrada com ao menos um exercício válido conta na ofensiva, mesmo que a ficha não esteja completa. A sequência inclui os dias protegidos após a configuração. Uma falta sem proteção quebra
-            a sequência depois da meia-noite. Após configurar os dias protegidos, marcar descanso
-            não altera a escala.
-          </Body>
-          {data.xp.entries.slice(0, 10).map((e) => (
-            <Body key={e.id}>
-              {(e.day ?? dayKey(e.at)).split('-').reverse().join('/')} · {e.reason} +{e.amount} XP
-            </Body>
-          ))}
-        </Card>
+      {data.gamification && (
+        <>
+          <Button
+            quiet
+            label={show ? 'Fechar detalhes' : 'Como funciona a ofensiva e o XP?'}
+            onPress={() => toggle(!show)}
+          />
+          {show && (
+            <Card>
+              <Body>
+                Atividade válida ou descanso registrado vale 40 XP por dia. O primeiro nível pede 100 XP
+                e o custo sobe 50 XP por nível.
+              </Body>
+              <Body>
+                Uma atividade registrada com ao menos um exercício válido conta na ofensiva, mesmo que a ficha não esteja completa. A sequência inclui os dias protegidos após a configuração. Uma falta sem proteção quebra
+                a sequência depois da meia-noite. Após configurar os dias protegidos, marcar descanso
+                não altera a escala.
+              </Body>
+              {data.xp.entries.slice(0, 10).map((e) => (
+                <Body key={e.id}>
+                  {(e.day ?? dayKey(e.at)).split('-').reverse().join('/')} · {e.reason} +{e.amount} XP
+                </Body>
+              ))}
+            </Card>
+          )}
+          <Button quiet label="Ver progressão e extrato" onPress={() => router.push('/progressao')} />
+        </>
       )}
-      <Button quiet label="Ver progressão e extrato" onPress={() => router.push('/progressao')} />
       <BodyMap history={data.strength.history} now={data.now} />
       <Pressable onPress={() => router.push('/agenda')}>
         <Card>
@@ -179,7 +186,7 @@ export default function Home() {
           <Dumbbell color={c.accent} />
           <Body strong>Evolução</Body>
           <Body>
-            {label(data.activities.filter((a) => a.valid).length)} · {data.xp.total} XP
+            {label(data.activities.filter((a) => a.valid).length)}{data.gamification ? ' · ' + data.xp.total + ' XP' : ''}
           </Body>
         </Card>
       </Pressable>

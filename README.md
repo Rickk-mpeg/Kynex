@@ -1,8 +1,8 @@
 # KYNEX — Your way to be healthy
 
-**0.5.8-rc.1 — Community (candidata em desenvolvimento)**
+**0.5.8-rc.1 — Community (beta publicada; homologação pendente)**
 
-Produção permanece na 0.5.7 até homologação. [Checkpoint e QA](docs/COMMUNITY_0.5.8.md) · [Ofensivas, grupos e avisos](docs/COMMUNITY_GUIA.md) · [Moderação](docs/MODERACAO.md).
+Produção verificada em 28/12/2026: 0.5.8-rc.1 (`b1c5c2a1ec20`). A publicação não comprova homologação completa. [Checkpoint e QA](docs/COMMUNITY_0.5.8.md) · [Ofensivas, grupos e avisos](docs/COMMUNITY_GUIA.md) · [Moderação](docs/MODERACAO.md).
 
 [**Abrir KYNEX**](https://kynex.hcordeirobrito.workers.dev/) · [Política de Privacidade](https://kynex.hcordeirobrito.workers.dev/privacidade/) · [Termos de Uso](https://kynex.hcordeirobrito.workers.dev/termos/)
 
@@ -32,7 +32,7 @@ Sincronização privada permite compartilhar o estado diário da dupla aceita. F
 
 ## Desenvolvimento e validação
 
-Arquivos em `apps/mobile`, migrações em `supabase/migrations`. Node.js 24 e npm workspaces.
+Arquivos em `apps/mobile`, migrações em `supabase/migrations`. Node.js 24 e npm workspaces. Para demonstração local no Expo Go, `npm ci` e `npm run demo`; o antigo atalho Windows da 0.3 foi retirado. Usuários da PWA não precisam executar scripts.
 
 ```sh
 npm ci
@@ -45,9 +45,16 @@ npm run build:web
 node scripts/check-release.mjs
 ```
 
-Para o teste Auth local, use o Supabase local com a chave publicável em `apps/mobile/.env` e execute `npm run test:auth`. No ambiente web, forneça somente `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Nunca inclua segredos no build ou Git. Cloudflare Workers publica a main após o build; validar `/release.json` e as rotas após cada implantação.
+Na 0.6A, consulte também [QA de navegador](qa/browser/README.md) (Playwright, Lighthouse CI, cenários locais e limites).
+
+Para testar contas e comunidade, consulte a [instalação de QA descartável](docs/releases/0.6A/AUTH_REVIEW.md#reproduzir-a-instalação-de-teste). O CI usa Supabase local e Mailpit, cria contas de teste e exclui a conta sintética da suíte Auth. No ambiente web, forneça somente `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Nunca inclua segredos no build ou Git. Cloudflare Workers publica a main após o build; validar `/release.json` e as rotas após cada implantação.
 
 ## Documentação
+
+- [Skills e ferramentas de desenvolvimento](docs/development/AGENT_TOOLS.md) (uso no Codex e agentes locais)
+
+- [Índice de documentação e histórico](docs/README.md)
+- [0.6A — Foundation Lock: especificação e prompts](docs/releases/0.6A/README.md) (implementação na branch isolada; não publicada)
 
 - [Roadmap](docs/ROADMAP.md)
 - [Relatório 0.5.7 e procedimento de release](docs/STABILIZATION_0.5.7.md)

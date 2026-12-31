@@ -1,3 +1,4 @@
+import { tokens } from './tokens';
 import { version } from '../../package.json';
 import { layout } from './layout';
 import { demo } from '../features/demo';
@@ -25,13 +26,13 @@ export function useColors() {
   return (theme === 'system' ? scheme : theme) === 'dark' ? dark : light;
 }
 
-export const row: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 12 };
+export const row: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: tokens.gap };
 export function Title({ children }: { children: ReactNode }) {
   const c = useColors();
   return (
     <Text
       accessibilityRole="header"
-      style={{ fontSize: 32, fontWeight: '800', letterSpacing: -1, color: c.ink }}
+      style={{ fontSize: tokens.title, fontWeight: '800', letterSpacing: -1, color: c.ink }}
     >
       {children}
     </Text>
@@ -43,8 +44,8 @@ export function Body({ children, strong = false }: { children: ReactNode; strong
   return (
     <Text
       style={{
-        fontSize: 16,
-        lineHeight: 24,
+        fontSize: tokens.text,
+        lineHeight: tokens.line,
         color: strong ? c.ink : c.muted,
         fontWeight: strong ? '600' : '400',
       }}
@@ -57,7 +58,7 @@ export function Body({ children, strong = false }: { children: ReactNode; strong
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   const c = useColors();
   return (
-    <View style={[{ padding: 20, borderRadius: 24, backgroundColor: c.paper, gap: 12 }, style]}>
+    <View style={[{ padding: tokens.panel, borderRadius: tokens.radius, backgroundColor: c.paper, gap: tokens.gap }, style]}>
       {children}
     </View>
   );
@@ -82,16 +83,16 @@ export function Button({
       accessibilityState={{ disabled }}
       onPress={onPress}
       style={({ pressed }) => ({
-        minHeight: 52,
+        minHeight: tokens.button,
         justifyContent: 'center',
         alignItems: 'center',
         padding: 12,
         borderRadius: 16,
-        backgroundColor: quiet ? 'transparent' : '#6938CD',
+        backgroundColor: quiet ? 'transparent' : tokens.brand,
         opacity: disabled ? 0.55 : pressed ? 0.75 : 1,
       })}
     >
-      <Text style={{ color: quiet ? c.accent : 'white', fontWeight: '700', fontSize: 16 }}>
+      <Text style={{ color: quiet ? c.accent : 'white', fontWeight: '700', fontSize: tokens.text }}>
         {label}
       </Text>
     </Pressable>
@@ -112,8 +113,8 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
           borderRadius: 12,
           borderColor: c.line,
           borderWidth: 1,
-          minHeight: 54,
-          fontSize: 16,
+          minHeight: tokens.field,
+          fontSize: tokens.text,
           paddingHorizontal: 16,
           color: c.ink,
         }}
@@ -130,7 +131,7 @@ export function Wordmark() {
   const c = useColors();
   return (
     <View style={row} accessible accessibilityLabel="Kynex">
-      <View style={{ padding: 8, borderRadius: 12, backgroundColor: '#6938CD' }}>
+      <View style={{ padding: 8, borderRadius: 12, backgroundColor: tokens.brand }}>
         <Activity color="white" size={24} strokeWidth={2.6} />
       </View>
       <Text style={{ color: c.ink, fontSize: 20, letterSpacing: 2.5, fontWeight: '900' }}>
@@ -165,7 +166,7 @@ export function Screen({
         contentContainerStyle={{
           flexGrow: 1,
           width: '100%',
-          maxWidth: 600,
+          maxWidth: tokens.maxWidth,
           alignSelf: 'center',
           padding: 24,
           paddingHorizontal: layout(width, fontScale).inset,
@@ -187,7 +188,7 @@ export function Screen({
         {!!(error || notice) && (
           <Text
             accessibilityLiveRegion="polite"
-            style={{ color: error ? c.error : c.accent, fontSize: 16 }}
+            style={{ color: error ? c.error : c.accent, fontSize: tokens.text }}
           >
             {error || notice}
           </Text>

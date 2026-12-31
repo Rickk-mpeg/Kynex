@@ -4,6 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 import { trainingDatabase } from '../features/session';
 import { changed } from '../data/trainingChanges';
+import { streakStore } from '../journey/streak';
 import { Body, Button, Card, Field, Title } from '../ui/kit';
 import { Choices, Expand } from '../strength/parts';
 import { clock } from '../strength/Session';
@@ -40,6 +41,7 @@ function stats(t: Track | Result, ms: number) {
 export function SavedTrack({ owner, item }: { owner: string; item: Result }) {
   const [notes, write] = useState(item.notes);
   const repo = useMemo(() => tracks(trainingDatabase(), owner), [owner]);
+  const gamification = streakStore(trainingDatabase(), owner).gamificationEnabled();
   const [message, show] = useState('');
   return (
     <Expand
@@ -77,7 +79,7 @@ export function SavedTrack({ owner, item }: { owner: string; item: Result }) {
         }}
       />
       {!!message && <Body>{message}</Body>}
-      {!item.valid && <Body>Registro parcial · sem XP.</Body>}
+      {!item.valid && <Body>{gamification ? 'Registro parcial · sem XP.' : 'Registro parcial.'}</Body>}
     </Expand>
   );
 }
@@ -87,6 +89,7 @@ function SavedRoute({ read }: { read: () => Track['points'] }) {
 }
 export function Recorder({ owner, done }: { owner: string; done: (id?: string) => void }) {
   const repo = useMemo(() => tracks(trainingDatabase(), owner), [owner]);
+  const gamification = streakStore(trainingDatabase(), owner).gamificationEnabled();
   const [t, set] = useState(() => {
     const old = repo.current();
     return old?.status === 'recording' ? transition(old, 'paused', old.last) : old;
@@ -182,7 +185,7 @@ export function Recorder({ owner, done }: { owner: string; done: (id?: string) =
         {manual ? (
           <Card>
             <Body strong>Registrar {sport.toLowerCase()} sem GPS</Body>
-            <Body>Informe a atividade encerrada agora. Sem rota, XP ou crédito na ofensiva.</Body>
+            <Body>{gamification ? 'Informe a atividade encerrada agora. Sem rota, XP ou crédito na ofensiva.' : 'Informe a atividade encerrada agora. Sem rota GPS.'}</Body>
             <Field
               label="Duração em minutos inteiros"
               keyboardType="number-pad"
@@ -273,7 +276,7 @@ export function Recorder({ owner, done }: { owner: string; done: (id?: string) =
             }}
           />
           {!qualifies(t) && (
-            <Body>Registro parcial. A ofensiva exige pelo menos 1 minuto e 50 m com GPS.</Body>
+            <Body>{gamification ? 'Registro parcial. A ofensiva exige pelo menos 1 minuto e 50 m com GPS.' : 'Registro parcial. A atividade será salva como registrada.'}</Body>
           )}
           {!t.points.length && <Body>Retome para registrar um ponto antes de salvar.</Body>}
           <Button

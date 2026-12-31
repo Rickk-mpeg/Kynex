@@ -10,7 +10,7 @@ import { useMemo, useState } from 'react';
 
 import { randomUUID } from 'expo-crypto';
 import { Body, Button, Card, Field } from '../ui/kit';
-import { catalog, normalize } from './catalog';
+import { catalog, catalogSource, exerciseIndex, exerciseQuery, isCatalogDuplicate, matchesExercise } from './catalog';
 import { regions, type Region } from '../journey/muscles';
 import { Choices, Expand, Actions, Choice } from './parts';
 import type { Exercise } from './model';
@@ -94,9 +94,9 @@ function Register({ save, cancel }: { save: (e: Exercise) => boolean; cancel: ()
 }
 
 function Alternatives({ exercise, all }: { exercise: Exercise; all: Exercise[] }) {
-  const group = normalize(exercise.muscle);
+  const group = musclesFor(exercise)?.primary ?? exercise.muscle;
   const names = all
-    .filter((other) => other.id !== exercise.id && normalize(other.muscle) === group)
+    .filter((other) => other.id !== exercise.id && (musclesFor(other)?.primary ?? other.muscle) === group)
     .map((other) => other.name);
   return names.length ? (
     <Body>Alternativas para o mesmo grupo muscular · {names.join(', ')}</Body>
@@ -126,27 +126,27 @@ export function Library({
   const [equipment, setEquipment] = useState('Todos os equipamentos');
   const [register, setRegister] = useState(false);
   const { all, muscles, equipmentOptions, items } = useMemo(() => {
-    const all = [...custom, ...catalog];
-    const options = (key: 'muscle' | 'equipment') => [...new Set(all.map((e) => e[key]))].sort();
+    const all = [...custom, ...catalog.filter((e) => !isCatalogDuplicate(e.id))];
+    const options = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b, 'pt-BR'));
     return {
       all,
-      muscles: ['Todos os músculos', ...options('muscle')],
-      equipmentOptions: ['Todos os equipamentos', ...options('equipment')],
+      muscles: ['Todos os músculos', ...options(all.map((e) => musclesFor(e)?.primary ?? e.muscle))],
+      equipmentOptions: ['Todos os equipamentos', ...options(all.map((e) => e.equipment))],
       items: all.map((exercise, i) => ({
         exercise,
         regions: musclesFor(exercise),
         personal: i < custom.length,
-        name: normalize(exercise.name),
+        index: exerciseIndex(exercise),
       })),
     };
   }, [custom]);
-  const needle = normalize(query);
+  const tokens = exerciseQuery(query);
   const filtered = items.filter(
-    ({ exercise: e, name, regions: r }) =>
+    ({ exercise: e, index, regions: r }) =>
       (!region || r?.primary === region || r?.secondary.includes(region)) &&
-      (muscle === 'Todos os músculos' || muscle === e.muscle) &&
+      (muscle === 'Todos os músculos' || muscle === (r?.primary ?? e.muscle)) &&
       (equipment === 'Todos os equipamentos' || equipment === e.equipment) &&
-      name.includes(needle),
+      matchesExercise(index, tokens),
   );
   if (register)
     return (
@@ -252,11 +252,7 @@ export function Library({
           )}
           <Alternatives exercise={e} all={all} />
           <Body>
-            {personal
-              ? 'Exercício pessoal'
-              : /^\d+$/.test(e.id)
-                ? 'Fonte · wger'
-                : 'Fonte · Free Exercise DB'}
+            {personal ? 'Exercício pessoal' : 'Fonte · ' + catalogSource(e.id)}
           </Body>
         </Expand>
       ))}

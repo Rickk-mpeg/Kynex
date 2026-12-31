@@ -3,7 +3,7 @@ import {Switch, View} from 'react-native';
 import {useRouter} from 'expo-router';
 import {Body,Button,Card,Field,row} from '../ui/kit';
 import {useSession} from '../features/session';
-import {categories,quiet,validPrefs,type Preferences} from './preferences';
+import {categories,quiet,reminderDue,validPrefs,type Preferences} from './preferences';
 import {syncPrefs,usePrefs} from './preferenceStore';
 
 function Toggle({label,value,change}:{label:string;value:boolean;change:(value:boolean)=>void}){
@@ -45,7 +45,7 @@ export function StreakSetup({owner}:{owner:string}){
       </>}
       <Field label="Início do silêncio em Brasília (HH:MM)" maxLength={5} value={p.quietStart} onChangeText={quietStart=>update({quietStart})}/>
       <Field label="Fim do silêncio em Brasília (HH:MM)" maxLength={5} value={p.quietEnd} onChangeText={quietEnd=>update({quietEnd})}/>
-      {owner!=='demo-local'&&value.configured&&Object.entries(categories).map(([key,label])=><Toggle key={key} label={label} value={!p.disabled.includes(key)} change={on=>update({disabled:on?p.disabled.filter(v=>v!==key):[...p.disabled,key]})}/>)}
+      {owner!=='demo-local'&&Object.entries(categories).map(([key,label])=><Toggle key={key} label={label} value={!p.disabled.includes(key)} change={on=>update({disabled:on?p.disabled.filter(v=>v!==key):[...p.disabled,key]})}/>)}
       {!validPrefs(p)&&<Body>Use horários de 00:00 a 23:59.</Body>}
       {validPrefs(p)&&p.reminder&&quiet(p,p.time)&&<Body>O silêncio tem prioridade sobre o lembrete.</Body>}
       <Body>Você pode rever as opções em Configurações da ofensiva.</Body>
@@ -58,7 +58,5 @@ export function StreakSetup({owner}:{owner:string}){
 }
 export function Reminder({owner,now,covered}:{owner:string;now:number;covered:boolean}){
   const {value:p}=usePrefs(owner);
-  if(covered||!p.reminder)return null;
-  const clock=new Date(now).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hourCycle:'h23',hour:'2-digit',minute:'2-digit'});
-  return clock===p.time&&!quiet(p,clock)?<Card><Body>Como está sua rotina hoje? Você pode revisar sua agenda ou descansar.</Body></Card>:null;
+  return reminderDue(p, now, covered)?<Card><Body>Como está sua rotina hoje? Você pode revisar sua agenda ou descansar.</Body></Card>:null;
 }
