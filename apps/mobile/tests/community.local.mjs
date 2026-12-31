@@ -1,6 +1,7 @@
 // Integração com Supabase Auth, PostgREST e Mailpit locais. Sem chave de serviço.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { admitLocalAccount } from './localAdmission.mjs';
 import { setTimeout as pause } from 'node:timers/promises';
 import { createClient } from '@supabase/supabase-js';
 import { callback, parseCallback, validConfig } from '../src/data/protocol.ts';
@@ -37,6 +38,7 @@ async function session() {
     assert.ok(params);
     const { user } = await ok(client.auth.exchangeCodeForSession(params.code, { flowId: params.flowId }));
     assert.equal(user.email, email);
+    admitLocalAccount(user.id);
     const rpc = (fn, args) => ok(client.rpc(fn, args));
     const call = (fn, action, payload = {}) => rpc(fn, { action, payload });
     const social = (action, peer, value, nonce) => rpc('account_social', { action, peer, value, nonce });

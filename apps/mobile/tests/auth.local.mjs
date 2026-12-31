@@ -2,6 +2,7 @@ import { requestEmailChange } from '../src/data/emailChange.ts';
 import { syncProfile } from '../src/data/profile.ts';
 import { revokeOtherSessions } from '../src/data/deviceSessions.ts';
 import { randomUUID } from 'node:crypto';
+import { admitLocalAccount } from './localAdmission.mjs';
 import assert from 'node:assert/strict';
 import { setTimeout as wait } from 'node:timers/promises';
 import { createClient } from '@supabase/supabase-js';
@@ -64,6 +65,17 @@ await request(auth.signUp({ email, password, options: { emailRedirectTo: callbac
 const confirmed = await confirmEmail();
 assert.ok(confirmed.session);
 const profile = { id: confirmed.user.id, display_name: 'Teste', timezone: 'America/Sao_Paulo' };
+// Uma conta confirmada por Auth, mas não admitida, não acessa o aplicativo.
+const admission = await request(client.rpc('homologation_status'));
+assert.equal(admission.enabled, true);
+assert.equal((await client.rpc('account_identity', { op: 'get' })).error?.message,
+  'homologation_required');
+assert.ok((await client.from('profiles').insert(profile)).error);
+assert.equal((await request(client.rpc('account_data', {
+  expected: profile.id, operation: 'export',
+}))).email, email);
+admitLocalAccount(profile.id);
+assert.equal((await request(client.rpc('homologation_status'))).admitted, admission.admitted + 1);
 assert.equal(await syncProfile(client, profile.id, null), null);
 assert.deepEqual(await syncProfile(client, profile.id, profile), profile);
 assert.deepEqual(

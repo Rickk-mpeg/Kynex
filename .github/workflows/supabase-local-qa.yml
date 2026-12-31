@@ -6,6 +6,7 @@ on:
       - 'apps/mobile/src/data/**'
       - 'apps/mobile/tests/auth.local.mjs'
       - 'apps/mobile/tests/community.local.mjs'
+      - 'apps/mobile/tests/localAdmission.mjs'
       - 'supabase/**'
       - 'package.json'
       - 'package-lock.json'

@@ -31,6 +31,8 @@ async function rejectPartialSchemas(db) {
 
 async function run(upgrade) {
   const db = new PGlite();
+  const legacyTests = ['scripts/test-social.sql', 'scripts/test-community.sql'];
+  const admissionTest = 'scripts/test-homologation-admission.sql';
   try {
     await db.exec(`create role anon; create role authenticated; create schema auth;
  create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
@@ -46,12 +48,17 @@ async function run(upgrade) {
           ...(n === '20261228061000_community_streak.sql'
             ? [preflight, ...(upgrade ? ['scripts/upgrade-seed.sql'] : [])]
             : []),
+          ...(n.endsWith('_homologation_admission.sql') && !upgrade ? legacyTests : []),
           'supabase/migrations/' + n,
+          ...(n.endsWith('_homologation_admission.sql')
+            ? [...(upgrade ? [] : [admissionTest]), 'scripts/qa-admission-fixture.sql']
+            : []),
         ]),
       ...(upgrade ? ['scripts/upgrade-verify.sql'] : readdirSync('scripts')
         .filter((n) => /^test-.*\.sql$/.test(n))
         .sort()
-        .map((n) => 'scripts/' + n)),
+        .map((n) => 'scripts/' + n)
+        .filter((n) => !legacyTests.includes(n) && n !== admissionTest)),
     ]) {
       try {
         await db.exec(readFileSync(path, 'utf8'));

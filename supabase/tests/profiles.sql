@@ -1,9 +1,11 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(8);
-insert into auth.users(id) values
-  ('00000000-0000-4000-8000-000000000001'),
-  ('00000000-0000-4000-8000-000000000002');
+insert into auth.users(id,email_confirmed_at) values
+  ('00000000-0000-4000-8000-000000000001',now()),
+  ('00000000-0000-4000-8000-000000000002',now());
+insert into kynex_private.homologation_accounts(account)
+ values ('00000000-0000-4000-8000-000000000001'),('00000000-0000-4000-8000-000000000002');
 
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000001';

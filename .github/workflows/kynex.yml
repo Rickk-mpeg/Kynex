@@ -27,6 +27,7 @@ jobs:
       - run: npm test
       - run: npm run test:ios
       - run: node scripts/test-db.mjs
+      - run: node --test scripts/test-homologation-gate.mjs
       - name: Build preview or production candidate
         env:
           EXPO_PUBLIC_BUILD_ID: ${{ github.sha }}
@@ -37,7 +38,11 @@ jobs:
             test -n "$EXPO_PUBLIC_SUPABASE_URL" && test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" || exit 1
           fi
           npm run build:web
-          node scripts/check-release.mjs
+          if [ "$GITHUB_REF" = refs/heads/main ] && [ "$(node -p "require('./apps/mobile/package.json').version")" = 0.6.0-alpha.1 ]; then
+            KYNEX_HOMOLOGATION=1 node scripts/check-release.mjs
+          else
+            node scripts/check-release.mjs
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: kynex-web-${{ github.sha }}

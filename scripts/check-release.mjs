@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { releaseChannel, verifyHomologation } from './homologation-gate.mjs';
 const mobile = 'apps/mobile';
 const read = (name) => readFileSync(mobile + '/dist' + name, 'utf8');
 const { version, build } = JSON.parse(read('/release.json'));
@@ -68,10 +69,8 @@ for (const route of publicRoutes) {
 for (const path of ['/institucional.css', '/status.js', '/robots.txt', '/sitemap.xml']) assert.ok(files.includes(path));
 assert.ok(read('/status/index.html').includes('src="/status.js"'));
 
-if (process.env.KYNEX_FINAL_RELEASE === '1' || process.env.GITHUB_REF === 'refs/heads/main') {
-  for (const route of ['privacidade', 'termos']) {
-    if (read('/' + route + '/index.html').includes('data-policy-review="pending"')) {
-      throw new Error('Revisão jurídica pendente: não publicar ' + route);
-    }
-  }
-}
+const pending = ['privacidade', 'termos'].some(route =>
+  read('/' + route + '/index.html').includes('data-policy-review="pending"'));
+const channel = releaseChannel({ version, env: process.env, pending });
+if (channel === 'restricted') await verifyHomologation({ env: process.env });
+console.log('Canal da validação:', channel);
